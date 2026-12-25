@@ -8,10 +8,9 @@ import {
   HardDrive,
   LoaderCircle,
   RefreshCw,
-  Save,
 } from 'lucide-react'
 
-import { openWorkspace, patchConfig, setWorkspace } from '@/api'
+import { patchConfig, setWorkspace } from '@/api'
 import { resolveWorkspaceRoot } from '@/api/types'
 import { FsBrowserDialog } from '@/components/FsBrowserDialog'
 import { MockBadge } from '@/components/MockBadge'
@@ -23,8 +22,6 @@ type Feedback = {
   tone: 'ok' | 'danger'
   text: string
 }
-
-type WorkspaceAction = 'save' | 'open'
 
 const CONCURRENCY_OPTIONS = [1, 2, 3, 4]
 
@@ -61,11 +58,9 @@ export default function Settings() {
   const workspace = workspaceQuery.data
 
   const savedRoot = workspace?.root ?? (config ? resolveWorkspaceRoot(config) : '')
-  const [draftRoot, setDraftRoot] = useState<string | null>(null)
-  const effectiveRoot = draftRoot ?? savedRoot
 
   const [browserOpen, setBrowserOpen] = useState(false)
-  const [wsBusy, setWsBusy] = useState<WorkspaceAction | null>(null)
+  const [wsSwitching, setWsSwitching] = useState(false)
   const [wsFeedback, setWsFeedback] = useState<Feedback | null>(null)
 
   const [concurrencyBusy, setConcurrencyBusy] = useState<number | null>(null)
@@ -75,49 +70,26 @@ export default function Settings() {
   const loadError = workspaceQuery.error ?? configQuery.error
   const recentRoots = workspace?.recent_roots ?? []
   const currentConcurrency = config?.max_concurrent ?? 1
-  const dirty = draftRoot !== null && draftRoot.trim() !== savedRoot
 
   const refresh = () => {
     void workspaceQuery.refetch()
     void configQuery.refetch()
   }
 
-  const handleSaveWorkspace = async () => {
-    const root = effectiveRoot.trim()
-    if (!root) {
-      setWsFeedback({ tone: 'danger', text: '请输入工作目录路径' })
-      return
-    }
-    setWsBusy('save')
+  const handleSwitchWorkspace = async (path: string) => {
+    const root = path.trim()
+    if (!root || root === savedRoot || wsSwitching) return
+    setWsSwitching(true)
     setWsFeedback(null)
     try {
       const next = await setWorkspace(root)
       queryClient.setQueryData(['workspace'], next)
       await queryClient.invalidateQueries({ queryKey: ['config'] })
-      setDraftRoot(null)
       setWsFeedback({ tone: 'ok', text: `工作目录已切换到 ${next.root}` })
     } catch (cause) {
       setWsFeedback({ tone: 'danger', text: errorText(cause, '切换工作目录失败') })
     } finally {
-      setWsBusy(null)
-    }
-  }
-
-  const handleOpenWorkspace = async () => {
-    const path = effectiveRoot.trim() || savedRoot
-    if (!path) {
-      setWsFeedback({ tone: 'danger', text: '当前没有可打开的工作目录' })
-      return
-    }
-    setWsBusy('open')
-    setWsFeedback(null)
-    try {
-      await openWorkspace(path)
-      setWsFeedback({ tone: 'ok', text: '已在文件管理器中打开工作目录' })
-    } catch (cause) {
-      setWsFeedback({ tone: 'danger', text: errorText(cause, '打开工作目录失败') })
-    } finally {
-      setWsBusy(null)
+      setWsSwitching(false)
     }
   }
 
@@ -217,55 +189,30 @@ export default function Settings() {
                   <label htmlFor="workspace-root" className="block text-xs font-medium text-ink-2">
                     当前目录
                   </label>
-                  {dirty && <span className="text-2xs text-warn">未保存</span>}
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="relative">
                   <Input
                     id="workspace-root"
-                    value={effectiveRoot}
-                    onChange={(event) => {
-                      setDraftRoot(event.target.value)
-                      setWsFeedback(null)
-                    }}
-                    placeholder="输入或浏览本机工作目录"
-                    disabled={wsBusy !== null}
-                    className="min-w-0 flex-1 bg-white font-mono text-xs"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={wsBusy !== null}
+                    value={savedRoot}
+                    readOnly
+                    placeholder="点击选择本机工作目录"
+                    disabled={wsSwitching}
+                    aria-haspopup="dialog"
+                    title={savedRoot || '点击选择工作目录'}
                     onClick={() => setBrowserOpen(true)}
-                  >
-                    <FolderOpen />
-                    浏览
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={wsBusy !== null}
-                    onClick={() => void handleOpenWorkspace()}
-                  >
-                    {wsBusy === 'open' ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
-                    打开
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={wsBusy !== null || !effectiveRoot.trim() || !dirty}
-                    onClick={() => void handleSaveWorkspace()}
-                  >
-                    {wsBusy === 'save' ? <LoaderCircle className="animate-spin" /> : <Save />}
-                    保存
-                  </Button>
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return
+                      event.preventDefault()
+                      setBrowserOpen(true)
+                    }}
+                    className="cursor-pointer bg-white pr-8 font-mono text-xs"
+                  />
+                  {wsSwitching ? (
+                    <LoaderCircle className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 animate-spin text-ink-3" />
+                  ) : (
+                    <FolderOpen className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-ink-3" />
+                  )}
                 </div>
-                {dirty && (
-                  <p className="mt-2 truncate text-2xs text-ink-3" title={savedRoot}>
-                    当前生效：{savedRoot || '—'}
-                  </p>
-                )}
               </div>
 
               {recentRoots.length > 0 && (
@@ -276,14 +223,12 @@ export default function Settings() {
                       <button
                         key={root}
                         type="button"
-                        onClick={() => {
-                          setDraftRoot(root)
-                          setWsFeedback(null)
-                        }}
+                        disabled={wsSwitching}
+                        onClick={() => void handleSwitchWorkspace(root)}
                         className={
-                          root === effectiveRoot
+                          root === savedRoot
                             ? 'max-w-full truncate rounded-full border border-brand-line bg-brand-soft px-2.5 py-1 text-2xs text-brand'
-                            : 'max-w-full truncate rounded-full border border-hairline bg-white px-2.5 py-1 text-2xs text-ink-2 hover:border-brand-line hover:text-brand'
+                            : 'max-w-full truncate rounded-full border border-hairline bg-white px-2.5 py-1 text-2xs text-ink-2 hover:border-brand-line hover:text-brand disabled:opacity-50'
                         }
                         title={root}
                       >
@@ -344,13 +289,10 @@ export default function Settings() {
         open={browserOpen}
         onOpenChange={setBrowserOpen}
         mode="directory"
-        initialPath={effectiveRoot || savedRoot}
+        initialPath={savedRoot}
         onSelect={(paths) => {
           const next = paths[0]
-          if (next) {
-            setDraftRoot(next)
-            setWsFeedback(null)
-          }
+          if (next) void handleSwitchWorkspace(next)
         }}
       />
     </div>
