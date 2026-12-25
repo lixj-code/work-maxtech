@@ -1,0 +1,2 @@
+# Orca/Git 功能点子 worktree（约定目录名 feat-<功能点>，见 CONTRIBUTING.md 第 10 节）
+/feat-*/
