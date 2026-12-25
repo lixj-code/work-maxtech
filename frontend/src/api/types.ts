@@ -144,7 +144,7 @@ export type WorkspaceDir = z.infer<typeof WorkspaceDirSchema>
 export const WorkspaceInfoSchema = z.looseObject({
   root: z.string(),
   dirs: z.array(WorkspaceDirSchema).optional(),
-  input_dirs: z.array(WorkspaceDirSchema).optional(),
+  input_dirs: z.array(z.union([z.string(), WorkspaceDirSchema])).optional(),
   outputs_dir: z.string().optional(),
   recent_roots: z.array(z.string()).optional(),
   exists: z.boolean().optional(),
