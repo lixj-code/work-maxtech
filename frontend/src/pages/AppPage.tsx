@@ -17,7 +17,14 @@ import {
 } from 'lucide-react'
 
 import { deleteUpload, preflight, startRun, uploadFiles } from '@/api'
-import type { AppSpec, InputScan, Preflight, PreflightCheck, SlotSpec } from '@/api/types'
+import type {
+  AppSpec,
+  InputScan,
+  InputScanFile,
+  Preflight,
+  PreflightCheck,
+  SlotSpec,
+} from '@/api/types'
 import { HintBadge } from '@/components/HintBadge'
 import { MarkdownView } from '@/components/MarkdownView'
 import { MockBadge } from '@/components/MockBadge'
@@ -90,18 +97,14 @@ function localSourceFiles(scan: InputScan | undefined, def: SalesSourceDef): str
       item.patterns.some((pattern) => def.patterns.includes(pattern)),
   )
   if (source) return source.files
-  return scan.files
-    .map((file) => file.name)
-    .filter((name) => matchesPatterns(name, def.patterns))
+  return scan.files.map((file) => file.name).filter((name) => matchesPatterns(name, def.patterns))
 }
 
 function localRelationFiles(scan: InputScan | undefined, patterns: string[]): string[] {
   if (!scan || !scan.exists) return []
   const source = scan.sources.find((item) => item.name.includes('关系表'))
   if (source) return source.files
-  return scan.files
-    .map((file) => file.name)
-    .filter((name) => matchesPatterns(name, patterns))
+  return scan.files.map((file) => file.name).filter((name) => matchesPatterns(name, patterns))
 }
 
 function localDetectedKeys(scan: InputScan | undefined, defs: SalesSourceDef[]): string[] {
@@ -112,6 +115,102 @@ function sourceTagLabel(name: string): string {
   if (name.includes('销售表现')) return '积加销售表现'
   if (name.includes('产品表现')) return '领星产品表现'
   return name
+}
+
+const SOURCE_BADGE_PALETTES = [
+  'bg-sky-50 text-sky-700 ring-sky-600/20',
+  'bg-amber-50 text-amber-700 ring-amber-600/25',
+  'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
+  'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+  'bg-violet-50 text-violet-700 ring-violet-600/20',
+  'bg-rose-50 text-rose-700 ring-rose-600/20',
+]
+
+function sourceBadgeClass(name: string): string {
+  if (name.includes('关系表')) return SOURCE_BADGE_PALETTES[3]
+  if (name.includes('销售表现')) return SOURCE_BADGE_PALETTES[1]
+  if (name.includes('产品表现')) return SOURCE_BADGE_PALETTES[2]
+  let hash = 0
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0
+  }
+  return SOURCE_BADGE_PALETTES[hash % SOURCE_BADGE_PALETTES.length]
+}
+
+type FileCheckTone = 'ok' | 'warn' | 'danger'
+
+interface SalesFileCheckRow {
+  file: InputScanFile
+  checkItem: string
+  sources: string[]
+  statusLabel: string
+  statusTone: FileCheckTone
+  statusHint: string
+}
+
+/**
+ * 按 input-scan 匹配结果与后端预检规则（relation_file / sales_files）归类检查项与检查状态：
+ * - 关系表：要求恰好 1 份，多份预检报错，单份正常。
+ * - 积加销售表现 / 领星产品表现：通常 4 个周期文件，4 个为正常，非 4 个为预检警告（周期数不符）。
+ */
+function buildSalesFileCheckRows(scan: InputScan | undefined): SalesFileCheckRow[] {
+  if (!scan) return []
+  const sourceRows = scan.sources
+  const relationSource = sourceRows.find((item) => item.name.includes('关系表'))
+  const relationFiles = relationSource ? relationSource.files : []
+
+  return scan.files.map((file) => {
+    const sources = file.sources.length > 0 ? file.sources : ['其他匹配文件']
+    const primary = sources[0] ?? ''
+    const primarySource = sourceRows.find((item) => item.name === primary)
+    if (primary.includes('关系表')) {
+      const total = primarySource ? primarySource.count : relationFiles.length || 1
+      if (total > 1) {
+        return {
+          file,
+          checkItem: '关系表检查（需 1 份）',
+          sources,
+          statusLabel: '异常',
+          statusTone: 'danger',
+          statusHint: `预检规则要求目录里恰好 1 份关系表，当前匹配 ${total} 份，多份会报错。`,
+        }
+      }
+      return {
+        file,
+        checkItem: '关系表检查（需 1 份）',
+        sources,
+        statusLabel: '正常',
+        statusTone: 'ok',
+        statusHint: '已匹配唯一关系表。',
+      }
+    }
+    const label = sourceTagLabel(primary)
+    const count = primarySource?.count ?? 1
+    if (count !== 4) {
+      return {
+        file,
+        checkItem: `${label}周期检查`,
+        sources,
+        statusLabel: '周期数异常',
+        statusTone: 'warn',
+        statusHint: `预检提示：${label}通常需 4 个周期文件，当前匹配 ${count} 个；运行时要求恰好 4 个周期。`,
+      }
+    }
+    return {
+      file,
+      checkItem: `${label}周期检查`,
+      sources,
+      statusLabel: '正常',
+      statusTone: 'ok',
+      statusHint: `已匹配 ${count} 个周期文件。`,
+    }
+  })
+}
+
+const FILE_STATUS_CLASS: Record<FileCheckTone, string> = {
+  ok: 'bg-ok-soft text-ok',
+  warn: 'bg-warn-soft text-warn',
+  danger: 'bg-danger-soft text-danger',
 }
 
 const DOC_TABS: { id: DocTab; label: string }[] = [
@@ -401,6 +500,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   const showRightColumn = !isSalesComparison || showDetails
   const activeBusy = busy !== null
   const actionsDisabled = activeBusy || uploading || scanning
+  const salesFileCheckRows = useMemo(() => buildSalesFileCheckRows(scan), [scan])
 
   const handleRescan = () => {
     setActionError('')
@@ -650,53 +750,57 @@ function AppWorkspace({ app }: { app: AppSpec }) {
         <div className="min-w-0 space-y-5">
           {isSalesComparison ? (
             <section className="surface-card overflow-hidden">
-              <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
-                <h2 className="text-base font-semibold">数据准备</h2>
-                <span className="rounded-full bg-canvas px-2.5 py-1 text-2xs text-ink-3">
-                  自动识别数据源
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-semibold">数据准备</h2>
+                  <span className="rounded-full bg-canvas px-2.5 py-1 text-2xs text-ink-3">
+                    自动识别数据源
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <HintBadge
+                    label="开始处理说明"
+                    content="开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。"
+                  />
+                  <Button size="sm" disabled={actionsDisabled} onClick={() => void handleStart()}>
+                    {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
+                    {busy === 'start' ? '正在启动…' : '开始处理'}
+                  </Button>
+                </div>
               </div>
+              {actionError && errorArea === 'action' && (
+                <div
+                  role="alert"
+                  className="mx-4 mt-4 flex items-start gap-2 rounded-xl border border-danger/20 bg-danger-soft/50 px-3 py-2 text-sm text-danger sm:mx-5"
+                >
+                  <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                  <span>{actionError}</span>
+                </div>
+              )}
               <div className="space-y-5 p-4 sm:p-5">
                 <div className="rounded-xl border border-hairline bg-canvas/40 p-3.5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <FolderOpen className="size-4 shrink-0 text-brand" />
-                        <h3 className="text-sm font-medium">本地工作目录</h3>
-                        {activeMode === 'local' && scan && scan.exists && (
-                          <span className="rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok">
-                            当前读取
-                          </span>
-                        )}
-                        {scan && (
-                          <span
-                            className={
-                              scan.exists
-                                ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok'
-                                : 'rounded-full bg-warn-soft px-2 py-0.5 text-2xs text-warn'
-                            }
-                          >
-                            {scan.exists ? '目录正常' : '目录不存在'}
-                          </span>
-                        )}
-                      </div>
-                      {scan ? (
-                        <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink-3">
-                          <span>目录路径：</span>
-                          <span
-                            className="mono max-w-full truncate font-medium text-ink-2"
-                            title={scan.path}
-                          >
-                            {shortPath(scan.path, 2)}
-                          </span>
-                          {scan.folder && (
-                            <span>（设置页工作目录下的「{scan.folder}」子目录）</span>
-                          )}
-                        </p>
-                      ) : (
-                        <p className="mt-1.5 text-xs text-ink-3">
-                          正在读取设置页配置的工作目录…
-                        </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <FolderOpen className="size-4 shrink-0 text-brand" />
+                      <h3 className="text-sm font-medium">本地工作目录</h3>
+                      {activeMode === 'local' && scan && scan.exists && (
+                        <span className="rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok">
+                          当前读取
+                        </span>
+                      )}
+                      {scan && (
+                        <span
+                          className={
+                            scan.exists
+                              ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok'
+                              : 'rounded-full bg-warn-soft px-2 py-0.5 text-2xs text-warn'
+                          }
+                        >
+                          {scan.exists ? '目录正常' : '目录不存在'}
+                        </span>
+                      )}
+                      {!scan && scanQuery.isPending && (
+                        <span className="text-xs text-ink-3">正在读取工作目录…</span>
                       )}
                     </div>
                     <Button
@@ -767,36 +871,81 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                     <div className="mt-3 overflow-hidden rounded-lg border border-hairline bg-white">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-3 py-2 text-2xs text-ink-3">
                         <span>检测到 {scan.files.length} 个匹配文件</span>
-                        <span>已排除 ~$ 临时文件</span>
+                        <HintBadge
+                          label="检查状态说明"
+                          content="检查项与检查状态按本地扫描结果和后端预检规则判定：关系表需恰好 1 份；积加「销售表现」/领星「产品表现」通常需 4 个周期文件，数量不符标为周期数异常（预检警告）。"
+                        />
                       </div>
-                      <ul className="max-h-44 divide-y divide-hairline overflow-auto">
-                        {scan.files.map((file) => (
-                          <li
-                            key={file.path || file.name}
-                            className="flex items-center gap-2 px-3 py-1.5 text-xs"
-                          >
-                            <span
-                              className="min-w-0 flex-1 truncate text-ink-2"
-                              title={file.path || file.name}
-                            >
-                              {file.name}
-                            </span>
-                            <span className="shrink-0 text-2xs text-ink-3">
-                              {fmtBytes(file.size_bytes)}
-                            </span>
-                            <span className="flex shrink-0 flex-wrap justify-end gap-1">
-                              {file.sources.map((sourceName) => (
-                                <span
-                                  key={sourceName}
-                                  className="rounded-full bg-canvas px-1.5 py-0.5 text-[10px] leading-none text-ink-3"
-                                >
-                                  {sourceTagLabel(sourceName)}
-                                </span>
-                              ))}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
+                      <div className="max-h-64 overflow-auto">
+                        <table className="w-full table-fixed border-collapse text-left text-xs">
+                          <colgroup>
+                            <col className="w-[27%]" />
+                            <col />
+                            <col className="w-[20%]" />
+                            <col className="w-[16%]" />
+                          </colgroup>
+                          <thead className="sticky top-0 bg-canvas/90 text-2xs font-medium text-ink-3 backdrop-blur">
+                            <tr className="border-b border-hairline">
+                              <th scope="col" className="px-3 py-2 font-medium">
+                                检查项
+                              </th>
+                              <th scope="col" className="px-3 py-2 font-medium">
+                                检查到的文件名
+                              </th>
+                              <th scope="col" className="px-3 py-2 font-medium">
+                                来源 / 类型
+                              </th>
+                              <th scope="col" className="px-3 py-2 font-medium">
+                                检查状态
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-hairline">
+                            {salesFileCheckRows.map((row) => (
+                              <tr
+                                key={row.file.path || row.file.name}
+                                className="hover:bg-canvas/40"
+                              >
+                                <td className="truncate px-3 py-2 text-ink-2" title={row.checkItem}>
+                                  {row.checkItem}
+                                </td>
+                                <td className="px-3 py-2">
+                                  <div
+                                    className="truncate font-medium text-ink-2"
+                                    title={row.file.path || row.file.name}
+                                  >
+                                    {row.file.name}
+                                  </div>
+                                  <div className="text-2xs text-ink-3">
+                                    {fmtBytes(row.file.size_bytes)}
+                                  </div>
+                                </td>
+                                <td className="px-3 py-2">
+                                  <div className="flex flex-wrap items-center gap-1">
+                                    {row.sources.map((sourceName) => (
+                                      <span
+                                        key={sourceName}
+                                        title={sourceName}
+                                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs leading-4 font-medium ring-1 ring-inset ${sourceBadgeClass(sourceName)}`}
+                                      >
+                                        {sourceTagLabel(sourceName)}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </td>
+                                <td className="px-3 py-2">
+                                  <span
+                                    title={row.statusHint}
+                                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium whitespace-nowrap ${FILE_STATUS_CLASS[row.statusTone]}`}
+                                  >
+                                    {row.statusLabel}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -883,7 +1032,8 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                       </p>
                       {scan && scan.exists && (
                         <p className="mt-1 text-xs text-ink-3">
-                          本地目录「{shortPath(scan.path, 2)}」暂未检测到可用数据源文件，可直接上传文件。
+                          本地目录「{shortPath(scan.path, 2)}
+                          」暂未检测到可用数据源文件，可直接上传文件。
                         </p>
                       )}
                       <Button
@@ -1105,29 +1255,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
             </section>
           )}
 
-          {isSalesComparison ? (
-            <section className="surface-card p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-base font-semibold">开始处理</h2>
-                <Button disabled={actionsDisabled} onClick={() => void handleStart()}>
-                  {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
-                  {busy === 'start' ? '正在启动…' : '开始处理'}
-                </Button>
-              </div>
-              {actionError && errorArea === 'action' && (
-                <div
-                  role="alert"
-                  className="mt-3 flex items-start gap-2 rounded-xl border border-danger/20 bg-danger-soft/50 px-3 py-2 text-sm text-danger"
-                >
-                  <CircleAlert className="mt-0.5 size-4 shrink-0" />
-                  <span>{actionError}</span>
-                </div>
-              )}
-              <p className="mt-3 text-xs leading-5 text-ink-3">
-                开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。
-              </p>
-            </section>
-          ) : (
+          {!isSalesComparison && (
             <section className="surface-card p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
