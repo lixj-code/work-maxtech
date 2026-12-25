@@ -43,7 +43,7 @@ pnpm lint       # 必要时执行，不允许留新的 lint 错误
 
 - 改动涉及后端接口（路径、字段、状态码、鉴权）时，必须在提交信息或任务说明里同时写清：对应的后端分支（`lixj-code/后端` 或具体 `feat/*`）与契约内容（请求/响应字段、错误码）。
 - 契约以“同一功能点同一个 worktree 一起改”为准；不要在前端侧先合并、后端侧后合并。
-- 联调自测：后端 `uv run uvicorn maxtech_backend.main:app --reload`（8000），前端 `pnpm dev`（5173），访问 `http://localhost:5173/api/health` 应返回 `{"status":"ok"}`。Vite 已把 `/api` 代理到 8000 并去掉前缀。
+- 联调自测：后端 `uv run uvicorn maxtech_backend.main:app --reload`（8000），前端 `pnpm dev`（5173），访问 `http://localhost:5173/api/health` 应返回 `{"status":"ok"}`。Vite 已把 `/api` 代理到 8000 并保留前缀（`/api/*` 原样直通 `http://127.0.0.1:8000/api/*`，禁止加 `rewrite` 去前缀）。
 
 ## 完成与合回
 
