@@ -381,6 +381,37 @@ export const TidyResponseSchema = z.looseObject({
 })
 export type TidyResponse = z.infer<typeof TidyResponseSchema>
 
+export const InputScanSourceSchema = z.looseObject({
+  name: z.string(),
+  channel: z.string().default(''),
+  patterns: z.array(z.string()).default([]),
+  ready: z.boolean().default(false),
+  count: z.number().default(0),
+  files: z.array(z.string()).default([]),
+})
+export type InputScanSource = z.infer<typeof InputScanSourceSchema>
+
+export const InputScanFileSchema = z.looseObject({
+  name: z.string(),
+  path: z.string().default(''),
+  size_bytes: z.number().nullable().optional(),
+  modified_at: z.string().nullable().optional(),
+  sources: z.array(z.string()).default([]),
+})
+export type InputScanFile = z.infer<typeof InputScanFileSchema>
+
+export const InputScanSchema = z.looseObject({
+  app_id: z.string(),
+  folder: z.string().default(''),
+  workspace_root: z.string().default(''),
+  path: z.string().default(''),
+  exists: z.boolean().default(false),
+  files: z.array(InputScanFileSchema).default([]),
+  sources: z.array(InputScanSourceSchema).default([]),
+  warnings: z.array(z.unknown()).default([]),
+})
+export type InputScan = z.infer<typeof InputScanSchema>
+
 /** 兼容 workspace 为字符串（契约简化形态）或对象（后端当前形态） */
 export function resolveWorkspaceRoot(config: AppConfig): string {
   return typeof config.workspace === 'string' ? config.workspace : config.workspace.root

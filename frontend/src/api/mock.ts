@@ -6,6 +6,7 @@ import type {
   FsEntry,
   FsList,
   Health,
+  InputScan,
   Preflight,
   Run,
   RunLog,
@@ -1102,6 +1103,50 @@ export async function mockTidyWorkspace(): Promise<TidyResponse> {
       { file: '三合一-2026-11.xlsx', to: '三合一合并' },
     ],
     skipped: [{ file: '说明.txt', reason: '没有匹配的应用规则' }],
+  })
+}
+
+export async function mockInputScan(appId: string): Promise<InputScan> {
+  const root = getWorkspaceObject().root
+  const folder = appId === 'sales_comparison' ? '销量对比' : ''
+  const path = joinPath(root, folder)
+  return delay({
+    app_id: appId,
+    folder,
+    workspace_root: root,
+    path,
+    exists: false,
+    files: [],
+    sources:
+      appId === 'sales_comparison'
+        ? [
+            {
+              name: '关系表',
+              channel: '上游人工表',
+              patterns: ['关系表-*.xlsx'],
+              ready: false,
+              count: 0,
+              files: [],
+            },
+            {
+              name: '销售表现',
+              channel: '销售表现导出',
+              patterns: ['*销售表现*MSKU*.xlsx'],
+              ready: false,
+              count: 0,
+              files: [],
+            },
+            {
+              name: '产品表现',
+              channel: '产品表现导出',
+              patterns: ['产品表现*MSKU*.xlsx'],
+              ready: false,
+              count: 0,
+              files: [],
+            },
+          ]
+        : [],
+    warnings: [],
   })
 }
 

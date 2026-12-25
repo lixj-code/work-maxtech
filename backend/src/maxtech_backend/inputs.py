@@ -14,6 +14,7 @@ import re
 import shutil
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -116,6 +117,87 @@ def staging_stats() -> dict[str, Any]:
         "upload_count": count,
         "total_bytes": total,
         "expire_hours": cfg.upload_expire_hours,
+    }
+
+
+# ------------------------------------------------------------------ 工作目录扫描
+def scan_app_input(
+    app: AppSpec, workspace_root: str | Path | None = None
+) -> dict[str, Any]:
+    """扫描工作目录下该应用的输入子目录, 按 ``data_sources`` 的 pattern 归类文件。
+
+    只读 ``<workspace>/<app.input_folder>``, 不递归子目录; ``~$`` 临时文件与
+    ``.partial`` 半成品由 :func:`glob_any` 统一跳过。目录不存在时返回
+    ``exists=False`` 与空清单, 由页面提示用户配置工作目录或上传文件。
+    """
+    root = config_mod.workspace_root(workspace_root)
+    folder = app.input_folder or ""
+    directory = config_mod.workspace_input_dir(root, folder)
+    try:
+        exists = directory.is_dir()
+    except OSError:
+        exists = False
+
+    sources: list[dict[str, Any]] = []
+    files_by_name: dict[str, dict[str, Any]] = {}
+    for source in app.data_sources:
+        patterns = list(source.patterns)
+        if exists:
+            try:
+                matched = glob_any(directory, patterns)
+            except PermissionError as exc:
+                raise InputError(
+                    "E_FS_DENIED", f"没有权限读取:{directory}", str(directory)
+                ) from exc
+        else:
+            matched = []
+        names: list[str] = []
+        for path in matched:
+            names.append(path.name)
+            item = files_by_name.get(path.name)
+            if item is None:
+                try:
+                    stat = path.stat()
+                    size_bytes = stat.st_size
+                    modified_at = (
+                        datetime.fromtimestamp(stat.st_mtime)
+                        .astimezone()
+                        .isoformat(timespec="seconds")
+                    )
+                except OSError:
+                    size_bytes = 0
+                    modified_at = None
+                item = {
+                    "name": path.name,
+                    "path": str(path),
+                    "size_bytes": size_bytes,
+                    "modified_at": modified_at,
+                    "sources": [],
+                }
+                files_by_name[path.name] = item
+            if source.name not in item["sources"]:
+                item["sources"].append(source.name)
+        sources.append(
+            {
+                "name": source.name,
+                "channel": source.channel,
+                "patterns": patterns,
+                "ready": bool(matched),
+                "count": len(matched),
+                "files": names,
+            }
+        )
+
+    files = sorted(files_by_name.values(), key=lambda item: item["name"].lower())
+    return {
+        "app_id": app.id,
+        "folder": folder,
+        "workspace_root": str(root),
+        "path": str(directory),
+        "exists": exists,
+        "files": files,
+        "sources": sources,
+        "warnings": [],
     }
 
 

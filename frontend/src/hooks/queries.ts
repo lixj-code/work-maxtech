@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getApp, getApps, getConfig, getHealth } from '@/api/apps'
 import { getDoc } from '@/api/docs'
 import { getRun, subscribeRunEvents, type RunStreamEvent } from '@/api/runs'
+import { scanAppInput } from '@/api/scan'
 import { RunLogSchema, RunSchema, RunStageSchema } from '@/api/types'
 import type { Artifact, Run, RunLog, RunStage } from '@/api/types'
 import { getWorkspace } from '@/api/workspace'
@@ -14,6 +15,7 @@ export const queryKeys = {
   config: ['config'] as const,
   health: ['health'] as const,
   workspace: ['workspace'] as const,
+  inputScan: (id: string) => ['input-scan', id] as const,
   run: (id: string) => ['run', id] as const,
   runs: (filters?: Record<string, unknown>) => ['runs', filters ?? {}] as const,
   doc: (id: string) => ['doc', id] as const,
@@ -41,6 +43,14 @@ export function useHealth() {
 
 export function useWorkspace() {
   return useQuery({ queryKey: queryKeys.workspace, queryFn: getWorkspace })
+}
+
+export function useInputScan(id: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.inputScan(id ?? ''),
+    queryFn: () => scanAppInput(id ?? ''),
+    enabled: Boolean(id) && enabled,
+  })
 }
 
 export function useRun(id: string | null | undefined) {

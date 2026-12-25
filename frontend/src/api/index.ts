@@ -16,6 +16,7 @@ export {
   subscribeRunEvents,
 } from './runs'
 export { deleteUpload, uploadFiles } from './uploads'
+export { scanAppInput } from './scan'
 export { getWorkspace, listFs, openWorkspace, setWorkspace, tidyWorkspace } from './workspace'
 export { isMockActive, isMockForced, useMockActive } from './source'
 export type { DataSource } from './source'
