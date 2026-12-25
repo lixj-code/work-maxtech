@@ -15,6 +15,7 @@ import {
 
 import { preflight, startRun } from '@/api'
 import type { AppSpec, Preflight, PreflightCheck, SlotSpec } from '@/api/types'
+import { HintBadge } from '@/components/HintBadge'
 import { MarkdownView } from '@/components/MarkdownView'
 import { MockBadge } from '@/components/MockBadge'
 import { RunPanel } from '@/components/RunPanel'
@@ -431,7 +432,13 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                 <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
                   02 / 操作
                 </div>
-                <h2 className="mt-0.5 text-base font-semibold">预检并开始处理</h2>
+                <div className="mt-0.5 flex items-center gap-1.5">
+                  <h2 className="text-base font-semibold">预检并开始处理</h2>
+                  <HintBadge
+                    label="预检与处理说明"
+                    content="开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。"
+                  />
+                </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -465,11 +472,6 @@ function AppWorkspace({ app }: { app: AppSpec }) {
               <div className="mt-3">
                 <PreflightResult result={preflightResult} />
               </div>
-            )}
-            {!preflightResult && !actionError && (
-              <p className="mt-3 text-xs leading-5 text-ink-3">
-                开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。
-              </p>
             )}
           </section>
 

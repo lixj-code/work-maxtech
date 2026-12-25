@@ -4,6 +4,7 @@ import { FileUp, FolderOpen, LoaderCircle, Upload, X } from 'lucide-react'
 import { deleteUpload, uploadFiles } from '@/api/uploads'
 import type { SlotSpec } from '@/api/types'
 import { FsBrowserDialog } from '@/components/FsBrowserDialog'
+import { HintBadge } from '@/components/HintBadge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -101,14 +102,37 @@ export function SlotField({ appId, slot, value, error, onChange, onError }: Slot
     onChange(slot.kind === 'files' ? [] : '')
   }
 
+  const hasRules =
+    slot.patterns.length > 0 ||
+    slot.accept.length > 0 ||
+    (slot.min_files !== null && slot.min_files !== undefined) ||
+    (slot.max_files !== null && slot.max_files !== undefined)
+
   const label = (
     <div className="mb-1.5 flex items-start justify-between gap-2">
-      <div>
+      <div className="flex items-center gap-1.5">
         <label htmlFor={`slot-${slot.id}`} className="text-sm font-medium text-ink">
           {slot.label}
           {slot.required && <span className="ml-0.5 text-danger">*</span>}
         </label>
-        {slot.hint && <p className="mt-0.5 text-2xs text-ink-3">{slot.hint}</p>}
+        {(slot.hint || hasRules) && (
+          <HintBadge
+            label={`${slot.label}填写说明`}
+            content={
+              <div className="space-y-1">
+                {slot.hint && <p>{slot.hint}</p>}
+                {slot.patterns.length > 0 && <p>匹配：{slot.patterns.join(' / ')}</p>}
+                {slot.accept.length > 0 && <p>支持格式：{slot.accept.join(' / ')}</p>}
+                {slot.min_files !== null && slot.min_files !== undefined && (
+                  <p>最少文件数：{slot.min_files} 个</p>
+                )}
+                {slot.max_files !== null && slot.max_files !== undefined && (
+                  <p>最多文件数：{slot.max_files} 个</p>
+                )}
+              </div>
+            }
+          />
+        )}
       </div>
       {slot.alternatives.length > 0 && (
         <span className="shrink-0 rounded bg-canvas px-1.5 py-0.5 text-2xs text-ink-3">
@@ -316,16 +340,6 @@ export function SlotField({ appId, slot, value, error, onChange, onError }: Slot
         />
       )}
 
-      <div className="flex flex-wrap gap-1.5 text-2xs text-ink-3">
-        {slot.patterns.length > 0 && <span>匹配 {slot.patterns.join(' / ')}</span>}
-        {slot.accept.length > 0 && <span>支持 {slot.accept.join(' / ')}</span>}
-        {slot.min_files !== null && slot.min_files !== undefined && (
-          <span>至少 {slot.min_files} 个</span>
-        )}
-        {slot.max_files !== null && slot.max_files !== undefined && (
-          <span>最多 {slot.max_files} 个</span>
-        )}
-      </div>
       {error && (
         <p role="alert" className="text-xs text-danger">
           {error}

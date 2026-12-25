@@ -4,7 +4,6 @@ import {
   ChevronDown,
   ChevronRight,
   History,
-  LayoutGrid,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
@@ -69,7 +68,6 @@ export function Sidebar({ apps, loading, collapsed, onToggle, health }: SidebarP
             </div>
             <div className="min-w-0 flex-1 leading-tight">
               <div className="truncate text-sm font-semibold text-ink">数据工具台</div>
-              <div className="truncate text-2xs text-ink-3">MaxTech 自动化</div>
             </div>
           </>
         )}
@@ -89,26 +87,6 @@ export function Sidebar({ apps, loading, collapsed, onToggle, health }: SidebarP
       </div>
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3" aria-label="主导航">
-        <NavLink
-          to="/"
-          end
-          className={({ isActive }) =>
-            cn(
-              navLinkBase,
-              collapsed && 'justify-center px-0',
-              isActive
-                ? 'bg-brand-soft font-semibold text-brand'
-                : 'text-ink-2 hover:bg-black/[0.04] hover:text-ink',
-            )
-          }
-          title={collapsed ? '应用总览' : undefined}
-        >
-          <LayoutGrid size={17} className="shrink-0" aria-hidden="true" />
-          {!collapsed && <span className="truncate">应用总览</span>}
-        </NavLink>
-
-        <div className="my-3 h-px bg-hairline" />
-
         {loading && (
           <div className={cn('space-y-2 px-1', collapsed && 'space-y-1.5 px-0')}>
             {[0, 1, 2, 3].map((item) => (
@@ -141,7 +119,9 @@ export function Sidebar({ apps, loading, collapsed, onToggle, health }: SidebarP
                       <ChevronDown size={12} aria-hidden="true" />
                     )}
                     <span className="min-w-0 flex-1 truncate text-left">{group.category}</span>
-                    <span className="font-normal tabular-nums">{group.apps.length}</span>
+                    <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand-soft px-1.5 py-0.5 text-[11px] font-medium leading-none text-brand tabular-nums">
+                      {group.apps.length}
+                    </span>
                   </button>
                 )}
                 {collapsed && <div className="mx-auto my-2 h-px w-7 bg-hairline" />}
