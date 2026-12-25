@@ -1,0 +1,166 @@
+"""契约 v1 的 API 测试: 前端按这里返回的字段写 TS 类型, 所以字段名要逐个卡住。"""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from maxtech_backend.main import app
+
+client = TestClient(app)
+
+APP_KEYS = {
+    "id",
+    "name",
+    "tagline",
+    "description",
+    "icon",
+    "order",
+    "category",
+    "template",
+    "slots",
+    "outputs",
+    "stages",
+    "data_sources",
+    "run_actions",
+    "input_folder",
+    "primary_slot",
+    "output_dir_name",
+    "tidy_patterns",
+    "docs",
+}
+SLOT_KEYS = {
+    "id",
+    "label",
+    "kind",
+    "required",
+    "default",
+    "placeholder",
+    "hint",
+    "accept",
+    "patterns",
+    "multiple",
+    "min_files",
+    "max_files",
+    "alternatives",
+    "input_modes",
+    "options",
+}
+STAGE_KEYS = {"id", "label", "weight"}
+OUTPUT_KEYS = {"id", "label", "filename_pattern", "description", "kind"}
+SOURCE_KEYS = {
+    "name",
+    "channel",
+    "patterns",
+    "mapping",
+    "sheet",
+    "all_sheets",
+    "latest",
+    "required",
+    "export_hint",
+    "note",
+}
+RUN_ACTION_KEYS = {"id", "label", "hint"}
+SLOT_KINDS = {"folder", "file", "files", "text", "number", "switch", "select"}
+TEMPLATES = {"merge", "download"}
+
+
+def _apps() -> list[dict]:
+    response = client.get("/api/apps")
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_health_has_status_pid_version() -> None:
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ok"
+    assert isinstance(body["pid"], int)
+    assert isinstance(body["version"], str) and body["version"]
+
+
+def test_legacy_health_still_works() -> None:
+    """Vite 代理会把 ``/api/health`` 去前缀转发到 ``/health``。"""
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_apps_list_sorted_by_category_then_order() -> None:
+    apps = _apps()
+    assert apps, "至少要注册一个应用"
+    keys = [(item["category"], item["order"]) for item in apps]
+    assert keys == sorted(keys)
+
+
+@pytest.mark.parametrize("app_id", ["relation_table", "three_in_one"])
+def test_app_detail_matches_list_item(app_id: str) -> None:
+    detail = client.get(f"/api/apps/{app_id}")
+    assert detail.status_code == 200
+    listed = next(item for item in _apps() if item["id"] == app_id)
+    assert detail.json() == listed
+
+
+def test_apps_fields_complete() -> None:
+    for spec in _apps():
+        assert set(spec) == APP_KEYS, spec["id"]
+        assert spec["template"] in TEMPLATES, spec["id"]
+        assert spec["docs"].keys() == {"guide_url", "input_example", "output_example"}
+        assert spec["docs"]["guide_url"] == f"/docs/{spec['id']}"
+        for slot in spec["slots"]:
+            assert set(slot) == SLOT_KEYS, (spec["id"], slot["id"])
+            assert slot["kind"] in SLOT_KINDS, slot["kind"]
+            for list_key in ("accept", "patterns", "alternatives", "input_modes", "options"):
+                assert isinstance(slot[list_key], list), (slot["id"], list_key)
+        for output in spec["outputs"]:
+            assert set(output) == OUTPUT_KEYS, (spec["id"], output["id"])
+        for source in spec["data_sources"]:
+            assert set(source) == SOURCE_KEYS, (spec["id"], source["name"])
+            assert isinstance(source["patterns"], list)
+            assert isinstance(source["mapping"], dict)
+        for action in spec["run_actions"]:
+            assert set(action) == RUN_ACTION_KEYS
+
+
+def test_apps_stage_weights_sum_to_100() -> None:
+    for spec in _apps():
+        stages = spec["stages"]
+        assert stages, spec["id"]
+        for stage in stages:
+            assert set(stage) == STAGE_KEYS, (spec["id"], stage["id"])
+        assert sum(stage["weight"] for stage in stages) == 100, spec["id"]
+
+
+def test_unknown_app_is_404() -> None:
+    assert client.get("/api/apps/unknown").status_code == 404
+
+
+def test_config_shape() -> None:
+    body = client.get("/api/config").json()
+    assert set(body) == {"workspace", "max_concurrent", "upload_limits"}
+    assert set(body["upload_limits"]) == {"max_file_bytes", "max_batch_bytes", "expire_hours"}
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("POST", "/api/runs"),
+        ("POST", "/api/runs/preflight"),
+        ("POST", "/api/uploads"),
+        ("POST", "/api/workspace"),
+    ],
+)
+def test_write_without_client_header_is_403(method: str, path: str) -> None:
+    assert client.request(method, path).status_code == 403
+
+
+def test_write_with_client_header_reaches_route() -> None:
+    """带头的写请求不该被中间件拦; W2 接口此时是 501 占位。"""
+    response = client.post("/api/runs", headers={"X-Tool-Web": "1"})
+    assert response.status_code == 501
+
+
+def test_cors_allows_vite_dev_origin_only() -> None:
+    ok = client.get("/api/health", headers={"Origin": "http://127.0.0.1:5173"})
+    assert ok.headers["access-control-allow-origin"] == "http://127.0.0.1:5173"
+    other = client.get("/api/health", headers={"Origin": "http://evil.example"})
+    assert "access-control-allow-origin" not in other.headers
