@@ -67,6 +67,6 @@ pnpm lint       # 必要时执行，不允许留新的 lint 错误
 
 ## 边界
 
-- 不改 `backend/` 以外的后端逻辑；后端改动按“同点同 worktree”规则放在同一 worktree 的 `backend/` 下。
+- 默认不改后端逻辑（`backend/`）；确有接口配合需求时，按“同点同 worktree”规则在同一个 worktree 的 `backend/` 下一起改、一起提交，并在提交信息里写明后端契约。
 - 不改仓库根目录 `AGENTS.md`（只在 master 维护），也不在本目录新增根目录级规则文件。
 - 提交信息沿用 `<type>(<scope>): 中文描述`，前端 scope 用 `frontend`。
