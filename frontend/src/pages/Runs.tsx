@@ -248,7 +248,7 @@ export default function Runs() {
             从应用页开始一次处理后，任务状态、日志和产物会出现在这里。
           </p>
           <Button asChild variant="outline" size="sm" className="mt-4">
-            <Link to="/">去应用总览</Link>
+            <Link to="/apps/relation_table">前往关系表</Link>
           </Button>
         </section>
       )}
