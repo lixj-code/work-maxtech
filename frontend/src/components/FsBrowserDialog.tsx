@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, FileText, Folder, FolderOpen, X } from 'lucide-react'
 
@@ -75,27 +75,18 @@ export interface FsBrowserDialogProps {
   onSelect: (paths: string[]) => void
 }
 
-export function FsBrowserDialog({
-  open,
+function FsBrowserContent({
   onOpenChange,
   mode = 'directory',
   initialPath,
   onSelect,
 }: FsBrowserDialogProps) {
-  const [path, setPath] = useState(initialPath ?? '')
+  const [path, setPath] = useState(() => startDirectory(mode, initialPath))
   const [selected, setSelected] = useState<string[]>([])
-
-  useEffect(() => {
-    if (open) {
-      setPath(startDirectory(mode, initialPath))
-      setSelected([])
-    }
-  }, [initialPath, mode, open])
 
   const query = useQuery({
     queryKey: ['fs-list', path],
     queryFn: () => listFs(path || undefined),
-    enabled: open,
   })
   const currentPath = query.data?.path || path
   const entries = query.data ? normalizeEntries(query.data) : []
@@ -121,8 +112,6 @@ export function FsBrowserDialog({
     else if (selected.length > 0) onSelect(selected)
     onOpenChange(false)
   }
-
-  if (!open) return null
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/25 p-4">
@@ -224,4 +213,9 @@ export function FsBrowserDialog({
       </div>
     </div>
   )
+}
+
+export function FsBrowserDialog(props: FsBrowserDialogProps) {
+  if (!props.open) return null
+  return <FsBrowserContent {...props} />
 }
