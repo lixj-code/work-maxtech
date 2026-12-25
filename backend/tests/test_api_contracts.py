@@ -90,9 +90,15 @@ def test_apps_list_sorted_by_category_then_order() -> None:
     assert apps, "至少要注册一个应用"
     keys = [(item["category"], item["order"]) for item in apps]
     assert keys == sorted(keys)
+    assert {"relation_table", "three_in_one", "sales_comparison"} <= {
+        item["id"] for item in apps
+    }
 
 
-@pytest.mark.parametrize("app_id", ["relation_table", "three_in_one"])
+@pytest.mark.parametrize(
+    "app_id",
+    ["relation_table", "three_in_one", "sales_comparison"],
+)
 def test_app_detail_matches_list_item(app_id: str) -> None:
     detail = client.get(f"/api/apps/{app_id}")
     assert detail.status_code == 200
@@ -128,6 +134,15 @@ def test_apps_stage_weights_sum_to_100() -> None:
         for stage in stages:
             assert set(stage) == STAGE_KEYS, (spec["id"], stage["id"])
         assert sum(stage["weight"] for stage in stages) == 100, spec["id"]
+
+
+def test_sales_comparison_source_slot_contract() -> None:
+    spec = client.get("/api/apps/sales_comparison").json()
+    slot = next(slot for slot in spec["slots"] if slot["id"] == "source")
+    assert slot["kind"] == "select"
+    assert slot["required"] is True
+    assert slot["default"] == "jijia"
+    assert slot["options"] == ["jijia", "lingxing"]
 
 
 def test_unknown_app_is_404() -> None:
