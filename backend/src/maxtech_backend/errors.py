@@ -12,7 +12,8 @@ from typing import Any
 # 错误码 → HTTP 状态码; 未列出的统一按 400 处理
 CODE_STATUS: dict[str, int] = {
     "E_BAD_CLIENT": 400,
-    "E_APP_NOT_FOUND": 400,
+    "E_APP_NOT_FOUND": 404,
+    "E_FS_DENIED": 403,
     "E_SLOT_MISSING": 400,
     "E_PATH_NOT_FOUND": 400,
     "E_UNSUPPORTED_FORMAT": 400,
