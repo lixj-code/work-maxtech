@@ -1,4 +1,13 @@
-import { Boxes, ChartColumn, Download, Merge, Table2, type LucideIcon } from 'lucide-react'
+import {
+  Boxes,
+  ChartColumn,
+  Download,
+  FileSpreadsheet,
+  Merge,
+  SlidersHorizontal,
+  Table2,
+  type LucideIcon,
+} from 'lucide-react'
 
 const APP_ICONS: Record<string, LucideIcon> = {
   table: Table2,
@@ -6,6 +15,8 @@ const APP_ICONS: Record<string, LucideIcon> = {
   compare: ChartColumn,
   inventory: Boxes,
   download: Download,
+  file: FileSpreadsheet,
+  sliders: SlidersHorizontal,
 }
 
 interface AppIconProps {

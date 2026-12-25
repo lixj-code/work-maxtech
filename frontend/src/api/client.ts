@@ -20,6 +20,14 @@ export class ApiError extends Error {
     this.status = status
     this.data = data
   }
+
+  get code(): string | null {
+    if (typeof this.data !== 'object' || this.data === null) return null
+    const error = (this.data as { error?: unknown }).error
+    if (typeof error !== 'object' || error === null) return null
+    const code = (error as { code?: unknown }).code
+    return typeof code === 'string' ? code : null
+  }
 }
 
 export type QueryValue = string | number | boolean | null | undefined

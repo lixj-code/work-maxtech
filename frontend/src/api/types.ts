@@ -23,6 +23,15 @@ export type SlotKind = z.infer<typeof SlotKindSchema>
 export const TemplateKindSchema = z.enum(['merge', 'download'])
 export type TemplateKind = z.infer<typeof TemplateKindSchema>
 
+export const SlotOptionSchema = z.union([
+  z.string(),
+  z.looseObject({
+    label: z.string(),
+    value: z.union([z.string(), z.number(), z.boolean()]),
+  }),
+])
+export type SlotOption = z.infer<typeof SlotOptionSchema>
+
 export const SlotSpecSchema = z.looseObject({
   id: z.string(),
   label: z.string(),
@@ -38,7 +47,10 @@ export const SlotSpecSchema = z.looseObject({
   max_files: z.number().nullable().optional(),
   alternatives: z.array(z.string()).default([]),
   input_modes: z.array(z.string()).default([]),
-  options: z.array(z.string()).default([]),
+  options: z.array(SlotOptionSchema).default([]),
+  min: z.number().nullable().optional(),
+  max: z.number().nullable().optional(),
+  step: z.number().nullable().optional(),
 })
 export type SlotSpec = z.infer<typeof SlotSpecSchema>
 
@@ -132,7 +144,10 @@ export type WorkspaceDir = z.infer<typeof WorkspaceDirSchema>
 export const WorkspaceInfoSchema = z.looseObject({
   root: z.string(),
   dirs: z.array(WorkspaceDirSchema).optional(),
+  input_dirs: z.array(WorkspaceDirSchema).optional(),
   outputs_dir: z.string().optional(),
+  recent_roots: z.array(z.string()).optional(),
+  exists: z.boolean().optional(),
   siblings: z.array(z.unknown()).optional(),
   recent: z.array(z.unknown()).optional(),
 })
@@ -176,6 +191,195 @@ export const HealthSchema = z.looseObject({
   started_at: z.string().optional(),
 })
 export type Health = z.infer<typeof HealthSchema>
+
+export const RunStatusSchema = z.union([
+  z.enum(['queued', 'running', 'succeeded', 'failed', 'canceled', 'cancelled']),
+  z.string(),
+])
+export type RunStatus = z.infer<typeof RunStatusSchema>
+
+export const RunProgressSchema = z.looseObject({
+  percent: z.number().nullable().optional(),
+  stage_id: z.string().nullable().optional(),
+  stage_label: z.string().nullable().optional(),
+  indeterminate: z.boolean().optional(),
+})
+export type RunProgress = z.infer<typeof RunProgressSchema>
+
+export const RunStageSchema = z.looseObject({
+  id: z.string(),
+  label: z.string().default(''),
+  weight: z.number().optional(),
+  status: z.string().default('pending'),
+  percent_in_stage: z.number().nullable().optional(),
+  indeterminate: z.boolean().optional(),
+  detail: z.string().nullable().optional(),
+  items: z.unknown().optional(),
+})
+export type RunStage = z.infer<typeof RunStageSchema>
+
+export const RunLogSchema = z.looseObject({
+  seq: z.number().optional(),
+  ts: z.string().optional(),
+  level: z.string().default('info'),
+  text: z.string(),
+})
+export type RunLog = z.infer<typeof RunLogSchema>
+
+export const ArtifactSchema = z.looseObject({
+  artifact_id: z.string().optional(),
+  id: z.string().optional(),
+  run_id: z.string().optional(),
+  filename: z.string().default(''),
+  path: z.string().default(''),
+  kind: z.string().default('result'),
+  size_bytes: z.number().nullable().optional(),
+  description: z.string().optional(),
+  sheets: z.array(z.unknown()).optional(),
+  complete: z.boolean().optional(),
+  created_at: z.string().nullable().optional(),
+})
+export type Artifact = z.infer<typeof ArtifactSchema>
+
+export const RunErrorSchema = z.looseObject({
+  code: z.string().optional(),
+  message: z.string().default('处理失败'),
+  detail: z.unknown().optional(),
+})
+export type RunError = z.infer<typeof RunErrorSchema>
+
+export const RunSchema = z.looseObject({
+  run_id: z.string(),
+  app_id: z.string().default(''),
+  app_name: z.string().default(''),
+  status: RunStatusSchema.default('queued'),
+  created_at: z.string().optional(),
+  started_at: z.string().nullable().optional(),
+  finished_at: z.string().nullable().optional(),
+  elapsed_sec: z.number().nullable().optional(),
+  inputs: z.record(z.string(), z.unknown()).optional(),
+  inputs_resolved: z.record(z.string(), z.unknown()).optional(),
+  options: z.record(z.string(), z.unknown()).optional(),
+  output_dir: z.string().nullable().optional(),
+  progress: RunProgressSchema.optional(),
+  stages: z.array(RunStageSchema).optional(),
+  logs: z.array(RunLogSchema).optional(),
+  recent_logs: z.array(RunLogSchema).optional(),
+  artifacts: z.array(ArtifactSchema).optional(),
+  artifact_count: z.number().optional(),
+  summary: z.unknown().optional(),
+  warnings: z.array(z.unknown()).optional(),
+  error: z.union([RunErrorSchema, z.string()]).nullable().optional(),
+})
+export type Run = z.infer<typeof RunSchema>
+
+export const RunsResponseSchema = z.looseObject({
+  runs: z.array(RunSchema),
+  total: z.number().optional(),
+  limit: z.number().optional(),
+  offset: z.number().optional(),
+})
+export type RunsResponse = z.infer<typeof RunsResponseSchema>
+
+export const PreflightCheckSchema = z.looseObject({
+  id: z.string().optional(),
+  slot_id: z.string().optional(),
+  label: z.string().default(''),
+  ok: z.boolean().optional(),
+  status: z.string().optional(),
+  level: z.string().optional(),
+  message: z.string().default(''),
+  detail: z.string().nullable().optional(),
+  files: z.array(z.unknown()).optional(),
+  count: z.number().optional(),
+})
+export type PreflightCheck = z.infer<typeof PreflightCheckSchema>
+
+export const PreflightSchema = z.looseObject({
+  ok: z.boolean(),
+  checks: z.array(PreflightCheckSchema).default([]),
+  warnings: z.array(z.unknown()).default([]),
+  estimate: z.unknown().optional(),
+  resolved: z.record(z.string(), z.unknown()).default({}),
+  input_mode: z.string().nullable().optional(),
+})
+export type Preflight = z.infer<typeof PreflightSchema>
+
+export const StartRunResponseSchema = z.looseObject({
+  run_id: z.string(),
+  run: RunSchema.optional(),
+})
+export type StartRunResponse = z.infer<typeof StartRunResponseSchema>
+
+export const DocContentSchema = z.looseObject({
+  id: z.string(),
+  markdown: z.string().default(''),
+})
+export type DocContent = z.infer<typeof DocContentSchema>
+
+export const FsEntrySchema = z.union([
+  z.string(),
+  z.looseObject({
+    name: z.string(),
+    path: z.string().optional(),
+    is_dir: z.boolean().optional(),
+    size: z.number().optional(),
+    size_bytes: z.number().optional(),
+  }),
+])
+export type FsEntry = z.infer<typeof FsEntrySchema>
+
+export const FsListSchema = z.looseObject({
+  path: z.string().default(''),
+  parent: z.string().nullable().optional(),
+  dirs: z.array(FsEntrySchema).default([]),
+  files: z.array(FsEntrySchema).default([]),
+  entries: z.array(FsEntrySchema).optional(),
+})
+export type FsList = z.infer<typeof FsListSchema>
+
+export const UploadedFileSchema = z.looseObject({
+  name: z.string(),
+  rel_path: z.string().optional(),
+  size: z.number().optional(),
+  size_bytes: z.number().optional(),
+})
+export type UploadedFile = z.infer<typeof UploadedFileSchema>
+
+export const UploadSchema = z.looseObject({
+  upload_id: z.string().optional(),
+  id: z.string().optional(),
+  staging_dir: z.string().optional(),
+  name: z.string().optional(),
+  file_count: z.number().optional(),
+  total_bytes: z.number().optional(),
+  size: z.number().optional(),
+  expires_at: z.string().nullable().optional(),
+  files: z.array(UploadedFileSchema).optional(),
+  skipped: z.array(z.unknown()).optional(),
+  warnings: z.array(z.unknown()).optional(),
+})
+export type Upload = z.infer<typeof UploadSchema>
+
+export const UploadResponseSchema = z.looseObject({
+  upload_id: z.string().optional(),
+  id: z.string().optional(),
+  uploads: z.array(UploadSchema).optional(),
+  staging_dir: z.string().optional(),
+  file_count: z.number().optional(),
+  total_bytes: z.number().optional(),
+  expires_at: z.string().nullable().optional(),
+  files: z.array(UploadedFileSchema).optional(),
+  skipped: z.array(z.unknown()).optional(),
+  warnings: z.array(z.unknown()).optional(),
+})
+export type UploadResponse = z.infer<typeof UploadResponseSchema>
+
+export const TidyResponseSchema = z.looseObject({
+  moved: z.array(z.unknown()).default([]),
+  skipped: z.array(z.unknown()).default([]),
+})
+export type TidyResponse = z.infer<typeof TidyResponseSchema>
 
 /** 兼容 workspace 为字符串（契约简化形态）或对象（后端当前形态） */
 export function resolveWorkspaceRoot(config: AppConfig): string {
