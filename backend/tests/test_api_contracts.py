@@ -68,7 +68,7 @@ TEMPLATES = {"merge", "download"}
 def _apps() -> list[dict]:
     response = client.get("/api/apps")
     assert response.status_code == 200
-    return response.json()
+    return response.json()["apps"]
 
 
 def test_health_has_status_pid_version() -> None:
@@ -164,14 +164,16 @@ def test_config_shape() -> None:
         ("POST", "/api/workspace"),
     ],
 )
-def test_write_without_client_header_is_403(method: str, path: str) -> None:
-    assert client.request(method, path).status_code == 403
+def test_write_without_client_header_is_400(method: str, path: str) -> None:
+    response = client.request(method, path)
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "E_BAD_CLIENT"
 
 
 def test_write_with_client_header_reaches_route() -> None:
-    """带头的写请求不该被中间件拦; W2 接口此时是 501 占位。"""
+    """带头的写请求应进入真实路由并由请求体校验拒绝。"""
     response = client.post("/api/runs", headers={"X-Tool-Web": "1"})
-    assert response.status_code == 501
+    assert response.status_code == 422
 
 
 def test_cors_allows_vite_dev_origin_only() -> None:
