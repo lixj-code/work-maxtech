@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Query
 
 from maxtech_backend import config as config_mod
+from maxtech_backend import inputs as inputs_mod
 from maxtech_backend import registry
 from maxtech_backend.api.deps import get_runtime
 from maxtech_backend.errors import ApiError
@@ -24,6 +25,20 @@ def _workspace_body(root: Path) -> dict[str, Any]:
         "recent_roots": list(get_runtime().config.recent_roots),
         "exists": root.is_dir(),
     }
+
+
+@router.get("/apps/{app_id}/input-scan")
+def scan_app_input(app_id: str) -> dict[str, Any]:
+    """扫描工作目录下该应用的输入子目录, 供数据准备页直接读取本地文件。"""
+    try:
+        app = registry.get_app(app_id)
+    except KeyError:
+        raise ApiError("E_APP_NOT_FOUND", f"未知应用: {app_id}", app_id) from None
+    runtime = get_runtime()
+    return inputs_mod.scan_app_input(
+        app,
+        workspace_root=config_mod.workspace_root(runtime.config.workspace),
+    )
 
 
 @router.get("/workspace")
