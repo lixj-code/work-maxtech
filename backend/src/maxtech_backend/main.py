@@ -22,6 +22,8 @@ from fastapi.responses import JSONResponse
 from maxtech_backend import __version__, config, registry
 from maxtech_backend.api import events as events_api
 from maxtech_backend.api import runs as runs_api
+from maxtech_backend.api import uploads as uploads_api
+from maxtech_backend.api import workspace as workspace_api
 from maxtech_backend.api.deps import get_runtime
 from maxtech_backend.errors import ApiError, error_body
 
@@ -131,29 +133,40 @@ def api_config() -> dict[str, Any]:
     return config.load_config().to_dict()
 
 
-def _not_implemented(feature: str) -> JSONResponse:
-    return JSONResponse(
-        status_code=501,
-        content=error_body("E_NOT_IMPLEMENTED", f"{feature} 尚未实现"),
-    )
-
-
-def api_upload() -> JSONResponse:
-    return _not_implemented("POST /api/uploads")
-
-
-def api_workspace() -> JSONResponse:
-    return _not_implemented("POST /api/workspace")
+def api_update_config(payload: dict[str, Any]) -> dict[str, Any]:
+    runtime = get_runtime()
+    updated = runtime.config
+    if "workspace_root" in payload or "workspace" in payload:
+        value = payload.get("workspace", payload.get("workspace_root"))
+        text = str(value or "").strip().strip('"')
+        if not text:
+            raise ApiError("E_INVALID_BODY", "workspace 不能为空")
+        updated.workspace = text
+        config.remember_root(updated, text)
+    concurrency = payload.get("max_concurrent", payload.get("concurrency"))
+    if concurrency is not None:
+        if isinstance(concurrency, bool):
+            raise ApiError("E_INVALID_BODY", "并发数必须是 1 到 4 的整数")
+        try:
+            value = int(concurrency)
+        except (TypeError, ValueError):
+            raise ApiError("E_INVALID_BODY", "并发数必须是 1 到 4 的整数") from None
+        if value < 1 or value > config.MAX_CONCURRENT_LIMIT:
+            raise ApiError("E_INVALID_BODY", "并发数必须是 1 到 4 的整数")
+        updated.max_concurrent = value
+    config.save_config(updated)
+    return updated.to_dict()
 
 
 api.add_api_route("/health", api_health, methods=["GET"])
 api.add_api_route("/apps", api_apps, methods=["GET"])
 api.add_api_route("/apps/{app_id}", api_app, methods=["GET"])
 api.add_api_route("/config", api_config, methods=["GET"])
-api.add_api_route("/uploads", api_upload, methods=["POST"])
-api.add_api_route("/workspace", api_workspace, methods=["POST"])
+api.add_api_route("/config", api_update_config, methods=["PATCH"])
 api.include_router(runs_api.router)
 api.include_router(events_api.router)
+api.include_router(uploads_api.router)
+api.include_router(workspace_api.router)
 app.include_router(api)
 app.add_api_route("/", root, methods=["GET"])
 app.add_api_route("/health", health, methods=["GET"])
