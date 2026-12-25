@@ -10,7 +10,9 @@
 
 from __future__ import annotations
 
+import json
 import os
+import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -20,10 +22,12 @@ BACKEND_ROOT = Path(__file__).resolve().parents[2]
 STATE_DIR = BACKEND_ROOT / "state"
 RUNS_DIR = STATE_DIR / "runs"
 UPLOADS_DIR = STATE_DIR / "uploads"
+CONFIG_PATH = STATE_DIR / "config.json"
 
 DEFAULT_WORKSPACE = r"D:\待整理\7"
 DEFAULT_MAX_CONCURRENT = 2
 MAX_CONCURRENT_LIMIT = 4
+MAX_RECENT_ROOTS = 8
 OUTPUTS_DIR_NAME = "outputs"
 # 多 AI 泳道: 设了就把产物目录整体搬走
 OUTPUTS_ENV = "WB_OUTPUTS_DIR"
@@ -41,6 +45,10 @@ class Config:
     upload_max_file_bytes: int = MAX_UPLOAD_FILE_BYTES
     upload_max_batch_bytes: int = MAX_UPLOAD_BATCH_BYTES
     upload_expire_hours: int = UPLOAD_EXPIRE_HOURS
+    # 以下为内部字段, 不进 GET /api/config
+    shared_dirs: list[str] = field(default_factory=list)
+    recent_roots: list[str] = field(default_factory=list)
+    extra_input_dirs: list[str] = field(default_factory=list)
     extra: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -57,14 +65,48 @@ class Config:
 
 
 def load_config() -> Config:
-    """当前进程用的配置(W1 只有默认值, 配置文件读取留给 W2)。"""
+    """当前进程用的配置: 配置文件 → 环境变量覆盖 → 合法性兜底。"""
     config = Config()
+    if CONFIG_PATH.exists():
+        try:
+            raw = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            raw = {}
+        if isinstance(raw, dict):
+            known = {k: v for k, v in raw.items() if k in Config.__annotations__}
+            known.pop("extra", None)
+            for key, value in known.items():
+                setattr(config, key, value)
+    for key in ("shared_dirs", "recent_roots", "extra_input_dirs"):
+        value = getattr(config, key)
+        if not isinstance(value, list):
+            setattr(config, key, [])
+            continue
+        setattr(config, key, [str(item) for item in value if str(item).strip()])
     override = os.environ.get("WB_WORKSPACE", "").strip().strip('"')
     if override:
         config.workspace = override
     if not (1 <= int(config.max_concurrent) <= MAX_CONCURRENT_LIMIT):
         config.max_concurrent = DEFAULT_MAX_CONCURRENT
     return config
+
+
+def save_config(config: Config) -> None:
+    """落盘完整配置(含内部字段); ``to_dict`` 只对外暴露契约字段。"""
+    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    data = {
+        "workspace": config.workspace,
+        "max_concurrent": config.max_concurrent,
+        "upload_max_file_bytes": config.upload_max_file_bytes,
+        "upload_max_batch_bytes": config.upload_max_batch_bytes,
+        "upload_expire_hours": config.upload_expire_hours,
+        "shared_dirs": list(config.shared_dirs),
+        "recent_roots": list(config.recent_roots),
+        "extra_input_dirs": list(config.extra_input_dirs),
+    }
+    tmp = CONFIG_PATH.with_name(CONFIG_PATH.name + ".partial")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, CONFIG_PATH)
 
 
 # ------------------------------------------------------------------ 路径与命名
@@ -123,6 +165,50 @@ def workspace_output_dir(
 ) -> Path:
     """产物目录: ``x\\outputs\\<应用名> yyyy-mm-dd HHMM``, 撞名加 -2。"""
     return _unique_dir(workspace_outputs_dir(root), run_dir_name(app_label, when))
+
+
+def ensure_workspace(
+    root: str | Path | None, folders: list[str] | tuple[str, ...] = ()
+) -> dict[str, Any]:
+    """建好工作目录、各应用输入子目录与 outputs。已存在的原样保留。"""
+    base = workspace_root(root)
+    base.mkdir(parents=True, exist_ok=True)
+    created: list[str] = []
+    existing: list[str] = []
+    targets: list[Path] = []
+    for folder in folders:
+        cleaned = _safe_component(folder, "") if str(folder or "").strip() else ""
+        if cleaned:
+            targets.append(base / cleaned)
+    targets.append(base / OUTPUTS_DIR_NAME)
+    for target in targets:
+        try:
+            if target.is_dir():
+                existing.append(str(target))
+                continue
+            target.mkdir(parents=True, exist_ok=True)
+            created.append(str(target))
+        except OSError:
+            continue
+    return {"root": str(base), "created": created, "existing": existing}
+
+
+def remember_root(config: Config, root: str | Path) -> None:
+    """把目录记进最近使用列表(去重、最新的在最前)。"""
+    text = str(root)
+    roots = [item for item in config.recent_roots if item != text]
+    config.recent_roots = [text, *roots][:MAX_RECENT_ROOTS]
+
+
+def open_in_explorer(path: str | Path, *, select: bool = False) -> None:
+    """打开目录(或选中文件)。非交互会话下会抛 OSError, 由调用方转 E_NOT_OPENABLE。"""
+    target = str(path)
+    if select:
+        subprocess.Popen(["explorer", f"/select,{target}"])
+    elif os.name == "nt":
+        os.startfile(target)  # type: ignore[attr-defined]
+    else:
+        subprocess.Popen(["xdg-open", target])
 
 
 def ensure_state_dirs() -> None:

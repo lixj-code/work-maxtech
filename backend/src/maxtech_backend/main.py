@@ -4,14 +4,15 @@
 - ``GET /``、``GET /health``: 老前端的健康检查(无 ``/api`` 前缀, Vite 代理去前缀后命中)
 - ``/api/*``: 契约 v1, 前端直接调用
 
-写操作(非 GET)一律要求 ``X-Tool-Web: 1``, 否则 403: 别的网页没法替用户点按钮。
-W2 的接口(runs / preflight / uploads / artifacts / workspace 写)这一波只占位 501。
+写操作(非 GET/HEAD/OPTIONS)一律要求 ``X-Tool-Web: 1``, 否则 400 ``E_BAD_CLIENT``。
 """
 
 from __future__ import annotations
 
 import os
+import time
 from contextlib import asynccontextmanager
+from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
@@ -19,13 +20,24 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from maxtech_backend import __version__, config, registry
+from maxtech_backend.api import events as events_api
+from maxtech_backend.api import runs as runs_api
+from maxtech_backend.api.deps import get_runtime
+from maxtech_backend.errors import ApiError, error_body
+
+_STARTED_AT = datetime.now().astimezone()
+_STARTED_MONO = time.monotonic()
+_PORT = int(os.environ.get("WB_PORT", "8000"))
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """启动时确保运行记录与上传暂存目录存在。"""
-    config.ensure_state_dirs()
-    yield
+    """启动时恢复运行记录、标记中断任务并清理过期上传。"""
+    get_runtime().startup()
+    try:
+        yield
+    finally:
+        get_runtime().shutdown()
 
 
 app = FastAPI(title="work-maxtech backend", version=__version__, lifespan=lifespan)
@@ -45,19 +57,44 @@ async def require_client_header(request: Request, call_next):
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         if request.headers.get("x-tool-web") != "1":
             return JSONResponse(
-                status_code=403,
-                content={"detail": "请求来源不被接受: 缺少 X-Tool-Web 头"},
+                status_code=400,
+                content=error_body(
+                    "E_BAD_CLIENT", "请求来源不被接受: 缺少 X-Tool-Web 头"
+                ),
             )
     return await call_next(request)
 
 
-@app.get("/")
+@app.exception_handler(ApiError)
+async def handle_api_error(_request: Request, exc: ApiError) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.http_status,
+        content=error_body(exc.code, exc.message, exc.detail, run_id=exc.run_id),
+    )
+
+
+@app.exception_handler(HTTPException)
+async def handle_http_error(_request: Request, exc: HTTPException) -> JSONResponse:
+    code = "E_NOT_FOUND" if exc.status_code == 404 else "E_INTERNAL"
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=error_body(code, str(exc.detail)),
+    )
+
+
+@app.exception_handler(Exception)
+async def handle_unexpected_error(_request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=500,
+        content=error_body("E_INTERNAL", f"服务器内部错误: {exc}"),
+    )
+
+
 def root() -> dict[str, str]:
     """服务基本信息。"""
     return {"name": "work-maxtech backend", "version": __version__}
 
 
-@app.get("/health")
 def health() -> dict[str, str]:
     """老前端的健康检查(Vite 代理 ``/api/health`` → 去掉前缀后的 ``/health``)。"""
     return {"status": "ok"}
@@ -66,27 +103,30 @@ def health() -> dict[str, str]:
 api = APIRouter(prefix="/api")
 
 
-@api.get("/health")
 def api_health() -> dict[str, Any]:
-    return {"status": "ok", "pid": os.getpid(), "version": __version__}
+    return {
+        "status": "ok",
+        "version": __version__,
+        "pid": os.getpid(),
+        "port": _PORT,
+        "uptime_sec": round(time.monotonic() - _STARTED_MONO, 1),
+        "started_at": _STARTED_AT.isoformat(timespec="seconds"),
+    }
 
 
-@api.get("/apps")
-def api_apps() -> list[dict[str, Any]]:
+def api_apps() -> dict[str, Any]:
     """全部应用, 按 ``(category, order)`` 排序。"""
-    return [spec.to_dict() for spec in registry.all_apps().values()]
+    return {"apps": [spec.to_dict() for spec in registry.all_apps().values()]}
 
 
-@api.get("/apps/{app_id}")
 def api_app(app_id: str) -> dict[str, Any]:
     try:
         spec = registry.get_app(app_id)
     except KeyError:
-        raise HTTPException(status_code=404, detail=f"未知应用: {app_id}") from None
+        raise ApiError("E_APP_NOT_FOUND", f"未知应用: {app_id}", app_id) from None
     return spec.to_dict()
 
 
-@api.get("/config")
 def api_config() -> dict[str, Any]:
     return config.load_config().to_dict()
 
@@ -94,54 +134,29 @@ def api_config() -> dict[str, Any]:
 def _not_implemented(feature: str) -> JSONResponse:
     return JSONResponse(
         status_code=501,
-        content={"detail": f"{feature} 将在 W2 实现", "todo": f"TODO(W2): {feature}"},
+        content=error_body("E_NOT_IMPLEMENTED", f"{feature} 尚未实现"),
     )
 
 
-# —— W2 占位: 先占住路由与契约形状, 具体实现下一波 ——
-@api.post("/runs")
-def api_create_run() -> JSONResponse:
-    # TODO(W2): 建任务、落 backend/state/runs/<run_id>/、起 worker 子进程
-    return _not_implemented("POST /api/runs")
-
-
-@api.post("/runs/preflight")
-def api_preflight() -> JSONResponse:
-    # TODO(W2): 调 AppSpec.preflight(inputs) 返回预检报告
-    return _not_implemented("POST /api/runs/preflight")
-
-
-@api.get("/runs")
-def api_list_runs() -> JSONResponse:
-    # TODO(W2): 读 backend/state/runs/ 返回任务列表
-    return _not_implemented("GET /api/runs")
-
-
-@api.get("/runs/{run_id}")
-def api_get_run(run_id: str) -> JSONResponse:
-    # TODO(W2): 返回单个任务(状态/阶段/日志/产物)
-    return _not_implemented(f"GET /api/runs/{run_id}")
-
-
-@api.post("/uploads")
 def api_upload() -> JSONResponse:
-    # TODO(W2): 收文件到 backend/state/uploads/, 校验单文件 500MB / 批次 2GB
     return _not_implemented("POST /api/uploads")
 
 
-@api.get("/artifacts/{run_id}/{artifact_id}")
-def api_artifact(run_id: str, artifact_id: str) -> JSONResponse:
-    # TODO(W2): 下载产物(路径校验必须留在 run 目录内)
-    return _not_implemented(f"GET /api/artifacts/{run_id}/{artifact_id}")
-
-
-@api.post("/workspace")
 def api_workspace() -> JSONResponse:
-    # TODO(W2): 切换工作目录并建好各应用输入子目录与 outputs
     return _not_implemented("POST /api/workspace")
 
 
+api.add_api_route("/health", api_health, methods=["GET"])
+api.add_api_route("/apps", api_apps, methods=["GET"])
+api.add_api_route("/apps/{app_id}", api_app, methods=["GET"])
+api.add_api_route("/config", api_config, methods=["GET"])
+api.add_api_route("/uploads", api_upload, methods=["POST"])
+api.add_api_route("/workspace", api_workspace, methods=["POST"])
+api.include_router(runs_api.router)
+api.include_router(events_api.router)
 app.include_router(api)
+app.add_api_route("/", root, methods=["GET"])
+app.add_api_route("/health", health, methods=["GET"])
 
 
 def main() -> None:
