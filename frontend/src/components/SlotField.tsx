@@ -30,10 +30,7 @@ export function SlotField({ appId, slot, value, error, onChange, onError }: Slot
   const [uploading, setUploading] = useState(false)
   const [uploadedLabel, setUploadedLabel] = useState('')
   const [browserOpen, setBrowserOpen] = useState(false)
-
-  useEffect(() => {
-    setMode(effectiveMode(slot))
-  }, [slot])
+  const checked = Boolean(value)
 
   useEffect(() => {
     const input = inputRef.current
@@ -130,19 +127,19 @@ export function SlotField({ appId, slot, value, error, onChange, onError }: Slot
           id={`slot-${slot.id}`}
           type="button"
           role="switch"
-          aria-checked={Boolean(value)}
+          aria-checked={checked}
           onClick={() => {
             onError(null)
-            onChange(!Boolean(value))
+            onChange(!checked)
           }}
           className="flex w-full items-center justify-between rounded-lg border border-hairline bg-white px-3 py-2 text-sm hover:border-line"
         >
-          <span>{Boolean(value) ? '已开启' : '已关闭'}</span>
+          <span>{checked ? '已开启' : '已关闭'}</span>
           <span
-            className={`relative h-5 w-9 rounded-full transition-colors ${Boolean(value) ? 'bg-brand' : 'bg-line'}`}
+            className={`relative h-5 w-9 rounded-full transition-colors ${checked ? 'bg-brand' : 'bg-line'}`}
           >
             <span
-              className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-transform ${Boolean(value) ? 'translate-x-4.5' : 'translate-x-0.5'}`}
+              className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-4.5' : 'translate-x-0.5'}`}
             />
           </span>
         </button>
