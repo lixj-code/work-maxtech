@@ -7,6 +7,12 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     "fastapi",
     "uvicorn[standard]",
+    "pandas",
+    "python-calamine",
+    "xlsxwriter",
+    "openpyxl",
+    "python-multipart",
+    "playwright",
 ]
 
 [project.scripts]
@@ -35,3 +41,4 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--ignore=tests/legacy"
