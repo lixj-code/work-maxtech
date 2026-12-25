@@ -3,7 +3,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   CircleAlert,
   CircleCheck,
-  Folder,
   FolderOpen,
   Gauge,
   HardDrive,
@@ -74,7 +73,6 @@ export default function Settings() {
 
   const loading = configQuery.isPending && workspaceQuery.isPending
   const loadError = workspaceQuery.error ?? configQuery.error
-  const dirs = workspace?.input_dirs ?? workspace?.dirs ?? []
   const recentRoots = workspace?.recent_roots ?? []
   const currentConcurrency = config?.max_concurrent ?? 1
   const dirty = draftRoot !== null && draftRoot.trim() !== savedRoot
@@ -293,50 +291,6 @@ export default function Settings() {
                       </button>
                     ))}
                   </div>
-                </div>
-              )}
-
-              {(dirs.length > 0 || workspace?.outputs_dir) && (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {dirs.map((dir, index) => {
-                    const folder = typeof dir === 'string' ? dir : dir.folder
-                    const exists = typeof dir === 'string' ? undefined : dir.exists
-                    return (
-                      <div
-                        key={`${folder}-${index}`}
-                        className="flex items-center gap-2 rounded-xl border border-hairline bg-white px-3 py-2 text-xs"
-                      >
-                        <Folder
-                          className={
-                            exists === false
-                              ? 'size-3.5 shrink-0 text-ink-3'
-                              : 'size-3.5 shrink-0 text-brand'
-                          }
-                        />
-                        <span className="min-w-0 flex-1 truncate text-ink-2" title={folder}>
-                          {folder}
-                        </span>
-                        {exists !== undefined && (
-                          <span
-                            className={
-                              exists ? 'shrink-0 text-2xs text-ok' : 'shrink-0 text-2xs text-warn'
-                            }
-                          >
-                            {exists ? '已就绪' : '待创建'}
-                          </span>
-                        )}
-                      </div>
-                    )
-                  })}
-                  {workspace?.outputs_dir && (
-                    <div className="flex items-center gap-2 rounded-xl border border-hairline bg-white px-3 py-2 text-xs sm:col-span-2">
-                      <FolderOpen className="size-3.5 shrink-0 text-brand" />
-                      <span className="shrink-0 text-ink-3">输出目录</span>
-                      <span className="mono min-w-0 flex-1 truncate text-ink-2">
-                        {workspace.outputs_dir}
-                      </span>
-                    </div>
-                  )}
                 </div>
               )}
 
