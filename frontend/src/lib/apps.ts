@@ -33,16 +33,3 @@ export function findApp(apps: AppSpec[] | undefined, id: string | undefined): Ap
   return apps.find((app) => app.id === id)
 }
 
-export function inputFolderLabel(app: AppSpec): string {
-  if (app.template === 'download') return '外部采集'
-  return app.input_folder || '未指定'
-}
-
-export function outputFolderLabel(app: AppSpec): string {
-  return app.output_dir_name || 'outputs'
-}
-
-/** 老前端卡片用 data_sources 表示工作簿页签/数据来源，这里沿用该口径。 */
-export function tabCount(app: AppSpec): number {
-  return app.data_sources.length
-}

@@ -13,11 +13,11 @@ export default function NotFound() {
         你访问的地址没有对应的页面，可能是链接写错或该功能尚未上线。
       </p>
       <Link
-        to="/"
+        to="/apps/relation_table"
         className="mt-5 inline-flex h-9 items-center gap-2 rounded-[10px] bg-brand px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#0062c4] focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
       >
         <ArrowLeft size={14} aria-hidden="true" />
-        返回应用总览
+        前往关系表
       </Link>
     </div>
   )

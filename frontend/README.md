@@ -1,6 +1,6 @@
 # MaxTech 前端
 
-MaxTech 项目前端，位于仓库 `frontend/` 子目录。W1-B 完成前端框架骨架：React Router 路由、应用布局、应用总览、单应用页占位、运行记录/设置占位、API 层与契约类型。
+MaxTech 项目前端，位于仓库 `frontend/` 子目录。W1-B 完成前端框架骨架：React Router 路由、应用布局、单应用页、运行记录/设置页、API 层与契约类型。
 
 技术栈：Vite + React + TypeScript + React Router 8 + TanStack React Query + zod + Tailwind CSS v4 + shadcn/ui + lucide-react。代码规范使用 ESLint + Prettier，包管理器为 pnpm。
 
@@ -129,24 +129,17 @@ const { data: health } = useHealth() // queryKey: ['health']
 
 | 路径        | 页面         | 说明                                                                           |
 | ----------- | ------------ | ------------------------------------------------------------------------------ |
-| `/`         | 应用总览     | 按 category 分组的应用卡片网格；右侧「工作目录」卡读取 `getConfig().workspace` |
-| `/apps/:id` | 单应用页占位 | 面包屑、说明区、流程权重条、四个页签占位（数据准备 / 开始处理 / 产物 / 文档）  |
+| `/`         | 重定向       | 重定向到默认应用页 `/apps/relation_table`（关系表）                            |
+| `/apps/:id` | 单应用页     | 面包屑、说明区、流程权重条、四个页签（数据准备 / 开始处理 / 产物 / 文档）      |
 | `/runs`     | 运行记录占位 | 空状态与说明文案                                                               |
 | `/settings` | 设置占位     | 空状态与说明文案                                                               |
 | `*`         | 404 页       | 未匹配路由                                                                     |
 
 页面数据全部来自 `useApps/useApp/useConfig`（真实 `/api` 或 mock），组件内不硬编码应用列表。
 
-说明：
-
-- 应用总览卡片的「页签数」沿用老前端口径，按 `data_sources.length` 计算。
-- 下载型应用（`template === 'download'`）卡片输入目录位置显示「外部采集」。
-- 单应用页本波仅骨架，真实交互属于 W2（F4）。
-
 ## 布局与样式约定
 
 - `AppLayout`：左侧栏（按 category 分组、可折叠、当前项高亮、显示应用图标）+ 顶栏面包屑（应用名与 tagline，单行截断）。
-- 主区栅格 `minmax(0, 1fr) 420px`，宽度 `<1180px` 时降为单列（见 `src/index.css` 的 `.content-grid`）。
 - 字号 token 沿用老前端约定：`2xs` 12 / `xs` 12.5 / `sm` 13.5 / `base` 14.5 / `lg` 17（Tailwind v4 `@theme` 中定义）。
 - 主题色、语义色变量在 `src/index.css` 中维护，组件配置见 `components.json`。
 
@@ -166,7 +159,7 @@ frontend/
 │  ├─ hooks/
 │  │  └─ queries.ts        # React Query hooks
 │  ├─ lib/                 # apps.ts / format.ts / utils.ts
-│  ├─ pages/               # Overview / AppPage / Runs / Settings / NotFound
+│  ├─ pages/               # AppPage / Runs / Settings / NotFound
 │  ├─ App.tsx              # 路由配置与 RouterProvider
 │  ├─ main.tsx             # 应用入口（QueryClientProvider）
 │  ├─ index.css            # Tailwind 入口、主题变量、栅格与字号 token

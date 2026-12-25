@@ -137,9 +137,9 @@ function AppUnavailable({
           重试
         </Button>
         <Button asChild>
-          <Link to="/">
+          <Link to="/apps/relation_table">
             <ArrowLeft />
-            返回应用总览
+            前往关系表
           </Link>
         </Button>
       </div>
@@ -521,14 +521,6 @@ function AppWorkspace({ app }: { app: AppSpec }) {
       <section className="surface-card flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1 text-xs text-ink-3 hover:text-brand"
-            >
-              <ArrowLeft className="size-3.5" />
-              应用总览
-            </Link>
-            <span className="text-xs text-ink-3">/</span>
             <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
               {app.category || '数据处理'}
             </span>

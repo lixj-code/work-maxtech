@@ -18,15 +18,13 @@ interface Crumb {
 }
 
 function resolveCrumbs(pathname: string, apps: AppSpec[]): Crumb[] {
-  if (pathname === '/') return [{ label: '应用总览' }]
-  if (pathname === '/runs') return [{ label: '应用总览', to: '/' }, { label: '运行记录' }]
-  if (pathname === '/settings') return [{ label: '应用总览', to: '/' }, { label: '设置' }]
+  if (pathname === '/runs') return [{ label: '运行记录' }]
+  if (pathname === '/settings') return [{ label: '设置' }]
 
   const appMatch = matchPath('/apps/:id', pathname)
   if (appMatch) {
     const app = findApp(apps, appMatch.params.id)
     return [
-      { label: '应用总览', to: '/' },
       {
         label: app?.name ?? appMatch.params.id ?? '应用',
         tagline: app?.tagline,
@@ -34,7 +32,7 @@ function resolveCrumbs(pathname: string, apps: AppSpec[]): Crumb[] {
     ]
   }
 
-  return [{ label: '应用总览', to: '/' }, { label: '页面未找到' }]
+  return [{ label: '页面未找到' }]
 }
 
 export function Topbar({ apps, config, health }: TopbarProps) {

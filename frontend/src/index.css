@@ -185,25 +185,4 @@
     font-family:
       ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
   }
-  .content-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 420px;
-    gap: 20px;
-    align-items: start;
-  }
-  .content-grid-side {
-    position: sticky;
-    top: 76px;
-  }
-  @media (max-width: 1179.98px) {
-    .content-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .content-grid-side {
-      position: static;
-    }
-    .content-grid-side-first {
-      order: -1;
-    }
-  }
 }
