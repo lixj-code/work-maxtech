@@ -4,20 +4,18 @@
 
 ## 当前 worktree
 
-- 路径：`D:\lixingjun\临时\work-maxtech\后端`
-- 分支：`lixj-code/后端`，即**后端集成分支**（长驻）
-- 后端代码在本 worktree 的 `backend/` 子目录：FastAPI + uv + Python 3.13，包名 `maxtech_backend`
+- 主 worktree（`master`）：`D:\lixingjun\work-maxtech`，后端代码在其 `backend/` 子目录（FastAPI + uv + Python 3.13，包名 `maxtech_backend`）。
+- 功能点 worktree：`D:\lixingjun\临时\work-maxtech\feat-<功能点>`（放在主 checkout 之外）。
 
-## 分支规则
+## 分支规则（只留 master 单主线）
 
-- 本 worktree 只提交到 `lixj-code/后端`，不要在这里切到别的分支提交。
-- 功能点从本分支切 `feat/*` 子 worktree，不从 master 切。
-- 子 worktree 建在本目录下，目录名 `feat-<功能点>`：
+- 仓库只有 `master` 一条长驻分支，不再使用 `lixj-code/前端`、`lixj-code/后端`。
+- 新功能从最新 `master` 切 `feat/<功能点>`，子 worktree 建在 `D:\lixingjun\临时\work-maxtech\feat-<功能点>`：
 
   ```powershell
-  cd D:\lixingjun\临时\work-maxtech\后端
+  cd D:\lixingjun\work-maxtech
   git pull
-  git worktree add feat-用户登录 -b feat/用户登录
+  git worktree add D:\lixingjun\临时\work-maxtech\feat-用户登录 -b feat/用户登录 master
   ```
 
 - 同时活跃的功能点 worktree 控制在 2–3 个，按功能点拆分，不按文件拆分。
@@ -25,9 +23,9 @@
 
 ## 开工前
 
-- 先 `git pull` 同步 `lixj-code/后端`。
+- 从最新 `master` 切分支；若分支已存在先 `git merge origin/master` 同步。
 - `cd backend && uv sync`（依赖有变化时）。
-- 确认分支：`git branch --show-current` 应为 `lixj-code/后端` 或 `feat/<功能点>`。
+- 确认分支：`git branch --show-current` 应为 `master`（主 worktree）或 `feat/<功能点>`。
 
 ## 提交前必须验证
 
@@ -47,28 +45,21 @@ uv run uvicorn maxtech_backend.main:app --reload   # 手动访问 /health 确认
 ## 接口契约变更
 
 - 新增/修改接口时，要在提交信息或任务说明里写清契约：路径、方法、请求体、响应体、错误码。
-- 契约变更必须在前端侧同步（前端分支 `lixj-code/前端` 或同一 `feat/*` worktree 的 `frontend/`），不允许后端单独合并导致前端调用中断。
-- 健康检查接口固定为 `GET /health` 返回 `{"status":"ok"}`；前端经 Vite 代理访问的是 `/api/health`（代理会去掉 `/api` 前缀）。
+- 契约变更必须在同一 `feat/*` worktree 的 `frontend/` 同步修改，不允许后端单独合并导致前端调用中断。
+- 健康检查接口固定为 `GET /health` 返回 `{"status":"ok"}`；前端经 Vite 代理访问的是 `/api/health`（`/api/*` 原样直通后端，不去前缀）。
 
 ## 完成与合回
 
-- 完成后在本 worktree 提交并推送：
+- 在功能点 worktree 提交并推送（不主动开 PR）：
 
   ```powershell
   git add backend
   git commit -m "feat(backend): 中文描述"
-  git push origin lixj-code/后端
+  git push -u origin feat/<功能点>   # 需要远端备份时
   ```
 
-- 不主动开 PR。
-- 集成分支每次合并后立即 commit 并 push；每隔一两天把 `lixj-code/后端` merge/rebase 一次 `master`。
-- 功能点合回并验证通过后，再删子 worktree 与分支：
-
-  ```powershell
-  git worktree remove feat-用户登录
-  git branch -d feat/用户登录
-  git worktree prune
-  ```
+- 在 `D:\lixingjun\work-maxtech` 执行 `git merge --no-ff feat/<功能点>` 合回 `master`，验证通过后 `git push origin master`。
+- 合回 `master` 并验证通过后，立即删除子 worktree 与 `feat/*` 分支（本地和远程）。
 
 ## 边界
 
