@@ -2,14 +2,47 @@
 
 from __future__ import annotations
 
+from typing import Any
+
+from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, SourceSpec, StageSpec
 from maxtech_backend.tools.fba_inventory import pipeline
 from maxtech_backend.tools.fba_inventory.merge_results import SHEET_ROW_LIMIT
 from maxtech_backend.tools.fba_inventory.process_result import AGE_COLS, ATTR_COLS
-from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, SourceSpec, StageSpec
 
 _PATTERN = "亚马逊物流库存-自定义导出-*.xlsx"
 _MAPPING: dict[str, str | None] = {name: name for name in [*ATTR_COLS, *AGE_COLS]}
 _MAPPING["合计"] = None  # 计算列，与导出表原有的「合计」列无关
+
+class _ExtractAsResultCtx:
+    """merge=False 时没有合并总表，逐文件结果即最终交付物，改以 kind=result 上报。"""
+
+    def __init__(self, ctx: Any) -> None:
+        self._ctx = ctx
+
+    def __getattr__(self, name: str) -> Any:
+        if name == "write_artifact":
+            def write_artifact(sheets: Any, **kwargs: Any) -> Any:
+                if kwargs.get("kind") == "intermediate":
+                    kwargs["kind"] = "result"
+                return self._ctx.write_artifact(sheets, **kwargs)
+
+            return write_artifact
+        return getattr(self._ctx, name)
+
+
+def _run(ctx: Any) -> None:
+    if ctx.inputs.get("merge", True):
+        pipeline.run(ctx)
+    else:
+        pipeline.run(_ExtractAsResultCtx(ctx))
+
+
+def _preflight(
+    inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()
+) -> dict[str, Any]:
+    # 未显式传 merge 时按槽位默认值 True 计算超表上限告警
+    return pipeline.preflight({"merge": True, **inputs}, shared_dirs)
+
 
 APP = AppSpec(
     id="fba_inventory",
@@ -30,7 +63,7 @@ APP = AppSpec(
             label="导出文件所在文件夹",
             kind="folder",
             required=True,
-            accept=(".xlsx", ".xls", ".csv"),
+            accept=(".xlsx",),
             patterns=(_PATTERN,),
             alternatives=(),
             placeholder=r"D:\Download",
@@ -59,7 +92,7 @@ APP = AppSpec(
             label="逐文件处理结果",
             filename_pattern="{stem} - 处理结果.xlsx",
             kind="intermediate",
-            description="每个源文件一份，保留供核对；文件名中的 {stem} 为源文件 stem",
+            description="每个源文件一份，保留供核对；文件名中的 {stem} 为源文件 stem；关闭「合并」开关时作为最终结果以 result 上报",
         ),
     ),
     stages=(
@@ -109,8 +142,8 @@ APP = AppSpec(
         ],
         "note": "合计含重叠库龄段（沿用既有口径），单张表超限自动拆 Sheet1…SheetN",
     },
-    run=pipeline.run,
-    preflight=pipeline.preflight,
+    run=_run,
+    preflight=_preflight,
     data_sources=(
         SourceSpec(
             name="库存导出",

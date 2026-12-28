@@ -114,6 +114,12 @@ def test_fba_inventory_end_to_end(tmp_path: Path) -> None:
 
     out_no_merge = tmp_path / "out_nomerge"
     out_no_merge.mkdir(parents=True, exist_ok=True)
+    kinds: list[str] = []
+
+    def emit(ev: dict) -> None:
+        if ev.get("type") == "artifact":
+            kinds.append(ev.get("artifact", {}).get("kind") or ev.get("kind"))
+
     ctx = RunContext(
         run_id="test-f6-nm",
         app=fba_inventory.APP,
@@ -121,11 +127,13 @@ def test_fba_inventory_end_to_end(tmp_path: Path) -> None:
         inputs={"input_dir": str(input_dir), "merge": False},
         inputs_origin={},
         options={},
-        emit=lambda _event: None,
+        emit=emit,
     )
     fba_inventory.APP.run(ctx)
     assert not (out_no_merge / "亚马逊物流库存-处理结果-合并.xlsx").exists()
-    assert len(list(out_no_merge.glob("* - 处理结果.xlsx"))) == 2
+    files = list(out_no_merge.glob("* - 处理结果.xlsx"))
+    assert len(files) == 2
+    assert kinds == ["result", "result"], f"merge=False 应全部按 result 上报, 实际 {kinds}"
 
 
 # ---------------------------------------------------------------- 库存状况报告
@@ -174,7 +182,7 @@ def test_inventory_summary_keeps_color_and_comment(tmp_path: Path) -> None:
     out = _run(
         inventory_summary.APP,
         tmp_path,
-        {"input_dir": str(input_dir), "exclude_ops": ""},
+        {"input_dir": str(input_dir), "exclude_ops": "（不排除任何运营）"},
     )
     files = list(out.glob("库存表汇总-*.xlsx"))
     assert len(files) == 1
@@ -186,6 +194,50 @@ def test_inventory_summary_keeps_color_and_comment(tmp_path: Path) -> None:
         cell = ws.cell(2, msku_col)
         assert cell.fill.fgColor.rgb == "FFFFFF00"
         assert cell.comment is not None and "新品" in cell.comment.text
+
+
+def test_inventory_summary_empty_and_token_via_resolve_inputs(tmp_path: Path) -> None:
+    from maxtech_backend.inputs import resolve_inputs
+    from maxtech_backend.tools.inventory_summary.constants import EXCLUDE_OPERATORS
+
+    input_dir = tmp_path / "库存表汇总"
+    input_dir.mkdir()
+    # 两行：一行运营在默认黑名单里（取 EXCLUDE_OPERATORS 首项），一行普通运营
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "库存监测"
+    ws.append([
+        "品类", "(Child)ASIN", "产品编码", "SKU", "MSKU", "fulfillable",
+        "30d销量", "7d日均销量", "加权日均销量", "1d日销量", "运营",
+    ])
+    ws.append(["3C", "B0", "P0", "S0", "M-BLACK", 1, 1, 1, 1, 1, EXCLUDE_OPERATORS[0]])
+    ws.append(["3C", "B1", "P1", "S1", "M-KEEP", 1, 1, 1, 1, 1, "张三"])
+    wb.save(input_dir / "US1库存-12.7.xlsx")
+
+    # 1) 网页传空串：resolve_inputs 回填默认黑名单（契约行为），产物少 1 行
+    resolved_empty, _, _ = resolve_inputs(
+        inventory_summary.APP, {"input_dir": str(input_dir), "exclude_ops": ""}
+    )
+    assert resolved_empty["exclude_ops"] == ",".join(EXCLUDE_OPERATORS)
+    out1 = _run(inventory_summary.APP, tmp_path, resolved_empty)
+    assert list(out1.glob("库存表汇总-*.xlsx"))
+    df1 = pd.read_excel(list(out1.glob("库存表汇总-*.xlsx"))[0], sheet_name="US")
+    assert df1["MSKU"].tolist() == ["M-KEEP"]
+
+    # 2) 传哨兵值：不排除任何人，黑名单运营也保留
+    resolved_token, _, _ = resolve_inputs(
+        inventory_summary.APP,
+        {"input_dir": str(input_dir), "exclude_ops": "（不排除任何运营）"},
+    )
+    out2 = tmp_path / "out_token"
+    out2.mkdir()
+    ctx = RunContext(
+        run_id="t2", app=inventory_summary.APP, output_dir=out2, inputs=resolved_token,
+        inputs_origin={}, options={}, emit=lambda _e: None,
+    )
+    inventory_summary.APP.run(ctx)
+    df2 = pd.read_excel(list(out2.glob("库存表汇总-*.xlsx"))[0], sheet_name="US")
+    assert sorted(df2["MSKU"].tolist()) == ["M-BLACK", "M-KEEP"]
 
 
 # ---------------------------------------------------------------- C 类产品
@@ -233,7 +285,7 @@ def test_c_product_end_to_end(tmp_path: Path) -> None:
             "inventory_summary",
             "库存表汇总",
             lambda p: _write_summary_book(p / "US1库存-12.7.xlsx", "MSKU-1"),
-            {"exclude_ops": ""},
+            {"exclude_ops": "（不排除任何运营）"},
         ),
         (
             "c_product",

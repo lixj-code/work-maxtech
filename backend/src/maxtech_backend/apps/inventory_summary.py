@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
+from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, SourceSpec, StageSpec
 from maxtech_backend.tools.inventory_summary import pipeline
 from maxtech_backend.tools.inventory_summary.constants import (
     COLUMNS,
@@ -12,13 +16,82 @@ from maxtech_backend.tools.inventory_summary.constants import (
     SHEET_NAME,
     output_name,
 )
-from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, SourceSpec, StageSpec
+from maxtech_backend.tools.inventory_summary.pipeline import run as _pipeline_run
 
 _MAPPING: dict[str, str | None] = {
     FIELD_LABELS[column.field]: column.aliases[0] for column in COLUMNS
 }
 
 _URL = output_name()
+
+# 空名单在契约层被 resolve_inputs 当成「未填」回填 default，用空格哨兵区分「不排除」与「恢复默认」
+_NO_EXCLUSION_TOKEN = "（不排除任何运营）"
+_RESTORE_DEFAULT_TOKEN = "（恢复默认名单）"
+
+
+def _resolve_exclude_ops(raw: Any) -> str:
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return ",".join(EXCLUDE_OPERATORS)
+    text = str(raw).strip()
+    if text == _NO_EXCLUSION_TOKEN:
+        # 底层 parse_operators 遇空串会回落默认黑名单，传一个不可能命中的占位名实现「不排除」
+        return "__NONE__"
+    if text == _RESTORE_DEFAULT_TOKEN:
+        return ",".join(EXCLUDE_OPERATORS)
+    return text
+
+
+class _InputsView(Mapping[str, Any]):
+    def __init__(self, inputs: Mapping[str, Any]) -> None:
+        self._inputs = inputs
+
+    def __getitem__(self, key: str) -> Any:
+        if key == "exclude_ops":
+            return _resolve_exclude_ops(self._inputs.get(key))
+        return self._inputs[key]
+
+    def get(self, key: str, default: Any = None) -> Any:
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+    def __iter__(self):
+        yield from self._inputs
+
+    def __len__(self) -> int:
+        return len(self._inputs)
+
+
+class _CtxProxy:
+    """只替换 ctx.inputs，其余属性/方法原样转发给真正的 RunContext。"""
+
+    def __init__(self, ctx: Any, inputs: Mapping[str, Any]) -> None:
+        self._ctx = ctx
+        self.inputs = inputs
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._ctx, name)
+
+
+def _run(ctx: Any) -> None:
+    _pipeline_run(_CtxProxy(ctx, _InputsView(ctx.inputs)))
+
+
+def _preflight(
+    inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()
+) -> dict[str, Any]:
+    result = dict(pipeline.preflight(inputs, shared_dirs))
+    warnings = list(result.get("warnings") or [])
+    raw = inputs.get("exclude_ops")
+    if isinstance(raw, str) and not raw.strip():
+        warnings.append(
+            "「排除的运营」当前为空白：接口直传空白会按默认名单排除；"
+            "如需不排除任何人，请填入「（不排除任何运营）」（或恢复默认请填「（恢复默认名单）」）"
+        )
+        result["warnings"] = warnings
+    return result
+
 
 APP = AppSpec(
     id="inventory_summary",
@@ -50,7 +123,10 @@ APP = AppSpec(
             kind="text",
             required=False,
             default=",".join(EXCLUDE_OPERATORS),
-            hint="逗号分隔；运营栏是这些值时不进汇总表。留空表示所有行都保留",
+            hint=(
+                "逗号分隔；运营栏是这些值时不进汇总表。不想排除任何人请填「（不排除任何运营）」；"
+                "留空/清空会按网页默认名单回填"
+            ),
         ),
     ),
     outputs=(
@@ -122,8 +198,8 @@ APP = AppSpec(
         ],
         "note": "参考产物：D:\\Download\\库存表处理-2026年12月7日.xlsx（本工具 2026-12-08 实跑逐格比对一致）",
     },
-    run=pipeline.run,
-    preflight=pipeline.preflight,
+    run=_run,
+    preflight=_preflight,
     data_sources=(
         SourceSpec(
             name="库存监测",
