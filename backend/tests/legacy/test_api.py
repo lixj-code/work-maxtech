@@ -16,7 +16,6 @@ APP_IDS = {
     "sales_comparison",
     "sales_comparison_lingxing",
     "three_in_one",
-    "fba_inventory",
     "fba_inventory_health_report",
     "inventory_summary",
     "outlet_recommendation",

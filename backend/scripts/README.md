@@ -2,7 +2,7 @@
 
 本目录存放 F9（迁移收尾）的对拍工具，用于验证「迁移到 React + FastAPI 单仓后的应用，输出是否与老项目工具站完全一致」。
 
-- 覆盖范围：F5（`relation_table`、`three_in_one`、`sales_comparison`）+ F6（`fba_inventory`、`fba_inventory_health_report`、`inventory_summary`、`c_product`）+ F7（`outlet_recommendation`、`outlet_split`、`operation_table`）共 **10 个应用、12 个用例**。
+- 覆盖范围：F5（`relation_table`、`three_in_one`、`sales_comparison`）+ F6（`fba_inventory_health_report`、`inventory_summary`、`c_product`）+ F7（`outlet_recommendation`、`outlet_split`、`operation_table`）共 **9 个应用、10 个用例**。
 - 不含 `lingxing_download`（F8 领星 ERP Playwright 导出，已合入 master）：**不在 run_parity 覆盖范围**，原因：需真实 ERP 登录与网络，无法离线对拍；已用合成数据 + preview 不碰网络测试覆盖（`backend/tests/test_f8_lingxing.py`）。
 - 脚本只读业务代码、不写 `tools/` 任何文件；临时输入输出放系统临时目录（或 `--work-dir` 指定目录），不碰 `D:\待整理\7` 真实业务大目录。
 
@@ -10,7 +10,7 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| `parity_cases.py` | 12 个用例的合成输入构造器（小而全的 fixture，覆盖多来源、多文件、别名表头、颜色批注、特殊分组与哨兵参数等） |
+| `parity_cases.py` | 10 个用例的合成输入构造器（小而全的 fixture，覆盖多来源、多文件、别名表头、颜色批注、特殊分组与哨兵参数等） |
 | `parity_worker.py` | 子进程 worker。按 `--side old/new` 只加载老仓或新仓一侧，真实跑 `resolve_inputs` → `RunContext` → `APP.run(ctx)` |
 | `run_parity.py` | 主入口：调度两侧子进程 → 用 openpyxl 逐单元格比对 → 写 `docs/对拍差异.csv`、`docs/对拍差异.json`、`docs/对拍报告.md` |
 
@@ -26,7 +26,7 @@
 
 ```bash
 cd backend
-# 全量跑 12 个用例（实测约 23 秒），自动覆盖更新 docs/对拍报告.md 与差异清单
+# 全量跑 10 个用例（实测约 23 秒），自动覆盖更新 docs/对拍报告.md 与差异清单
 uv run python scripts/run_parity.py
 
 # 只跑某几个用例
@@ -76,7 +76,7 @@ uv run python scripts/run_parity.py --work-dir D:\tmp\f9_parity --keep-work
 `backend/tests/test_f9_parity.py` 调用同一套比对器（`compare_output_dirs` / `compare_sheet_cells`）做两层验证：
 
 1. 纯本地合成测试：验证比对器对值、公式、填充色、批注、数字格式差异都能抓到（防止比对器「永远返回空差异」的假通过）。
-2. 当老仓 `D:\lixingjun\maxtexh自动化` 可访问时，参数化跑**老侧真实 APP vs 新侧真实 APP** 的快速 fixture 对拍（全部 12 个用例都依赖合成小输入、不碰真实大表，因此都纳入了；若只想跑无老仓依赖的新侧冒烟，用 `pytest -k "not old_vs_new"`）。
+2. 当老仓 `D:\lixingjun\maxtexh自动化` 可访问时，参数化跑**老侧真实 APP vs 新侧真实 APP** 的快速 fixture 对拍（全部 10 个用例都依赖合成小输入、不碰真实大表，因此都纳入了；若只想跑无老仓依赖的新侧冒烟，用 `pytest -k "not old_vs_new"`）。
 
 ```bash
 cd backend

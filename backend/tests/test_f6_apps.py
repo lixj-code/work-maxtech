@@ -1,4 +1,4 @@
-"""F6 第二批应用（库存库龄 / 库存状况报告 / 库存表汇总 / C类产品）插件与端到端测试。"""
+"""F6 第二批应用（库存状况报告 / 库存表汇总 / C类产品）插件与端到端测试。"""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from openpyxl.styles import PatternFill
 from maxtech_backend import registry
 from maxtech_backend.apps import (
     c_product,
-    fba_inventory,
     fba_inventory_health_report,
     inventory_summary,
 )
@@ -22,7 +21,6 @@ from maxtech_backend.execution import RunContext
 from maxtech_backend.main import app
 
 F6_APPS = (
-    fba_inventory.APP,
     fba_inventory_health_report.APP,
     inventory_summary.APP,
     c_product.APP,
@@ -69,81 +67,6 @@ def test_f6_registry_and_contract(app_spec, client: TestClient) -> None:
 @pytest.fixture()
 def client() -> TestClient:
     return TestClient(app)
-
-
-# ---------------------------------------------------------------- 库存库龄
-def _write_fba_export(path: Path, rows: list[dict]) -> None:
-    base_cols = ["系统更新时间", "报告生成日期", "仓库", "站点", "SKU", "MSKU", "FNSKU"]
-    age_cols = [
-        "0~30天",
-        "0~90天",
-        "31~60天",
-        "61~90天",
-        "91~180天",
-        "181~270天",
-        "271~330天",
-        "331~365天",
-        "365天以上",
-        "366~455天",
-        "456天以上",
-    ]
-    frame = pd.DataFrame(rows)
-    for col in base_cols + age_cols + ["冗余列"]:
-        if col not in frame:
-            frame[col] = 0
-    frame = frame[base_cols + age_cols + ["冗余列"]]
-    frame.to_excel(path, index=False)
-
-
-def test_fba_inventory_end_to_end(tmp_path: Path) -> None:
-    input_dir = tmp_path / "库存库龄"
-    input_dir.mkdir()
-    _write_fba_export(
-        input_dir / "亚马逊物流库存-自定义导出-2025.11.01.xlsx",
-        [
-            {"站点": "US", "SKU": "S1", "MSKU": "M1", "FNSKU": "F1", "0~30天": 5},
-            {"站点": "US", "SKU": "S2", "MSKU": "M2", "FNSKU": "F2", "0~30天": 0},
-        ],
-    )
-    _write_fba_export(
-        input_dir / "亚马逊物流库存-自定义导出-2025.11.02.xlsx",
-        [{"站点": "DE", "SKU": "S3", "MSKU": "M3", "FNSKU": "F3", "31~60天": 7}],
-    )
-
-    pf = fba_inventory.APP.preflight({"input_dir": str(input_dir)})
-    assert pf["ok"] is True
-
-    out = _run(fba_inventory.APP, tmp_path, {"input_dir": str(input_dir), "merge": True})
-    merged = out / "亚马逊物流库存-处理结果-合并.xlsx"
-    assert merged.is_file()
-    df = pd.read_excel(merged)
-    assert df.shape[0] == 2  # 合计=0 的行被过滤
-    assert list(df.columns)[-1] == "合计"
-    assert sorted(df["MSKU"].tolist()) == ["M1", "M3"]
-    assert len(list(out.glob("* - 处理结果.xlsx"))) == 2
-
-    out_no_merge = tmp_path / "out_nomerge"
-    out_no_merge.mkdir(parents=True, exist_ok=True)
-    kinds: list[str] = []
-
-    def emit(ev: dict) -> None:
-        if ev.get("type") == "artifact":
-            kinds.append(ev.get("artifact", {}).get("kind") or ev.get("kind"))
-
-    ctx = RunContext(
-        run_id="test-f6-nm",
-        app=fba_inventory.APP,
-        output_dir=out_no_merge,
-        inputs={"input_dir": str(input_dir), "merge": False},
-        inputs_origin={},
-        options={},
-        emit=emit,
-    )
-    fba_inventory.APP.run(ctx)
-    assert not (out_no_merge / "亚马逊物流库存-处理结果-合并.xlsx").exists()
-    files = list(out_no_merge.glob("* - 处理结果.xlsx"))
-    assert len(files) == 2
-    assert kinds == ["result", "result"], f"merge=False 应全部按 result 上报, 实际 {kinds}"
 
 
 # ---------------------------------------------------------------- 库存状况报告
@@ -302,15 +225,6 @@ def test_c_product_end_to_end(tmp_path: Path) -> None:
     "app_id, folder_name, writer, extra_inputs",
     [
         (
-            "fba_inventory",
-            "库存库龄",
-            lambda p: _write_fba_export(
-                p / "亚马逊物流库存-自定义导出-2025.11.01.xlsx",
-                [{"站点": "US", "SKU": "S1", "MSKU": "M1", "FNSKU": "F1", "0~30天": 5}],
-            ),
-            {"merge": True},
-        ),
-        (
             "fba_inventory_health_report",
             "库存状况报告",
             lambda p: (
@@ -334,7 +248,7 @@ def test_c_product_end_to_end(tmp_path: Path) -> None:
             {},
         ),
     ],
-    ids=["fba_inventory", "fba_inventory_health_report", "inventory_summary", "c_product"],
+    ids=["fba_inventory_health_report", "inventory_summary", "c_product"],
 )
 def test_f6_subprocess_worker_end_to_end(
     tmp_path: Path, app_id: str, folder_name: str, writer, extra_inputs: dict
