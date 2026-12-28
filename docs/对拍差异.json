@@ -1,0 +1,266 @@
+{
+  "generated_at": "2026-12-28 11:08:29",
+  "elapsed_sec": 21.95,
+  "full_run": true,
+  "summary": {
+    "total_cases": 12,
+    "passed": 12,
+    "diff_cases": 0,
+    "failed_cases": 0,
+    "diff_rows": 0
+  },
+  "results": [
+    {
+      "case_id": "relation_table",
+      "app_id": "relation_table",
+      "label": "关系表(多来源合成)",
+      "run_failed": false,
+      "verdict": "通过",
+      "category": "无差异",
+      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
+      "stats": {
+        "files_old": 1,
+        "files_new": 1,
+        "files_compared": 1,
+        "sheets_compared": 5,
+        "cells_compared": 222,
+        "formulas_old": 0,
+        "formulas_new": 0,
+        "style_cells_checked": 222
+      },
+      "diffs": [],
+      "raw_inputs_hint": "由 parity_cases.build_relation_table 生成 {}"
+    },
+    {
+      "case_id": "three_in_one",
+      "app_id": "three_in_one",
+      "label": "三合一(老 fixture + 多文件)",
+      "run_failed": false,
+      "verdict": "通过",
+      "category": "无差异",
+      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
+      "stats": {
+        "files_old": 1,
+        "files_new": 1,
+        "files_compared": 1,
+        "sheets_compared": 1,
+        "cells_compared": 16,
+        "formulas_old": 0,
+        "formulas_new": 0,
+        "style_cells_checked": 16
+      },
+      "diffs": [],
+      "raw_inputs_hint": "由 parity_cases.build_three_in_one 生成 {}"
+    },
+    {
+      "case_id": "sales_comparison_jijia",
+      "app_id": "sales_comparison",
+      "label": "销量对比(积加 source=jijia)",
+      "run_failed": false,
+      "verdict": "通过",
+      "category": "无差异",
+      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
+      "stats": {
+        "files_old": 2,
+        "files_new": 2,
+        "files_compared": 2,
+        "sheets_compared": 7,
+        "cells_compared": 795,
+        "formulas_old": 0,
+        "formulas_new": 0,
+        "style_cells_checked": 795
+      },
+      "diffs": [],
+      "raw_inputs_hint": "由 parity_cases._sales_input(jijia) 生成 {}"
+    },
+    {
+      "case_id": "sales_comparison_lingxing",
+      "app_id": "sales_comparison",
+      "label": "销量对比(领星 source=lingxing，对应老站 sales_comparison_lingxing 应用)",
+      "run_failed": false,
+      "verdict": "通过",
+      "category": "无差异",
+      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
+      "stats": {
+        "files_old": 2,
+        "files_new": 2,
+        "files_compared": 2,
+        "sheets_compared": 7,
+        "cells_compared": 795,
+        "formulas_old": 0,
+        "formulas_new": 0,
+        "style_cells_checked": 795
+      },
+      "diffs": [],
+      "raw_inputs_hint": "由 parity_cases._sales_input(lingxing) 生成 {}"
+    },
+    {
+      "case_id": "fba_inventory",
+      "app_id": "fba_inventory",
+      "label": "库存库龄(merge=True)",
+      "run_failed": false,
+      "verdict": "通过",
+      "category": "无差异",
+      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
+      "stats": {
+        "files_old": 3,
+        "files_new": 3,
+        "files_compared": 3,
+        "sheets_compared": 3,
+        "cells_compared": 133,
+        "formulas_old": 0,
+        "formulas_new": 0,
+        "style_cells_checked": 133
+      },
+      "diffs": [],
+      "raw_inputs_hint": "由 parity_cases.build_fba_inventory 生成 {}"
+    },
+    {
+      "case_id": "fba_inventory_nomerge",
+      "app_id": "fba_inventory",
+      "label": "库存库龄(merge=False)",
+      "run_failed": false,
+      "verdict": "通过",
+      "category": "无差异",
+      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
+      "stats": {
+        "files_old": 2,
+        "files_new": 2,
+        "files_compared": 2,
+        "sheets_compared": 2,
+        "cells_compared": 76,
+        "formulas_old": 0,
+        "formulas_new": 0,
+        "style_cells_checked": 76
+      },
+      "diffs": [],
+      "raw_inputs_hint": "由 parity_cases.build_fba_inventory 生成 {\"merge\": false}"
+    },
+    {
+      "case_id": "fba_inventory_health_report",
+      "app_id": "fba_inventory_health_report",
+      "label": "库存状况报告(多店铺/特殊前缀)",
+      "run_failed": false,
+      "verdict": "通过",
+      "category": "无差异",
+      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
+      "stats": {
+        "files_old": 3,
+        "files_new": 3,
+        "files_compared": 3,
+        "sheets_compared": 3,
+        "cells_compared": 24,
+        "formulas_old": 0,
+        "formulas_new": 0,
+        "style_cells_checked": 24
+      },
+      "diffs": [],
+      "raw_inputs_hint": "由 parity_cases.build_fba_inventory_health_report 生成 {}"
+    },
+    {
+      "case_id": "inventory_summary",
+      "app_id": "inventory_summary",
+      "label": "库存表汇总(哨兵名单/颜色批注)",
+      "run_failed": false,
+      "verdict": "通过",
+      "category": "无差异",
+      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
+      "stats": {
+        "files_old": 1,
+        "files_new": 1,
+        "files_compared": 1,
+        "sheets_compared": 3,
+        "cells_compared": 103,
+        "formulas_old": 0,
+        "formulas_new": 0,
+        "style_cells_checked": 103
+      },
+      "diffs": [],
+      "raw_inputs_hint": "由 parity_cases.build_inventory_summary 生成 {}"
+    },
+    {
+      "case_id": "c_product",
+      "app_id": "c_product",
+      "label": "C类产品(筛 C 类与站点排序)",
+      "run_failed": false,
+      "verdict": "通过",
+      "category": "无差异",
+      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
+      "stats": {
+        "files_old": 1,
+        "files_new": 1,
+        "files_compared": 1,
+        "sheets_compared": 1,
+        "cells_compared": 12,
+        "formulas_old": 0,
+        "formulas_new": 0,
+        "style_cells_checked": 12
+      },
+      "diffs": [],
+      "raw_inputs_hint": "由 parity_cases.build_c_product 生成 {}"
+    },
+    {
+      "case_id": "outlet_recommendation",
+      "app_id": "outlet_recommendation",
+      "label": "奥特莱推荐(20 列归一+筛 Outlet)",
+      "run_failed": false,
+      "verdict": "通过",
+      "category": "无差异",
+      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
+      "stats": {
+        "files_old": 1,
+        "files_new": 1,
+        "files_compared": 1,
+        "sheets_compared": 4,
+        "cells_compared": 285,
+        "formulas_old": 0,
+        "formulas_new": 0,
+        "style_cells_checked": 285
+      },
+      "diffs": [],
+      "raw_inputs_hint": "由 parity_cases.build_outlet_recommendation 生成 {}"
+    },
+    {
+      "case_id": "outlet_split",
+      "app_id": "outlet_split",
+      "label": "奥特莱拆表(分组拆分/颜色/无公式)",
+      "run_failed": false,
+      "verdict": "通过",
+      "category": "无差异",
+      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
+      "stats": {
+        "files_old": 2,
+        "files_new": 2,
+        "files_compared": 2,
+        "sheets_compared": 2,
+        "cells_compared": 25,
+        "formulas_old": 0,
+        "formulas_new": 0,
+        "style_cells_checked": 25
+      },
+      "diffs": [],
+      "raw_inputs_hint": "由 parity_cases.build_outlet_split 生成 {}"
+    },
+    {
+      "case_id": "operation_table",
+      "app_id": "operation_table",
+      "label": "运营表(三源取列)",
+      "run_failed": false,
+      "verdict": "通过",
+      "category": "无差异",
+      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
+      "stats": {
+        "files_old": 1,
+        "files_new": 1,
+        "files_compared": 1,
+        "sheets_compared": 3,
+        "cells_compared": 50,
+        "formulas_old": 0,
+        "formulas_new": 0,
+        "style_cells_checked": 50
+      },
+      "diffs": [],
+      "raw_inputs_hint": "由 parity_cases.build_operation_table 生成 {}"
+    }
+  ]
+}
