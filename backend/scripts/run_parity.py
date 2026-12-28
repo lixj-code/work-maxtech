@@ -54,8 +54,10 @@ TOL = 1e-9
 KNOWN_DIFF_NOTES: dict[str, tuple[str, str]] = {}
 
 LINGXING_PENDING_NOTE = (
-    "F8（lingxing_download，领星 ERP Playwright 导出）由另一 Worker 并行开发中，"
-    "其代码不在本分支，按任务边界不在本轮做代码与对拍；**待 F8 合入后补跑**其下载产物对拍。"
+    "F8（lingxing_download，领星 ERP Playwright 导出）已合入 master（PR #4），但**不在 run_parity 覆盖范围**："
+    "该应用需要真实 ERP 登录与网络，无法在隔离环境离线对拍，因此本轮未做 F8 对拍、也不伪造对拍结果；"
+    "已用合成数据 + `preview` 不碰网络测试覆盖（`backend/tests/test_f8_lingxing.py`：注册契约、preview 零网络、"
+    "run_actions 下载闭环、同账号串行、mock 浏览器两阶段流程）。"
 )
 
 
@@ -369,7 +371,7 @@ def render_report(
         f"- 生成时间：{started_at}（脚本实跑耗时 {elapsed_sec:.1f}s）",
         "- 重跑命令：`cd backend && uv run python scripts/run_parity.py`（只跑指定用例加 `--cases <case_id>...`）",
         "- 说明文档：`backend/scripts/README.md`",
-        "- **本轮范围**：F5（3 个）+ F6（4 个）+ F7（3 个）共 **10 个应用**；`lingxing_download`（F8）**待 F8 合入后补跑**。",
+        "- **本轮范围**：F5（3 个）+ F6（4 个）+ F7（3 个）共 **10 个应用**；`lingxing_download`（F8）已合入 master，但**不在 run_parity 覆盖范围**（需真实 ERP 登录与网络；已用合成数据 + preview 不碰网络测试覆盖）。",
         "",
         "## 1. 总体结论",
         "",
@@ -468,7 +470,7 @@ def render_report(
         lines.append("")
 
     lines += [
-        "## 5. 遗留项：lingxing_download（F8）",
+        "## 5. F8（lingxing_download）不在对拍覆盖范围",
         "",
         LINGXING_PENDING_NOTE,
         "",

@@ -38,6 +38,9 @@ uv run python -m maxtech_backend.tools.c_product --help
 `operation_table`、`outlet_recommendation`、`outlet_split`、`relation_table`、
 `sales_comparison`、`three_in_one`。
 
+领星导出包 `lingxing_download` 位于 `src/lingxing_download/`（F8 已合入），命令行入口为
+`uv run python -m lingxing_download`。
+
 > 老代码 docstring / argparse 里仍写着 `python -m tools.xxx`，实际请使用上面的新命令。
 
 ## 接口（契约 v1，挂 `/api` 前缀）
@@ -50,7 +53,7 @@ uv run python -m maxtech_backend.tools.c_product --help
 | GET | `/api/config` | `{workspace, max_concurrent, upload_limits}` |
 | GET | `/health`、`/` | 兼容老前端的健康检查与服务信息 |
 
-预检、起任务（runs / preflight / SSE events / cancel / clear）、上传（uploads）与工作目录（workspace / fs）接口已挂载可用；详细路由与未实现的 F8 接口见 [`../docs/架构与排障.md`](../docs/架构与排障.md)。对拍脚本用法见 [`scripts/README.md`](./scripts/README.md)。
+预检、起任务（runs / preflight / SSE events / cancel / clear）、上传（uploads）、工作目录（workspace / fs），以及 F8 的选项预览（`POST /api/apps/{id}/preview`）与任务卡片动作（`POST /api/runs/{run_id}/actions/{action_id}`）接口均已挂载可用；详细路由见 [`../docs/架构与排障.md`](../docs/架构与排障.md)。对拍脚本用法见 [`scripts/README.md`](./scripts/README.md)。
 
 - 写操作（非 GET）必须带请求头 `X-Tool-Web: 1`，否则 400（`E_BAD_CLIENT`）。
 - CORS 仅允许本机 Vite 开发端口：`http://127.0.0.1:5173`、`http://localhost:5173`。
