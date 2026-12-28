@@ -3,7 +3,7 @@
 本目录存放 F9（迁移收尾）的对拍工具，用于验证「迁移到 React + FastAPI 单仓后的应用，输出是否与老项目工具站完全一致」。
 
 - 覆盖范围：F5（`relation_table`、`three_in_one`、`sales_comparison`）+ F6（`fba_inventory`、`fba_inventory_health_report`、`inventory_summary`、`c_product`）+ F7（`outlet_recommendation`、`outlet_split`、`operation_table`）共 **10 个应用、12 个用例**。
-- 不含 `lingxing_download`（F8 领星 ERP Playwright 导出）：该应用由另一 Worker 并行开发，**待 F8 合入后补跑**。
+- 不含 `lingxing_download`（F8 领星 ERP Playwright 导出，已合入 master）：**不在 run_parity 覆盖范围**，原因：需真实 ERP 登录与网络，无法离线对拍；已用合成数据 + preview 不碰网络测试覆盖（`backend/tests/test_f8_lingxing.py`）。
 - 脚本只读业务代码、不写 `tools/` 任何文件；临时输入输出放系统临时目录（或 `--work-dir` 指定目录），不碰 `D:\待整理\7` 真实业务大目录。
 
 ## 文件组成

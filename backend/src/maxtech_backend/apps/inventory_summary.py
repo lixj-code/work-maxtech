@@ -106,7 +106,7 @@ APP = AppSpec(
         "（其它品牌与停售品）；名单可以在「排除的运营」槽位直接改。"
     ),
     icon="inventory",
-    order=7,
+    order=6,
     slots=(
         SlotSpec(
             id="input_dir",

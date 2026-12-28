@@ -60,7 +60,7 @@ curl -s http://127.0.0.1:8000/api/apps | python -c "import sys,json; print(len(j
 
 | 范围 | 命令 | 说明 |
 | --- | --- | --- |
-| 后端全量测试 | `cd backend && uv run pytest` | `pyproject.toml` 已忽略 `tests/legacy`；覆盖 F1~F7 契约、工具与链路测试 |
+| 后端全量测试 | `cd backend && uv run pytest` | `pyproject.toml` 已忽略 `tests/legacy`；覆盖 F1~F8 契约、工具与链路测试 |
 | 后端只跑 F9 对拍回归 | `cd backend && uv run pytest tests/test_f9_parity.py` | 比对器自测 + 12 个合成 fixture 用例的老/新逐单元格对拍（实测约 25 秒全绿） |
 | 后端代码检查 | `cd backend && uv run ruff check src/maxtech_backend scripts tests/test_f9_parity.py` | 新写的对拍脚本/测试保持零 ruff 告警 |
 | 前端检查与构建 | `cd frontend && pnpm lint && pnpm build` | `pnpm build` 含 `tsc -b` 类型检查与 Vite 生产构建 |
@@ -70,7 +70,7 @@ curl -s http://127.0.0.1:8000/api/apps | python -c "import sys,json; print(len(j
 
 ## 3. 11 个应用当前状态矩阵
 
-更新时间：2026-12-28（基于最新 `master`，F5/F6/F7 与 UI PR #3/#6 均已合入；F8 尚未合入）。
+更新时间：2026-12-28（基于最新 `master`，F5/F6/F7/F8 与 UI PR 均已合入；F9 对拍见下）。
 
 | # | 应用 ID | 中文名 | 批次 | 代码 / 网页状态 | F9 新旧对拍结论 | 工具文档 |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -84,9 +84,9 @@ curl -s http://127.0.0.1:8000/api/apps | python -c "import sys,json; print(len(j
 | 8 | `outlet_recommendation` | 奥特莱推荐 | F7 | ✅ 已合入 master（PR #2） | ✅ 通过（0 差异） | [`outlet_recommendation.md`](./docs/tools/outlet_recommendation.md) |
 | 9 | `outlet_split` | 奥特莱推荐-拆表 | F7 | ✅ 已合入 master（PR #2） | ✅ 通过（含颜色、公式数=0，0 差异） | [`outlet_split.md`](./docs/tools/outlet_split.md) |
 | 10 | `operation_table` | 运营表 | F7 | ✅ 已合入 master（PR #2） | ✅ 通过（0 差异） | [`operation_table.md`](./docs/tools/operation_table.md) |
-| 11 | `lingxing_download` | 领星导出 | F8 | 🚧 **进行中**（另一 Worker 并行开发，未合入 master；F8 需补 `run_actions`、`template=download` 前后端联调） | ⏳ **待 F8 合入后补跑** | `lingxing_download.md`（随 F8 合入） |
+| 11 | `lingxing_download` | 领星导出 | F8 | ✅ 已合入 master（PR #4；`template=download`、`run_actions` 只建任务→下载两阶段已实现） | —（不在 run_parity 覆盖范围：需真实 ERP 登录与网络，已用合成数据 + preview 不碰网络测试覆盖） | [`lingxing_download.md`](./docs/tools/lingxing_download.md) |
 
-对拍总结：F5+F6+F7 十个应用共 **12 个用例全部通过，逐单元格差异 0 条**，覆盖 20 个共同产物 xlsx、41 张 sheet、2,536 个单元格（比对值、公式、填充色、批注、数字格式；sheet 顺序与文件集合）。详见：
+对拍总结：F5+F6+F7 十个应用共 **12 个用例全部通过，逐单元格差异 0 条**，覆盖 20 个共同产物 xlsx、41 张 sheet、2,536 个单元格（比对值、公式、填充色、批注、数字格式；sheet 顺序与文件集合）。F8（`lingxing_download`）不在 run_parity 覆盖范围，原因：需真实 ERP 登录与网络，无法离线对拍，已用合成数据 + preview 不碰网络测试覆盖（`backend/tests/test_f8_lingxing.py`）。详见：
 
 - [`docs/对拍报告.md`](./docs/对拍报告.md)
 - [`docs/对拍差异.csv`](./docs/对拍差异.csv)（0 差异时只有表头）
@@ -106,7 +106,7 @@ curl -s http://127.0.0.1:8000/api/apps | python -c "import sys,json; print(len(j
   - 数据处理/关系：`docs/tools/relation_table.md`、`docs/tools/three_in_one.md`、`docs/tools/sales_comparison.md`
   - 库存相关：`docs/tools/fba_inventory.md`、`docs/tools/fba_inventory_health_report.md`、`docs/tools/inventory_summary.md`、`docs/tools/c_product.md`
   - 奥莱与运营表：`docs/tools/outlet_recommendation.md`、`docs/tools/outlet_split.md`、`docs/tools/operation_table.md`
-  - 领星导出：`docs/tools/lingxing_download.md`（待 F8 合入）
+  - 领星导出：[`docs/tools/lingxing_download.md`](./docs/tools/lingxing_download.md)
 
 ## 5. 常用目录与配置速记
 
