@@ -447,6 +447,158 @@ function DocsPanel({ app, docsOnly = false }: { app: AppSpec; docsOnly?: boolean
   )
 }
 
+interface LocalScanPanelProps {
+  scan: InputScan | undefined
+  isPending: boolean
+  isError: boolean
+  errorMessage: string
+  isFetching: boolean
+  disabled: boolean
+  openingDir: boolean
+  matchedCount: number
+  canUseDirectory: boolean
+  onRescan: () => void
+  onOpen: () => void
+  onUseDirectory: () => void
+}
+
+/** 通用应用页的本地工作目录扫描块：显示目录状态与检测到的文件数，可回填到主输入槽。 */
+function LocalScanPanel({
+  scan,
+  isPending,
+  isError,
+  errorMessage,
+  isFetching,
+  disabled,
+  openingDir,
+  matchedCount,
+  canUseDirectory,
+  onRescan,
+  onOpen,
+  onUseDirectory,
+}: LocalScanPanelProps) {
+  return (
+    <div className="rounded-xl border border-hairline bg-canvas/40 p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <FolderOpen className="size-4 shrink-0 text-brand" />
+          <h3 className="text-sm font-medium">本地工作目录</h3>
+          {scan && (
+            <span
+              className={
+                scan.exists
+                  ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok'
+                  : 'rounded-full bg-warn-soft px-2 py-0.5 text-2xs text-warn'
+              }
+            >
+              {scan.exists ? '目录正常' : '目录不存在'}
+            </span>
+          )}
+          {scan && scan.exists && matchedCount > 0 && (
+            <span className="rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok">
+              检测到 {matchedCount} 个匹配文件
+            </span>
+          )}
+          {!scan && isPending && <span className="text-xs text-ink-3">正在读取工作目录…</span>}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {canUseDirectory && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={disabled}
+              onClick={onUseDirectory}
+            >
+              <FolderOpen />
+              使用此目录
+            </Button>
+          )}
+          <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={onRescan}>
+            {isFetching ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
+            {isFetching ? '正在扫描…' : '重新扫描'}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={disabled || openingDir || !scan?.exists}
+            onClick={onOpen}
+          >
+            {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
+            {openingDir ? '正在打开…' : '打开输入目录'}
+          </Button>
+        </div>
+      </div>
+
+      {isError && !scan && (
+        <div
+          role="alert"
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/20 bg-danger-soft/50 px-3 py-2 text-xs text-danger"
+        >
+          <span>{errorMessage}</span>
+          <Button type="button" size="xs" variant="outline" disabled={disabled} onClick={onRescan}>
+            <RefreshCw />
+            重试
+          </Button>
+        </div>
+      )}
+
+      {!scan && isPending && (
+        <div className="mt-3 flex items-center gap-2 text-xs text-ink-3">
+          <LoaderCircle className="size-3.5 animate-spin" />
+          正在扫描本地目录…
+        </div>
+      )}
+
+      {scan && !scan.exists && (
+        <div className="mt-3 rounded-lg border border-warn/25 bg-warn-soft/60 px-3 py-2 text-xs leading-5 text-ink-2">
+          <p>
+            目录不存在：<span className="mono">{shortPath(scan.path, 2)}</span>
+            。请确认设置页的工作目录，或直接在上方填写路径、上传文件。
+          </p>
+          <Link
+            to="/settings"
+            className="mt-1 inline-flex text-xs font-medium text-brand hover:underline"
+          >
+            去设置页配置工作目录
+          </Link>
+        </div>
+      )}
+
+      {scan && scan.exists && matchedCount === 0 && (
+        <p className="mt-3 rounded-lg border border-hairline bg-white px-3 py-2 text-xs leading-5 text-ink-3">
+          目录里暂未检测到匹配文件（按应用声明的文件名规则匹配）。放入文件后点「重新扫描」，或直接在上方填写路径、上传文件。
+        </p>
+      )}
+
+      {scan && scan.exists && matchedCount > 0 && (
+        <div className="mt-3 overflow-hidden rounded-lg border border-hairline bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-3 py-2 text-2xs text-ink-3">
+            <span>检测到 {matchedCount} 个匹配文件</span>
+            <span className="mono truncate" title={scan.path}>
+              {shortPath(scan.path, 2)}
+            </span>
+          </div>
+          <ul className="max-h-60 divide-y divide-hairline overflow-auto text-xs">
+            {scan.files.map((file) => (
+              <li
+                key={file.path || file.name}
+                className="flex items-center justify-between gap-3 px-3 py-2"
+              >
+                <span className="min-w-0 truncate text-ink-2" title={file.path || file.name}>
+                  {file.name}
+                </span>
+                <span className="shrink-0 text-2xs text-ink-3">{fmtBytes(file.size_bytes)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function AppWorkspace({ app }: { app: AppSpec }) {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -471,11 +623,19 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   const [errorArea, setErrorArea] = useState<'prep' | 'action'>('action')
   const salesFileInputRef = useRef<HTMLInputElement>(null)
   const [openingDir, setOpeningDir] = useState(false)
+  const [primarySlotTouched, setPrimarySlotTouched] = useState(false)
 
   const runId = searchParams.get('run_id')
   const runQuery = useRunStream(runId)
-  const scanQuery = useInputScan(app.id, isSalesComparison)
+  const scanQuery = useInputScan(app.id)
   const scan = scanQuery.data
+
+  // 主输入槽（folder）用于把扫描到的本地目录回填进输入表
+  const primaryFolderSlot = useMemo(() => {
+    const slot = app.slots.find((item) => item.id === app.primary_slot)
+    return slot && slot.kind === 'folder' ? slot : undefined
+  }, [app])
+  const showLocalScan = Boolean(app.input_folder || app.data_sources.length > 0)
 
   const visibleSlots = isSalesComparison
     ? app.slots.filter((slot) => slot.id !== 'input_dir' && slot.id !== 'source')
@@ -533,7 +693,36 @@ function AppWorkspace({ app }: { app: AppSpec }) {
     }
   }
 
+  // 通用应用页：扫描到匹配文件时，主输入槽为空就自动回填本地工作目录（派生值，不依赖副作用）
+  const autoPrimaryPath = useMemo(() => {
+    if (isSalesComparison || !showLocalScan || !primaryFolderSlot) return ''
+    if (!scan?.exists || scan.files.length === 0 || preferUpload) return ''
+    return scan.path
+  }, [isSalesComparison, showLocalScan, primaryFolderSlot, scan, preferUpload])
+
+  const effectiveInputs = useMemo<SlotValues>(() => {
+    if (!autoPrimaryPath || !primaryFolderSlot || primarySlotTouched) return inputs
+    const slotId = primaryFolderSlot.id
+    if (stringValue(inputs[slotId]).trim()) return inputs
+    return { ...inputs, [slotId]: autoPrimaryPath }
+  }, [autoPrimaryPath, primaryFolderSlot, primarySlotTouched, inputs])
+
+  // 手动「使用此目录」：把路径写进输入项，之后交给用户自己掌控
+  const handleUseLocalDir = () => {
+    if (!primaryFolderSlot || !scan?.exists) return
+    setInputs((current) => ({ ...current, [primaryFolderSlot.id]: scan.path }))
+    setErrors((current) => {
+      const next = { ...current }
+      delete next[primaryFolderSlot.id]
+      return next
+    })
+    setPrimarySlotTouched(true)
+    setPreflightResult(null)
+    setActionError('')
+  }
+
   const updateSlot = (slot: SlotSpec, value: unknown) => {
+    if (primaryFolderSlot && slot.id === primaryFolderSlot.id) setPrimarySlotTouched(true)
     setInputs((current) => ({ ...current, [slot.id]: value }))
     setErrors((current) => {
       if (!current[slot.id]) return current
@@ -619,7 +808,8 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   }
 
   const validate = (): SlotValues | null => {
-    const nextErrors = validateSlots(isSalesComparison ? visibleSlots : app.slots, inputs)
+    const values = isSalesComparison ? inputs : effectiveInputs
+    const nextErrors = validateSlots(isSalesComparison ? visibleSlots : app.slots, values)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
       setPreflightResult(null)
@@ -662,7 +852,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
         return null
       }
     }
-    const normalized = normalizeInputs(app.slots, inputs)
+    const normalized = normalizeInputs(app.slots, values)
     if (isSalesComparison) {
       normalized.input_dir =
         activeMode === 'local' && scan ? scan.path : stringValue(inputs.input_dir)
@@ -1268,6 +1458,24 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   {app.slots.length} 个字段
                 </span>
               </div>
+              {showLocalScan && (
+                <div className="border-b border-hairline p-4">
+                  <LocalScanPanel
+                    scan={scan}
+                    isPending={scanQuery.isPending}
+                    isError={scanQuery.isError}
+                    errorMessage={messageOf(scanQuery.error, '本地目录扫描失败')}
+                    isFetching={scanQuery.isFetching}
+                    disabled={activeBusy || uploading}
+                    openingDir={openingDir}
+                    matchedCount={scan?.files.length ?? 0}
+                    canUseDirectory={Boolean(primaryFolderSlot)}
+                    onRescan={handleRescan}
+                    onOpen={() => void handleOpenInputDir()}
+                    onUseDirectory={handleUseLocalDir}
+                  />
+                </div>
+              )}
               {app.slots.length > 0 ? (
                 <div className="divide-y divide-hairline">
                   {app.slots.map((slot) => (
@@ -1275,7 +1483,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                       <SlotField
                         appId={app.id}
                         slot={slot}
-                        value={inputs[slot.id]}
+                        value={effectiveInputs[slot.id]}
                         error={errors[slot.id]}
                         onChange={(value) => updateSlot(slot, value)}
                         onError={(message) => {
