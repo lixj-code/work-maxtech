@@ -757,7 +757,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
           <h1 className="mt-2 text-[26px] leading-tight font-semibold tracking-[-0.02em]">
             {app.name}
           </h1>
-          <p className="mt-1 text-sm text-ink-3">{app.tagline}</p>
+          {!isSalesComparison && <p className="mt-1 text-sm text-ink-3">{app.tagline}</p>}
         </div>
         <div className="grid grid-cols-2 gap-2 text-center sm:flex">
           <div className="rounded-xl border border-hairline bg-canvas px-3 py-2">
