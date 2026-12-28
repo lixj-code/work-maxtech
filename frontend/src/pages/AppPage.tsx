@@ -348,18 +348,19 @@ function PreflightResult({ result }: { result: Preflight }) {
   )
 }
 
-function DocsPanel({ app }: { app: AppSpec }) {
+function DocsPanel({ app, docsOnly = false }: { app: AppSpec; docsOnly?: boolean }) {
   const [tab, setTab] = useState<DocTab>('input')
   const docQuery = useDoc(app.id)
   const guideUrl =
     app.docs.guide_url && /^https?:\/\//i.test(app.docs.guide_url) ? app.docs.guide_url : ''
+  const activeTab: DocTab = docsOnly ? 'docs' : tab
 
   return (
     <section className="surface-card overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
         <div className="flex items-center gap-2">
           <BookOpen className="size-4 text-brand" />
-          <h2 className="text-sm font-semibold">示例与文档</h2>
+          <h2 className="text-sm font-semibold">{docsOnly ? '说明文档' : '示例与文档'}</h2>
         </div>
         {guideUrl && (
           <a
@@ -372,26 +373,28 @@ function DocsPanel({ app }: { app: AppSpec }) {
           </a>
         )}
       </div>
-      <div role="tablist" aria-label="示例与文档" className="flex gap-1 px-3 pt-2">
-        {DOC_TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            onClick={() => setTab(item.id)}
-            className={
-              tab === item.id
-                ? 'rounded-lg bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand'
-                : 'rounded-lg px-3 py-1.5 text-xs text-ink-3 hover:bg-canvas hover:text-ink'
-            }
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      {!docsOnly && (
+        <div role="tablist" aria-label="示例与文档" className="flex gap-1 px-3 pt-2">
+          {DOC_TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === item.id}
+              onClick={() => setTab(item.id)}
+              className={
+                activeTab === item.id
+                  ? 'rounded-lg bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand'
+                  : 'rounded-lg px-3 py-1.5 text-xs text-ink-3 hover:bg-canvas hover:text-ink'
+              }
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="p-4">
-        {tab === 'input' &&
+        {activeTab === 'input' &&
           (app.docs.input_example === undefined || app.docs.input_example === null ? (
             <p className="text-sm text-ink-3">暂无输入示例</p>
           ) : (
@@ -399,7 +402,7 @@ function DocsPanel({ app }: { app: AppSpec }) {
               {unknownText(app.docs.input_example)}
             </pre>
           ))}
-        {tab === 'output' &&
+        {activeTab === 'output' &&
           (app.docs.output_example === undefined || app.docs.output_example === null ? (
             <p className="text-sm text-ink-3">暂无输出示例</p>
           ) : (
@@ -407,7 +410,7 @@ function DocsPanel({ app }: { app: AppSpec }) {
               {unknownText(app.docs.output_example)}
             </pre>
           ))}
-        {tab === 'docs' && (
+        {activeTab === 'docs' && (
           <>
             {docQuery.isLoading && (
               <div className="flex items-center gap-2 py-6 text-sm text-ink-3">
@@ -1435,7 +1438,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   )}
                 </section>
 
-                <DocsPanel app={app} />
+                <DocsPanel app={app} docsOnly={app.id === 'relation_table'} />
               </>
             )}
 
