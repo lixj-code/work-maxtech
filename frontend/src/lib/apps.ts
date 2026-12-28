@@ -32,4 +32,3 @@ export function findApp(apps: AppSpec[] | undefined, id: string | undefined): Ap
   if (!apps || !id) return undefined
   return apps.find((app) => app.id === id)
 }
-
