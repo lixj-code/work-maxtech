@@ -28,6 +28,41 @@ def _mapping(source) -> dict[str, str | None]:
     return {column.name: column.src for column in source.columns}
 
 
+def _preflight(
+    inputs: dict, shared_dirs: tuple[str, ...] = ()
+) -> dict:
+    """包装底层 preflight: 三组源文件至少找到一组即可运行, 缺组降级为 warning。
+
+    底层 run 支持「缺哪组就少出哪张 sheet, 只告警不失败」, 但 pipeline.preflight
+    在缺任意一组时返回 ok=False, 会挡住网页「开始处理」。这里只对齐预检结论,
+    不改 tools/ 业务代码; 三组全缺时仍然 ok=False。
+    """
+    result = dict(pipeline.preflight(inputs, shared_dirs))
+    sources = result.get("sources") or []
+    found_count = sum(1 for row in sources if row.get("file_count"))
+    if result.get("ok") or found_count == 0:
+        return result
+
+    missing_labels = [
+        label
+        for row in sources
+        if not row.get("file_count")
+        for label in (f"{row.get('name')}({row.get('sheet') or '首张 sheet'})",)
+    ]
+    result["ok"] = True
+    for check in result.get("checks") or []:
+        check["ok"] = True
+        check["level"] = "warning"
+        check["message"] = (
+            f"{check.get('message', '')}（至少找到一组源文件，可运行；缺失组对应 sheet 不生成）"
+        )
+    result["ready_count"] = found_count
+    result["warnings"] = list(result.get("warnings") or []) + [
+        "部分源文件缺失，将只生成已找到来源对应的 sheet：" + "、".join(missing_labels)
+    ]
+    return result
+
+
 APP = AppSpec(
     id="operation_table",
     name="运营表",
@@ -106,7 +141,7 @@ APP = AppSpec(
         "note": "三张表相互独立，行数各随源表；可直接粘到别的表里做 VLOOKUP",
     },
     run=pipeline.run,
-    preflight=pipeline.preflight,
+    preflight=_preflight,
     data_sources=tuple(
         SourceSpec(
             name=source.name,

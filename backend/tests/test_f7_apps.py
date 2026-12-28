@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import multiprocessing as mp
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from fastapi.testclient import TestClient
 from openpyxl.styles import PatternFill
 
 from maxtech_backend import registry
+from maxtech_backend.api import docs as docs_api
 from maxtech_backend.main import app as fastapi_app
 from maxtech_backend.tools.operation_table.constants import SOURCES as OP_SOURCES
 from maxtech_backend.tools.operation_table.constants import output_name as op_output_name
@@ -154,7 +156,7 @@ def test_f7_subprocess_and_outputs(tmp_path: Path) -> None:
     split_out = tmp_path / "out_split"
     finish = _run_worker_subprocess("outlet_split", split_in, split_out)
     assert finish["status"] == "succeeded", finish.get("error")
-    split_files = sorted(p for p in split_out.glob("*.xlsx") if PATTERN)
+    split_files = sorted(p for p in split_out.iterdir() if fnmatch.fnmatch(p.name, PATTERN))
     assert len(split_files) == 2
     for path in split_files:
         book = openpyxl.load_workbook(path, data_only=False)
@@ -167,6 +169,8 @@ def test_f7_subprocess_and_outputs(tmp_path: Path) -> None:
         ]
         assert formulas == []
         assert ws.max_column == 32
+        if "昆明" in path.name:
+            assert ws["A2"].fill.start_color.rgb in ("FFFFFF00", "00FFFF00")
 
     # 3. operation_table
     op_in = _prepare_operation_input(tmp_path)
@@ -192,3 +196,74 @@ def test_f7_docs_endpoint(app_id: str) -> None:
 def test_docs_unknown_app_404() -> None:
     response = client.get("/api/docs/no_such_app_f7")
     assert response.status_code == 404
+
+
+def test_operation_table_partial_sources_preflight_and_run(tmp_path: Path) -> None:
+    """只放部分源文件时 preflight ok=True(缺组降级 warning), run 只出对应 sheet; 全缺时 ok=False。"""
+    app_spec = registry.get_app("operation_table")
+    empty_dir = tmp_path / "空目录"
+    empty_dir.mkdir()
+    empty_pre = client.post(
+        "/api/runs/preflight",
+        json={"app_id": "operation_table", "inputs": {"input_dir": str(empty_dir)}},
+        headers=HEADERS,
+    ).json()
+    assert empty_pre["ok"] is False
+
+    # 只放导出产品(1 组) -> preflight ok=True 且 level 降为 warning, 只出「产品成本」
+    partial_dir = tmp_path / "只放一组"
+    partial_dir.mkdir()
+    pd.DataFrame({"*SKU": ["S-1"], "采购成本(CNY)": [12.5]}).to_excel(
+        partial_dir / "导出产品-按SKU-1.xlsx", sheet_name="产品", index=False
+    )
+    one_pre = client.post(
+        "/api/runs/preflight",
+        json={"app_id": "operation_table", "inputs": {"input_dir": str(partial_dir)}},
+        headers=HEADERS,
+    ).json()
+    assert one_pre["ok"] is True
+    levels = {check["level"] for check in one_pre["checks"]}
+    assert "warning" in levels
+
+    out_one = tmp_path / "out_partial_one"
+    finish = _run_worker_subprocess("operation_table", partial_dir, out_one)
+    assert finish["status"] == "succeeded", finish.get("error")
+    with pd.ExcelFile(next(out_one.glob("运营表-*.xlsx"))) as book:
+        assert book.sheet_names == ["产品成本"]
+
+    # 放两组源文件(导出产品 + Listing) -> preflight ok=True, 出两张对应 sheet
+    two_dir = tmp_path / "放两组"
+    two_dir.mkdir()
+    pd.DataFrame({"*SKU": ["S-1"], "采购成本(CNY)": [12.5]}).to_excel(
+        two_dir / "导出产品-按SKU-1.xlsx", sheet_name="产品", index=False
+    )
+    listing_src = OP_SOURCES[2]
+    listing_cols = {col.src: ["美国"] for col in listing_src.columns}
+    pd.DataFrame(listing_cols).to_excel(two_dir / "Listing US.xlsx", index=False)
+    two_pre = client.post(
+        "/api/runs/preflight",
+        json={"app_id": "operation_table", "inputs": {"input_dir": str(two_dir)}},
+        headers=HEADERS,
+    ).json()
+    assert two_pre["ok"] is True
+
+    out_two = tmp_path / "out_partial_two"
+    finish = _run_worker_subprocess("operation_table", two_dir, out_two)
+    assert finish["status"] == "succeeded", finish.get("error")
+    with pd.ExcelFile(next(out_two.glob("运营表-*.xlsx"))) as book:
+        assert book.sheet_names == ["产品成本", "Listing"]
+    assert app_spec.preflight is not None
+
+
+def test_docs_missing_markdown_404(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    empty_docs = tmp_path / "empty_docs"
+    empty_docs.mkdir()
+    monkeypatch.setattr(docs_api, "_DOC_DIRS", (empty_docs,))
+    response = client.get("/api/docs/outlet_recommendation")
+    assert response.status_code == 404
+
+
+def test_docs_path_traversal_blocked() -> None:
+    for url in ("/api/docs/..%2F..%2Fpyproject", "/api/docs/..%2Fapps"):
+        response = client.get(url)
+        assert response.status_code != 200

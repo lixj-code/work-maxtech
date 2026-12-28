@@ -38,5 +38,5 @@ def get_doc(app_id: str) -> dict[str, str]:
         raise ApiError("E_APP_NOT_FOUND", f"未知应用: {app_id}", app_id) from None
     doc = _find_doc(app_id)
     if doc is None:
-        raise ApiError("E_NOT_FOUND", f"应用 {app_id} 暂无文档", app_id)
+        raise ApiError("E_NOT_FOUND", f"应用 {app_id} 暂无文档", app_id, status=404)
     return {"id": app_id, "markdown": doc.read_text(encoding="utf-8")}
