@@ -555,7 +555,7 @@ function LocalScanPanel({
         <div className="mt-3 rounded-lg border border-warn/25 bg-warn-soft/60 px-3 py-2 text-xs leading-5 text-ink-2">
           <p>
             目录不存在：<span className="mono">{shortPath(scan.path, 2)}</span>
-            。请确认设置页的工作目录，或直接在上方填写路径、上传文件。
+            。请确认设置页的工作目录，或直接在下方填写路径、上传文件。
           </p>
           <Link
             to="/settings"
@@ -568,7 +568,7 @@ function LocalScanPanel({
 
       {scan && scan.exists && matchedCount === 0 && (
         <p className="mt-3 rounded-lg border border-hairline bg-white px-3 py-2 text-xs leading-5 text-ink-3">
-          目录里暂未检测到匹配文件（按应用声明的文件名规则匹配）。放入文件后点「重新扫描」，或直接在上方填写路径、上传文件。
+          目录里暂未检测到匹配文件（按应用声明的文件名规则匹配）。放入文件后点「重新扫描」，或直接在下方填写路径、上传文件。
         </p>
       )}
 
@@ -1469,7 +1469,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                     disabled={activeBusy || uploading}
                     openingDir={openingDir}
                     matchedCount={scan?.files.length ?? 0}
-                    canUseDirectory={Boolean(primaryFolderSlot)}
+                    canUseDirectory={Boolean(primaryFolderSlot && scan?.exists)}
                     onRescan={handleRescan}
                     onOpen={() => void handleOpenInputDir()}
                     onUseDirectory={handleUseLocalDir}
