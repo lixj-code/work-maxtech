@@ -366,7 +366,8 @@ def _all_sites_sales_stat_item(today: dt.date) -> PlanItem:
 
 
 def _relation_items(today: dt.date) -> list[PlanItem]:
-    """关系表的三份原料: Listing 全站 + 产品表现 MSKU 总 14 天 全站 + 销量统计 MSKU 分列 14 天 全站。
+    """关系表的三份原料: Listing 全站 + 产品表现 MSKU 总 14 天 全站
+    + 销量统计 MSKU 分列 14 天 全站。
 
     关系表应用按文件名认「产品表现MSKU*」并按 (店铺, 站点, MSKU) 汇总, 只要 MSKU 维度;
     用「总」粒度 + 与销量统计同一个 14 天窗口, 两份数据日期对得上。

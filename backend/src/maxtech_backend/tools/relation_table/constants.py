@@ -7,6 +7,8 @@
 清洗规则沿用 2026-11-18 定稿版本。
 """
 
+from maxtech_backend.utils.sites import SITE_CODE  # noqa: F401 - 兼容下游从 constants 再导出
+
 # ===== 输出命名(CLI 与网站编排共用) =====
 OUTPUT_PREFIX = "relation_table"  # 输出文件名前缀, 自动带当天日期 yyyy.mm.dd
 SUMMARY_SHEET = "MSKU汇总"  # 第一张 sheet: 最终结果(组合键 + 8 个数据列)

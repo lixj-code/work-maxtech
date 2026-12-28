@@ -98,7 +98,8 @@ def run(ctx: Any) -> None:
     if not paths:
         raise ValueError(f"{folder} 下没有找到「*库存-*.xlsx」文件")
     ctx.log(
-        f"待汇总文件数: {len(paths)} · 站点: {', '.join(order_sites(site_from_filename(p) for p in paths))}"
+        f"待汇总文件数: {len(paths)} · 站点: "
+        f"{', '.join(order_sites(site_from_filename(p) for p in paths))}"
     )
 
     operators = parse_operators(ctx.inputs.get("exclude_ops"))
@@ -155,7 +156,10 @@ def run(ctx: Any) -> None:
     ctx.add_artifact(
         output_path,
         kind="result",
-        description="「合并」sheet（全部站点，含站点列）+ 各站点 sheet，各 11 列；保留源表填充色、数字格式与批注",
+        description=(
+            "「合并」sheet（全部站点，含站点列）+ 各站点 sheet，各 11 列；"
+            "保留源表填充色、数字格式与批注"
+        ),
     )
     stage.done(f"写出 {output_path.name}")
 

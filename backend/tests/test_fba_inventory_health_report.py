@@ -77,7 +77,7 @@ def test_run_groups_by_site_and_date(tmp_path) -> None:
     write(us2, ["3\tz"])
     write(es1, ["4\tw"])
 
-    ctx = _run(src, out)
+    _run(src, out)
 
     us_path = out / "fba_inventory US 2026-11-26.xlsx"
     es_path = out / "fba_inventory ES 2026-11-26.xlsx"

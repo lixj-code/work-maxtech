@@ -1,11 +1,14 @@
-"""销量对比入口: 读「关系表-*」+ 销售明细(积加「销售表现」或领星「产品表现」),自动清洗并输出 4 周期对比结果。
+"""销量对比入口: 读「关系表-*」+ 销售明细(积加「销售表现」或领星「产品表现」),
+自动清洗并输出 4 周期对比结果。
 
 运行方式(二选一,行为一致):
 - ``python -m sales_comparison [--source jijia|lingxing]``
-- ``python sales_comparison/index.py [--input-dir DIR] [--relation FILE] [--sales FILE...] [--output FILE] [--dump FILE|-]``
+- ``python sales_comparison/index.py [--input-dir DIR] [--relation FILE]``
+  ``[--sales FILE...] [--output FILE] [--dump FILE|-]``
 
 ``--source`` 默认 jijia(销售表现, ``*销售表现*MSKU*.xlsx`` / sheet「按月导出」);
-``--source lingxing`` 读 ``产品表现*MSKU*.xlsx`` / sheet1, 并把订单毛利/广告符号/站点代码归一到同一口径。
+``--source lingxing`` 读 ``产品表现*MSKU*.xlsx`` / sheet1,
+并把订单毛利/广告符号/站点代码归一到同一口径。
 
 周期基准由数据本身决定(不是系统时间),所以这里没有 ``--date``。
 """

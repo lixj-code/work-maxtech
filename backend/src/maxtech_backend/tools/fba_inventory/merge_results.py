@@ -62,7 +62,7 @@ def read_one(path: str):
 def group_files(files, counts):
     """按文件整块贪心分组，组数尽量少且每组不超过 SHEET_ROW_LIMIT。"""
     groups, cur, cur_n = [], [], 0
-    for f, n in zip(files, counts):
+    for f, n in zip(files, counts, strict=True):
         if cur and cur_n + n > SHEET_ROW_LIMIT:
             groups.append(cur)
             cur, cur_n = [], 0
@@ -94,7 +94,9 @@ def merge(files, out_path, workers: int = 8, on_file=None, parallel: bool = True
     groups = group_files(files, counts)
     log.info(
         f"总数据行: {total:,} -> 拆 {len(groups)} 个 sheet，各组行数: "
-        + ", ".join(f"{sum(c for f, c in zip(files, counts) if f in g):,}" for g in groups)
+        + ", ".join(
+            f"{sum(c for f, c in zip(files, counts, strict=True) if f in g):,}" for g in groups
+        )
     )
 
     wb = xlsxwriter.Workbook(str(out_path), {"constant_memory": True})
@@ -107,7 +109,6 @@ def merge(files, out_path, workers: int = 8, on_file=None, parallel: bool = True
     row_of = {id(ws): 0 for ws in sheets}
 
     header_written = set()
-    t_read = time.time()
     if parallel:
         # CLI 原路径：仍用进程池，workers 含义与输出逐字不变
         pool_ctx = ProcessPoolExecutor(max_workers=min(int(workers), total_files))

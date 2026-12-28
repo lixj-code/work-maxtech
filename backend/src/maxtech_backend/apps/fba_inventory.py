@@ -85,14 +85,19 @@ APP = AppSpec(
             id="merged",
             label="合并结果",
             filename_pattern="亚马逊物流库存-处理结果-合并.xlsx",
-            description=f"按 {SHEET_ROW_LIMIT:,} 数据行/sheet 分片为 Sheet1…SheetN；列序 = 18 列 + 合计",
+            description=(
+                f"按 {SHEET_ROW_LIMIT:,} 数据行/sheet 分片为 Sheet1…SheetN；列序 = 18 列 + 合计"
+            ),
         ),
         OutputSpec(
             id="per_file",
             label="逐文件处理结果",
             filename_pattern="{stem} - 处理结果.xlsx",
             kind="intermediate",
-            description="每个源文件一份，保留供核对；文件名中的 {stem} 为源文件 stem；关闭「合并」开关时作为最终结果以 result 上报",
+            description=(
+                "每个源文件一份，保留供核对；文件名中的 {stem} 为源文件 stem；"
+                "关闭「合并」开关时作为最终结果以 result 上报"
+            ),
         ),
     ),
     stages=(

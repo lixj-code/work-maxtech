@@ -26,7 +26,8 @@ def main(argv: list[str] | None = None) -> int:
 
     for info in stats:
         print(
-            f"  [{info['站点']}] {info['文件']}: 读 {info['原始行数']:,} 行 → C类 {info['C类行数']:,} 行"
+            f"  [{info['站点']}] {info['文件']}: 读 {info['原始行数']:,} 行"
+            f" → C类 {info['C类行数']:,} 行"
             f"(空 MSKU {info['空MSKU']})"
         )
     for line in failed:

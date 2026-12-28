@@ -146,7 +146,8 @@ def build(directory: str | Path) -> tuple[pd.DataFrame, list[dict[str, Any]], li
 def log_stats(ctx: Any, stats: list[dict[str, Any]]) -> None:
     for info in stats:
         ctx.log(
-            f"[{info['站点']}] {info['文件']} · 读 {info['原始行数']:,} 行 → C类 {info['C类行数']:,} 行"
+            f"[{info['站点']}] {info['文件']} · 读 {info['原始行数']:,} 行"
+            f" → C类 {info['C类行数']:,} 行"
             f"(空 MSKU {info['空MSKU']})"
         )
 

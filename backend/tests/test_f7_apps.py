@@ -199,7 +199,8 @@ def test_docs_unknown_app_404() -> None:
 
 
 def test_operation_table_partial_sources_preflight_and_run(tmp_path: Path) -> None:
-    """只放部分源文件时 preflight ok=True(缺组降级 warning), run 只出对应 sheet; 全缺时 ok=False。"""
+    """只放部分源文件时 preflight ok=True(缺组降级 warning),
+    run 只出对应 sheet; 全缺时 ok=False。"""
     app_spec = registry.get_app("operation_table")
     empty_dir = tmp_path / "空目录"
     empty_dir.mkdir()

@@ -118,7 +118,7 @@ def run_processing(
         stats = []
         with ProcessPoolExecutor(max_workers=parallel) as pool:
             for idx, (path, item) in enumerate(
-                zip(files, pool.map(_process_one_with_dir, jobs)), start=1
+                zip(files, pool.map(_process_one_with_dir, jobs), strict=True), start=1
             ):
                 stats.append(item)
                 on_file(idx, total_files, os.path.basename(path), *item)

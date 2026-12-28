@@ -355,7 +355,8 @@ def preflight(
         if legacy_files:
             append_warning(
                 warnings,
-                f"目录里有 {len(legacy_files)} 个 {LEGACY_PATTERN}（「合表成关系表」的产物），销量对比不会读取它们",
+                f"目录里有 {len(legacy_files)} 个 {LEGACY_PATTERN}"
+                f"（「合表成关系表」的产物），销量对比不会读取它们",
             )
     if sales and len(sales) != 4:
         append_warning(warnings, checks[-1]["message"])

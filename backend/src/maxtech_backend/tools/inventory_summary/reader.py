@@ -235,7 +235,7 @@ def read_table(
             path, sheet=sheet, indexes=indexes, row_numbers=[row.index for row in table.rows]
         )
         table.header_styles = tuple(header_styles)
-        for row, styles in zip(table.rows, body_styles):
+        for row, styles in zip(table.rows, body_styles, strict=True):
             row.styles = tuple(styles)
     return table
 

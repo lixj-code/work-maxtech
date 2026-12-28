@@ -410,8 +410,10 @@ def test_inventory_health_prepare_parses_shop_and_site() -> None:
     frame = pd.DataFrame(
         {
             "文件名": [
-                "AME-US-NA_库存状况报告_FBA Inventory Health Report_2026-10-28 00_00_00_2026-11-26 23_59_59_1_2.txt",
-                "LOL-JP-JP_库存状况报告_FBA Inventory Health Report_2026-10-28 00_00_00_2026-11-26 23_59_59_1_2.txt",
+                "AME-US-NA_库存状况报告_FBA Inventory Health Report_2026-10-28 00_00_00_"
+                "2026-11-26 23_59_59_1_2.txt",
+                "LOL-JP-JP_库存状况报告_FBA Inventory Health Report_2026-10-28 00_00_00_"
+                "2026-11-26 23_59_59_1_2.txt",
             ],
             "sku": ["S1", "S2"],
             "asin": ["A1", "A2"],

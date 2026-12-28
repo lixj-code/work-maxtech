@@ -32,7 +32,8 @@ APP = stub_app("outlet_recommendation", ("normalize",))
 
 # ------------------------------------------------------------------ 字段定义
 def test_output_cols_shape() -> None:
-    """列序照字段字典: 前 3 列是派生列, 之后 文件名 / snapshot-date / sku(结果表 $AF/$AH 靠它对齐)。"""
+    """列序照字段字典: 前 3 列是派生列, 之后 文件名 / snapshot-date / sku
+    (结果表 $AF/$AH 靠它对齐)。"""
     assert OUTPUT_COLS[:3] == list(DERIVED_COLS)
     assert OUTPUT_COLS[3:6] == ["文件名", "snapshot-date", "sku"]
     assert len(OUTPUT_COLS) == 20

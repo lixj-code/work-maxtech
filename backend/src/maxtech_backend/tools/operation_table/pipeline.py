@@ -153,7 +153,8 @@ def build(directory: str | Path) -> tuple[dict[str, pd.DataFrame], list[dict[str
     for source in SOURCES:
         if source.name not in present:
             missing.append(
-                f"[{source.channel}] {source.name}: 未找到匹配 {' / '.join(source.patterns)} 的文件,"
+                f"[{source.channel}] {source.name}: 未找到匹配 "
+                f"{' / '.join(source.patterns)} 的文件,"
                 f"本次不出「{source.out_sheet}」这张 sheet"
             )
     if not found:
@@ -172,7 +173,8 @@ def log_stats(ctx: Any, stats: list[dict[str, Any]]) -> None:
     """把每个来源的行数变化与冲突主键写进任务日志。"""
     for info in stats:
         ctx.log(
-            f"[{info['来源']}] {info['文件']} · 读 {info['原始行数']:,} 行 → {info['结果行数']:,} 行"
+            f"[{info['来源']}] {info['文件']} · 读 {info['原始行数']:,} 行"
+            f" → {info['结果行数']:,} 行"
             f"(空值 {info['空值跳过']} · 非数值 {info['非数值']} · 重复 {info['重复']})"
         )
         conflict = info["冲突"]
@@ -180,7 +182,8 @@ def log_stats(ctx: Any, stats: list[dict[str, Any]]) -> None:
             preview = "、".join(conflict[:CONFLICT_PREVIEW])
             suffix = " 等" if len(conflict) > CONFLICT_PREVIEW else ""
             ctx.warn(
-                f"[{info['来源']}] {len(conflict)} 个主键有多条不同取值, 已保留第一条:{preview}{suffix}"
+                f"[{info['来源']}] {len(conflict)} 个主键有多条不同取值, "
+                f"已保留第一条:{preview}{suffix}"
             )
 
 

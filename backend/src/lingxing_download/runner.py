@@ -469,7 +469,8 @@ def run(
         print(f"[OK] {item['任务']} 编号={item['编号']} {item['报告名称']}\n     -> {item['文件']}")
     for item in pending:
         print(
-            f"[未生成] {item['任务']} 编号={item['编号']} {item['报告名称']}\n         {item['说明']}"
+            f"[未生成] {item['任务']} 编号={item['编号']} {item['报告名称']}\n"
+            f"         {item['说明']}"
         )
     for item in bad:
         print(

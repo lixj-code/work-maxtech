@@ -88,7 +88,8 @@ class ReportWriter:
 
         if not self._header_written[site]:
             for column, (header, style) in enumerate(
-                zip(table.headers, table.header_styles or (None,) * len(COLUMNS)), start=1
+                zip(table.headers, table.header_styles or (None,) * len(COLUMNS), strict=False),
+                start=1,
             ):
                 cell = sheet.cell(row=1, column=column, value=header)
                 _apply_style(cell, style, header=True)

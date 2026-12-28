@@ -426,7 +426,9 @@ class SalesFrameReader:
         rows: list[SalesRow] = []
         parts: list[pd.DataFrame] = []
         try:
-            for index, (src, future) in enumerate(zip(self.sources, self._futures), start=1):
+            for index, (src, future) in enumerate(
+                zip(self.sources, self._futures, strict=True), start=1
+            ):
                 raw = future.result()
                 before = len(rows)
                 # 周期优先取文件名区间(领星月粒度导出内部日期列只有月份, 同月多窗口会塌缩);
@@ -589,7 +591,8 @@ def with_period_from_filename(
     period = period_from_filename(source)
     if period is None:
         log.warn(
-            f"[警告] {_source_name(source)} 文件名里没有可识别的日期区间, 周期仍取 Excel 内部「日期」列"
+            f"[警告] {_source_name(source)} 文件名里没有可识别的日期区间, "
+            f"周期仍取 Excel 内部「日期」列"
         )
         return df, None
     out = df.copy()

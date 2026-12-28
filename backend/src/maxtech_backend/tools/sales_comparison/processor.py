@@ -109,7 +109,7 @@ def build_comparison(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
     periods = sorted(agg["分类"].unique(), reverse=True)
     if len(periods) != 4:
         raise ValueError(f"分类(日期)应恰好 4 个唯一值,实际 {len(periods)} 个:{periods}")
-    agg["分类"] = agg["分类"].replace(dict(zip(periods, PERIODS)))
+    agg["分类"] = agg["分类"].replace(dict(zip(periods, PERIODS, strict=True)))
 
     # 3.4 广告占比 + 清理
     agg["广告占比"] = np.where(agg["销额"] != 0, round(-agg["广告花费"] / agg["销额"], 3), 0)

@@ -23,7 +23,8 @@ APP = AppSpec(
         f"把「工作目录\\关系表」里的 {_SOURCES} 条来源定义(领星 {_LEADSTAR} 条,"
         f"合并成 {_KINDS} 个分组)按文件名自动识别、清洗、去重,"
         "每个分组出一张明细表 + 一张以「店铺+站点+MSKU」为主键的最终结果表。\n\n"
-        "**要求**:源表放工作目录下的「关系表」子目录即可,按文件名识别来源(`Listing*.xlsx`、`产品表现MSKU*.xlsx` 等);"
+        "**要求**:源表放工作目录下的「关系表」子目录即可,"
+        "按文件名识别来源(`Listing*.xlsx`、`产品表现MSKU*.xlsx` 等);"
         "缺哪类来源就跳过哪类,不会报错。支持 **.xlsx / .xls / .csv**。\n\n"
         "**输出**:`relation_table-YYYY.MM.DD.xlsx`,第一张是 `MSKU汇总`"
         "(店铺&MSKU 站点&MSKU 店铺 站点 ASIN MSKU SKU SPU 品类 品牌),"
@@ -47,7 +48,10 @@ APP = AppSpec(
             id="result",
             label="统一关系表",
             filename_pattern="relation_table-{date}.xlsx",
-            description="MSKU汇总(店铺&MSKU 站点&MSKU + 8 个数据列) + 各分组明细(店铺&MSKU 站点&MSKU 来源 + 8 个数据列)",
+            description=(
+                "MSKU汇总(店铺&MSKU 站点&MSKU + 8 个数据列) + "
+                "各分组明细(店铺&MSKU 站点&MSKU 来源 + 8 个数据列)"
+            ),
         ),
     ),
     stages=(
@@ -113,7 +117,11 @@ APP = AppSpec(
                                 "ProCase",
                             ]
                         ],
-                        "note": "主键 = 店铺+站点+MSKU,一个 MSKU 一行;完整行(店铺/站点/ASIN/MSKU 齐全)整行优先,其余列按优先级逐列补 + 按 MSKU/SKU/SPU 回查",
+                        "note": (
+                            "主键 = 店铺+站点+MSKU,一个 MSKU 一行;"
+                            "完整行(店铺/站点/ASIN/MSKU 齐全)整行优先,"
+                            "其余列按优先级逐列补 + 按 MSKU/SKU/SPU 回查"
+                        ),
                     },
                     {
                         "name": "Listing",
@@ -145,12 +153,18 @@ APP = AppSpec(
                                 "ProCase",
                             ]
                         ],
-                        "note": "sheet 名即分组;前两列是 `|` 拼接的组合键(任一为空则留空),分组内按 8 个数据列去重,「来源」记首条文件名",
+                        "note": (
+                            "sheet 名即分组;前两列是 `|` 拼接的组合键(任一为空则留空),"
+                            "分组内按 8 个数据列去重,「来源」记首条文件名"
+                        ),
                     },
                 ],
             }
         ],
-        "note": "sheet 顺序固定(Listing → 销量统计 → 产品表现 → 库存状况报告),缺哪个分组就不出那张 sheet",
+        "note": (
+            "sheet 顺序固定(Listing → 销量统计 → 产品表现 → 库存状况报告),"
+            "缺哪个分组就不出那张 sheet"
+        ),
     },
     run=pipeline.run,
     preflight=pipeline.preflight,

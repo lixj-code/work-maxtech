@@ -1,7 +1,8 @@
 """导出弹窗内的筛选配置(产品表现「先点导出再在弹窗里配」)。
 
 实测弹窗配置行(2026-12-07 复核, DOM 顺序固定):
-    1. .el-select:not(.is-multiple)  第 1 个   维度   ASIN / ASIN全球汇总 / 父ASIN / 父ASIN全球汇总 / MSKU / SKU / SPU
+    1. .el-select:not(.is-multiple)  第 1 个   维度
+       ASIN / ASIN全球汇总 / 父ASIN / 父ASIN全球汇总 / MSKU / SKU / SPU
     2. .el-cascader                            国家   input[placeholder=全部国家]
     3. .el-select.is-multiple        第 1 个   店铺   全部店铺
     4. .el-select:not(.is-multiple)  第 2 个   币种   原币种/CNY/USD...
@@ -142,7 +143,8 @@ def _wait_dialog_ready(page: Page, dialog: Locator, timeout_ms: int = 8000) -> N
         try:
             ready = dialog.evaluate(
                 "e => { const s = getComputedStyle(e);"
-                " return (s.opacity === '1' || s.opacity === '') && e.getClientRects().length > 0; }"
+                " return (s.opacity === '1' || s.opacity === '')"
+                " && e.getClientRects().length > 0; }"
             )
         except Exception:
             pass

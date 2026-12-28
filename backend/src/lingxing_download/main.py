@@ -133,7 +133,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--download-ids",
-        help="兜底: 不建任务, 直接按编号下载, 如 'listing_us=2128423619844808706,listing_jp=2128423619844808707'",
+        help=(
+            "兜底: 不建任务, 直接按编号下载, "
+            "如 'listing_us=2128423619844808706,listing_jp=2128423619844808707'"
+        ),
     )
     parser.add_argument(
         "--submit-only",

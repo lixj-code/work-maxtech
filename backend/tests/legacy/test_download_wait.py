@@ -60,7 +60,6 @@ def test_keeps_waiting_until_the_row_is_ready(
 ):
     page = _Page()
     statuses = iter(["pending", "pending", "ready"])
-    seen: list[str] = []
 
     def fake_locate(_page, _task_id):
         try:

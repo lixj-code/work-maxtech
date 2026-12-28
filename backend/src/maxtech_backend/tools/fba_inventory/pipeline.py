@@ -104,7 +104,8 @@ def run(ctx: Any) -> None:
         total = sum(counts)
         groups = group_files(files, counts)
         sheet_rows = [
-            sum(count for f, count in zip(files, counts) if f in group) for group in groups
+            sum(count for f, count in zip(files, counts, strict=True) if f in group)
+            for group in groups
         ]
         merge_info = {
             "合并总行数": total,

@@ -1,7 +1,8 @@
 """任务契约 · 运行层: worker 子进程里唯一的能力面(进度/日志/中间数据/产物)。
 
 工具只通过 ``RunContext`` 汇报, 不返回任何值; 所有方法都只在 worker 进程内调用。
-本模块只依赖 ``maxtech_backend/specs.py`` 与 ``maxtech_backend.utils.excel``, 不 import 任何服务运行时模块。
+本模块只依赖 ``maxtech_backend/specs.py`` 与 ``maxtech_backend.utils.excel``,
+不 import 任何服务运行时模块。
 """
 
 from __future__ import annotations

@@ -68,10 +68,13 @@ APP = AppSpec(
     description=(
         f"读工作目录\\运营表 里的三组导出文件，各自只取声明的列：\n\n"
         f"- 导出产品-按SKU*.xlsx · sheet「产品」→ *SKU + 采购成本(CNY)，出「产品成本」\n"
-        f"- *仓库物料库存明细*.xlsx · sheet「库存报表」(第 4 行表头)→ SKU + 产品重量(KG)，出「产品重量」\n"
-        f"- Listing*.xlsx(一站一个文件，全部合并)→ 国家 MSKU ASIN 父ASIN 店铺 运费 价格 优惠价 评分，出「Listing」\n\n"
+        f"- *仓库物料库存明细*.xlsx · sheet「库存报表」(第 4 行表头)→ "
+        f"SKU + 产品重量(KG)，出「产品重量」\n"
+        f"- Listing*.xlsx(一站一个文件，全部合并)→ 国家 MSKU ASIN 父ASIN 店铺 运费 价格 "
+        f"优惠价 评分，出「Listing」\n\n"
         "同一主键出现多次只保留第一条，取值不一致会在日志里点名；主键为空的行直接丢掉。"
-        "前两组只取目录里**最新的一个文件**，Listing 则把目录里所有站点文件合到一起，旧导出不用手动清理。\n\n"
+        "前两组只取目录里**最新的一个文件**，Listing 则把目录里所有站点文件合到一起，"
+        "旧导出不用手动清理。\n\n"
         f"**输出**:`{_OUT}`，三张 sheet 相互独立(不跨表合并)。"
     ),
     icon="table",
@@ -84,7 +87,10 @@ APP = AppSpec(
             required=True,
             patterns=PATTERNS,
             placeholder=r"D:\待整理\7\运营表",
-            hint="默认工作目录下的「运营表」；放 导出产品-按SKU*.xlsx、*仓库物料库存明细*.xlsx、Listing*.xlsx",
+            hint=(
+                "默认工作目录下的「运营表」；放 导出产品-按SKU*.xlsx、"
+                "*仓库物料库存明细*.xlsx、Listing*.xlsx"
+            ),
         ),
     ),
     outputs=(
@@ -116,7 +122,9 @@ APP = AppSpec(
             {
                 "name": "Listing US.xlsx / Listing JP.xlsx / ...",
                 "source": "领星 / Listing",
-                "note": "一站一个文件，全部合并；取 国家 MSKU ASIN 父ASIN 店铺 运费 价格 优惠价 评分",
+                "note": (
+                    "一站一个文件，全部合并；取 国家 MSKU ASIN 父ASIN 店铺 运费 价格 优惠价 评分"
+                ),
             },
         ],
         "note": "前两组只用最新一个文件，Listing 合并全部站点文件；缺哪组就少出那张 sheet，不报错",
@@ -131,13 +139,18 @@ APP = AppSpec(
                         "name": "产品成本",
                         "columns": ["SKU", "采购成本(CNY)"],
                         "sample_rows": [["028-AM-TA01-Brown", 62.0]],
-                        "note": "来自「导出产品-按SKU」sheet「产品」；*SKU 列名带星号，产物统一成 SKU",
+                        "note": (
+                            "来自「导出产品-按SKU」sheet「产品」；*SKU 列名带星号，产物统一成 SKU"
+                        ),
                     },
                     {
                         "name": "产品重量",
                         "columns": ["SKU", "产品重量(KG)"],
                         "sample_rows": [["FC115-10in-Black", 0.375]],
-                        "note": "来自「仓库物料库存明细」sheet「库存报表」；同一 SKU 多行(不同储位)只留第一条",
+                        "note": (
+                            "来自「仓库物料库存明细」sheet「库存报表」；"
+                            "同一 SKU 多行(不同储位)只留第一条"
+                        ),
                     },
                     {
                         "name": "Listing",
@@ -186,7 +199,8 @@ APP = AppSpec(
             export_hint=_EXPORT_HINTS.get(source.name, ""),
             note=(
                 f"{'sheet「' + source.sheet + '」' if source.sheet else '首张 sheet'}表头在第 "
-                f"{source.header + 1} 行；取 {'、'.join(column.src for column in source.columns)} 共 "
+                f"{source.header + 1} 行；取 "
+                f"{'、'.join(column.src for column in source.columns)} 共 "
                 f"{len(source.columns)} 列，其余列不读"
                 + ("；全部站点文件合并" if source.all_files else "")
             ),

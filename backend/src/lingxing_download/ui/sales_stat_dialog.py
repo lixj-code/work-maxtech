@@ -117,7 +117,9 @@ def _field_state(dialog: Locator) -> tuple[int, int]:
             """root => {
               const boxes = [...root.querySelectorAll('label.el-checkbox')]
                 .filter(l => !(l.innerText || '').includes('汇总'));
-              const inputs = boxes.map(l => l.querySelector('input.el-checkbox__original')).filter(Boolean);
+              const inputs = boxes
+                .map(l => l.querySelector('input.el-checkbox__original'))
+                .filter(Boolean);
               return [inputs.filter(b => b.checked).length, inputs.length];
             }"""
         )

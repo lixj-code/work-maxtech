@@ -83,7 +83,8 @@ class ListingExporter:
                 previous=None if self.task.countries == ALL else base_total,
                 require_change_s=15,
                 timeout_s=90,
-                interval_ms=800,  # 连续两轮一致才算稳定, 800ms 一轮足够, 比 1500ms 每个站点省约 1.5 秒
+                # 连续两轮一致才算稳定, 800ms 一轮足够, 比 1500ms 每个站点省约 1.5 秒
+                interval_ms=800,
             )
         print(f"[步骤] {self.task.name} 筛选结果: {total} 条 (重置后 {base_total} 条)")
 

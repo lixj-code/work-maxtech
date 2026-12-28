@@ -2,8 +2,10 @@
 
 口径(2026-12-14 定):
 - 导出产品-按SKU*.xlsx · sheet「产品」(第 1 行表头): *SKU + 采购成本(CNY) → 产物 sheet「产品成本」
-- *仓库物料库存明细*.xlsx · sheet「库存报表」(第 4 行表头): SKU + 产品重量(KG) → 产物 sheet「产品重量」
-- Listing*.xlsx(一站一个文件, 全部合并)· sheet1: 国家 MSKU ASIN 父ASIN 店铺 运费 价格 优惠价 评分 → 产物 sheet「Listing」
+- *仓库物料库存明细*.xlsx · sheet「库存报表」(第 4 行表头):
+  SKU + 产品重量(KG) → 产物 sheet「产品重量」
+- Listing*.xlsx(一站一个文件, 全部合并)· sheet1:
+  国家 MSKU ASIN 父ASIN 店铺 运费 价格 优惠价 评分 → 产物 sheet「Listing」
 
 新增一类来源 = 在 ``SOURCES`` 里加一条(文件名模式 / sheet / 表头行 / 取哪几列),
 读写逻辑不用改; 一条来源对应产物里的一张 sheet。

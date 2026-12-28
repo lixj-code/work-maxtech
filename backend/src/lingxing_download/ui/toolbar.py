@@ -1,6 +1,7 @@
 """工具栏操作: 导出图标、重置、tab 切换、按当前值选下拉、手动暂停。
 
-导出按钮没有文字, 只能靠图标 class: <button class="is-icon"><i class="iconfont lx_table_download"></i></button>
+导出按钮没有文字, 只能靠图标 class:
+<button class="is-icon"><i class="iconfont lx_table_download"></i></button>
 注意同页还有 lx_tab_download(收藏), 必须精确匹配, 否则会点错。
 """
 

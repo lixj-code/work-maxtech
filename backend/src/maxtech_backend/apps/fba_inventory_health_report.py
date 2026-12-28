@@ -30,7 +30,9 @@ APP = AppSpec(
             patterns=(PATTERN,),
             alternatives=(),
             placeholder="工作目录\\库存状况报告",
-            hint="放「库存状况报告」原始导出文件(.txt，Tab 分隔)；默认读工作目录下的「库存状况报告」",
+            hint=(
+                "放「库存状况报告」原始导出文件(.txt，Tab 分隔)；默认读工作目录下的「库存状况报告」"
+            ),
         ),
     ),
     outputs=(

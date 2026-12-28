@@ -137,7 +137,8 @@ def run(ctx: Any) -> None:
             ctx.warn(f"{site} 没有这些输出列(留空): {missing}")
         if items[0].unmapped:
             ctx.warn(
-                f"{site} 有 {len(items[0].unmapped)} 个原始列不认识, 见产物「{UNMAPPED_SHEET}」工作表"
+                f"{site} 有 {len(items[0].unmapped)} 个原始列不认识, "
+                f"见产物「{UNMAPPED_SHEET}」工作表"
             )
         if len(merged) == 0:
             ctx.warn(f"{site} 没有 {FILTER_VALUE} 的行, 分表为空")
@@ -235,7 +236,8 @@ def preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict
 
     if unknown:
         warnings.append(
-            f"{len(unknown)} 个文件名不含「fba_inventory 站点 日期」, 站点将取表内 marketplace 或文件名: {unknown}"
+            f"{len(unknown)} 个文件名不含「fba_inventory 站点 日期」, "
+            f"站点将取表内 marketplace 或文件名: {unknown}"
         )
     if not sites and paths:
         warnings.append("没有识别出任何站点, 请确认文件名形如「fba_inventory US 2026-12-08.xlsx」")

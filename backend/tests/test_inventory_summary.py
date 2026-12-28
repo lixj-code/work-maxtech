@@ -125,8 +125,8 @@ def test_fast_reader_matches_openpyxl(tmp_path) -> None:
     assert list(fast.headers) == headers
     assert (fast.skipped_empty, fast.skipped_operator) == (skipped_empty, skipped_operator)
     assert [row.values for row in fast.rows] == [row[1] for row in kept]
-    for mine, theirs in zip(fast.rows, body_styles):
-        for cell, expected in zip(mine.styles, theirs):
+    for mine, theirs in zip(fast.rows, body_styles, strict=True):
+        for cell, expected in zip(mine.styles, theirs, strict=True):
             assert cell.number_format == expected.number_format
             assert (cell.comment.text if cell.comment else None) == (
                 expected.comment.text if expected.comment else None

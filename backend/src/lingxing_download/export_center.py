@@ -640,7 +640,7 @@ def _align_rows(
     if any(_row_kind(row) == "unknown" for row in rows):
         if len(rows) == len(tasks):
             print("[配对] 有行的报告名称看不出类型, 按提交顺序整体配对, 请核对结果")
-            return {task.name: row for task, row in zip(tasks, rows)}, [], []
+            return {task.name: row for task, row in zip(tasks, rows, strict=True)}, [], []
         return {}, list(tasks), list(rows)
 
     known = {task.page for task in tasks}
@@ -680,7 +680,7 @@ def _align_rows(
             if len(group_rows) > len(group_tasks):
                 leftover.extend(group_rows)
             continue
-        pairs.update({task.name: row for task, row in zip(group_tasks, group_rows)})
+        pairs.update({task.name: row for task, row in zip(group_tasks, group_rows, strict=True)})
 
     return pairs, unmatched, leftover
 

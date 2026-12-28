@@ -24,9 +24,11 @@ APP = AppSpec(
     tagline="各站点库存表里的 C 类产品挑出来，汇总成 站点 / 分类 / MSKU 一张清单",
     description=(
         "读工作目录\\C类产品 里各站点库存表的「库存监测」sheet，按「分类」筛 C 类"
-        f"（分类文本含「{CATEGORY_KEYWORD}」，现网取值 `CZ / CX / CY`），只留 `MSKU` 与 `分类` 两列。\n\n"
+        f"（分类文本含「{CATEGORY_KEYWORD}」，现网取值 `CZ / CX / CY`），"
+        "只留 `MSKU` 与 `分类` 两列。\n\n"
         "站点代号取文件名前缀（`US1库存-…` → `US`），九个站点 "
-        f"（{' / '.join(SITE_ORDER)}）按固定顺序接在一起；缺哪个站点只告警，不影响其余站点出结果。\n\n"
+        f"（{' / '.join(SITE_ORDER)}）按固定顺序接在一起；"
+        "缺哪个站点只告警，不影响其余站点出结果。\n\n"
         "MSKU 为空的行直接丢掉；某个站点文件缺 sheet 或列时点名跳过，其余站点照常汇总。\n\n"
         f"**输出**:`{_OUT}`，只有一张 sheet「{OUT_SHEET}」：站点 / 分类 / MSKU。"
     ),

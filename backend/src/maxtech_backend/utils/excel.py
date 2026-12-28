@@ -91,7 +91,8 @@ class _CsvTable:
             return
         self._warned = True
         log.warn(
-            f"[警告] {self.path.name} 是 csv 只有一张表,已按唯一表读入(请求的 sheet「{requested}」不存在)"
+            f"[警告] {self.path.name} 是 csv 只有一张表,"
+            f"已按唯一表读入(请求的 sheet「{requested}」不存在)"
         )
 
 
@@ -267,13 +268,13 @@ class ExcelTool:
         letters = [_column_letter(index) for index in range(len(frame.columns))]
         head = "".join(
             f'<c r="{letter}1" t="s"><v>{shared.ref(str(col))}</v></c>'
-            for letter, col in zip(letters, frame.columns)
+            for letter, col in zip(letters, frame.columns, strict=True)
         )
         rows = [f'<row r="1">{head}</row>']
         values = frame.to_numpy(dtype=object, na_value=None)
         for row_index, row in enumerate(values, start=2):
             cells = []
-            for letter, value in zip(letters, row):
+            for letter, value in zip(letters, row, strict=True):
                 cell = _cell_xml(letter, row_index, value, shared)
                 if cell:
                     cells.append(cell)
