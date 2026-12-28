@@ -52,7 +52,7 @@ uv run python -m maxtech_backend.tools.c_product --help
 
 预检、起任务（runs / preflight / SSE events / cancel / clear）、上传（uploads）与工作目录（workspace / fs）接口已挂载可用；详细路由与未实现的 F8 接口见 [`../docs/架构与排障.md`](../docs/架构与排障.md)。对拍脚本用法见 [`scripts/README.md`](./scripts/README.md)。
 
-- 写操作（非 GET）必须带请求头 `X-Tool-Web: 1`，否则 403。
+- 写操作（非 GET）必须带请求头 `X-Tool-Web: 1`，否则 400（`E_BAD_CLIENT`）。
 - CORS 仅允许本机 Vite 开发端口：`http://127.0.0.1:5173`、`http://localhost:5173`。
 
 ## 配置与目录
