@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react'
 
-import { deleteUpload, preflight, startRun, uploadFiles } from '@/api'
+import { deleteUpload, openWorkspace, preflight, startRun, uploadFiles } from '@/api'
 import type {
   AppSpec,
   InputScan,
@@ -470,6 +470,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   const [actionError, setActionError] = useState('')
   const [errorArea, setErrorArea] = useState<'prep' | 'action'>('action')
   const salesFileInputRef = useRef<HTMLInputElement>(null)
+  const [openingDir, setOpeningDir] = useState(false)
 
   const runId = searchParams.get('run_id')
   const runQuery = useRunStream(runId)
@@ -515,6 +516,21 @@ function AppWorkspace({ app }: { app: AppSpec }) {
     setErrorArea('prep')
     setPreflightResult(null)
     void scanQuery.refetch()
+  }
+
+  const handleOpenInputDir = async () => {
+    if (!scan?.path) return
+    setActionError('')
+    setErrorArea('prep')
+    setOpeningDir(true)
+    try {
+      await openWorkspace(scan.path)
+    } catch (error) {
+      setActionError(messageOf(error, '打开输入目录失败，请手动访问该目录。'))
+      setErrorArea('prep')
+    } finally {
+      setOpeningDir(false)
+    }
   }
 
   const updateSlot = (slot: SlotSpec, value: unknown) => {
@@ -733,15 +749,17 @@ function AppWorkspace({ app }: { app: AppSpec }) {
       <section className="surface-card flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
-              {app.category || '数据处理'}
-            </span>
+            {!isSalesComparison && (
+              <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
+                {app.category || '数据处理'}
+              </span>
+            )}
             <MockBadge />
           </div>
           <h1 className="mt-2 text-[26px] leading-tight font-semibold tracking-[-0.02em]">
             {app.name}
           </h1>
-          <p className="mt-1 text-sm text-ink-3">{app.tagline}</p>
+          {!isSalesComparison && <p className="mt-1 text-sm text-ink-3">{app.tagline}</p>}
         </div>
         <div className="grid grid-cols-2 gap-2 text-center sm:flex">
           <div className="rounded-xl border border-hairline bg-canvas px-3 py-2">
@@ -834,20 +852,32 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                         <span className="text-xs text-ink-3">正在读取工作目录…</span>
                       )}
                     </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={actionsDisabled}
-                      onClick={handleRescan}
-                    >
-                      {scanQuery.isFetching ? (
-                        <LoaderCircle className="animate-spin" />
-                      ) : (
-                        <RefreshCw />
-                      )}
-                      {scanQuery.isFetching ? '正在扫描…' : '重新扫描'}
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={actionsDisabled}
+                        onClick={handleRescan}
+                      >
+                        {scanQuery.isFetching ? (
+                          <LoaderCircle className="animate-spin" />
+                        ) : (
+                          <RefreshCw />
+                        )}
+                        {scanQuery.isFetching ? '正在扫描…' : '重新扫描'}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={actionsDisabled || openingDir || !scan?.exists}
+                        onClick={() => void handleOpenInputDir()}
+                      >
+                        {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
+                        {openingDir ? '正在打开…' : '打开输入目录'}
+                      </Button>
+                    </div>
                   </div>
 
                   {scanQuery.isError && !scan && (
@@ -1037,26 +1067,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                           : `${uploadedFiles.slice(0, 3).join('、')} 等 ${uploadedFiles.length} 个文件`}
                       </p>
                     </div>
-                  ) : hasLocalSalesFiles ? (
-                    <div className="rounded-xl border border-dashed border-hairline bg-canvas/60 p-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-medium text-ink-2">临时补传（可选）</p>
-                          <p className="mt-0.5 text-xs leading-5 text-ink-3">
-                            本地目录已有可用文件，当前直接读取本地目录，无需重复上传；需要临时替换时可上传文件。
-                          </p>
-                        </div>
-                        <Button
-                          variant="outline"
-                          disabled={actionsDisabled}
-                          onClick={() => salesFileInputRef.current?.click()}
-                        >
-                          {uploading ? <LoaderCircle className="animate-spin" /> : <FileUp />}
-                          {uploading ? '正在上传…' : '选择并上传文件（可多选）'}
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
+                  ) : !hasLocalSalesFiles ? (
                     <div className="rounded-xl border border-dashed border-hairline bg-canvas/60 p-5 text-center">
                       <p className="text-sm text-ink-2">
                         选择数据文件，系统会根据文件名自动识别数据源。
@@ -1077,7 +1088,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                         {uploading ? '正在上传…' : '选择并上传文件（可多选）'}
                       </Button>
                     </div>
-                  )}
+                  ) : null}
                 </div>
 
                 <div>
