@@ -19,7 +19,7 @@ APP = AppSpec(
     ),
     icon="inventory",
     order=5,
-    category="亚马逊原报告",
+    category="亚马逊原报告-合并",
     slots=(
         SlotSpec(
             id="input_dir",
