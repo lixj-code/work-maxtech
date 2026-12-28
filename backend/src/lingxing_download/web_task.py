@@ -406,7 +406,7 @@ def _register_outputs(ctx: Any, before: set[Path]) -> int:
 
 
 def _keep_manifest(ctx: Any, manifest: Path) -> None:
-    """清单在 logs/ 里, 前端产物区只认输出目录, 所以复制一份进输出目录。"""
+    """清单在 LOG_DIR 里, 前端产物区只认输出目录, 所以复制一份进输出目录。"""
     source = Path(manifest)
     if not source.is_file():
         return
@@ -414,6 +414,22 @@ def _keep_manifest(ctx: Any, manifest: Path) -> None:
     if source.resolve() != target.resolve():
         shutil.copy2(source, target)
     ctx.add_artifact(target, kind="dump", description="任务清单(下载按钮按它补下载)")
+
+
+def manifest_pending_counts(path: Path) -> tuple[int, int] | None:
+    """读清单里还有几条没下完 -> (可补下载条数, 总数); 读不到返回 None。
+
+    还在「未生成」里的条目也算可补: download_from_manifest 会等它生成(最多 30 分钟);
+    只有全部「已下载」才不需要再点「下载」。读 manifest 只读本地 JSON, 不碰网络。
+    """
+    try:
+        results, _tasks, _start, _end = export_center.read_manifest(path)
+    except Exception:  # noqa: BLE001 - 坏文件不阻塞界面按钮判定
+        return None
+    if not results:
+        return None
+    left = sum(1 for item in results if item.get("状态") != "已下载")
+    return left, len(results)
 
 
 def _log_items(ctx: Any, items: list[PlanItem]) -> None:
@@ -506,7 +522,14 @@ def _run_download(ctx: Any, manifest_path: Path) -> None:
         + (f", 没编号要重建 {len(missing)} 条" if missing else "")
     )
     if not pending and not missing:
-        raise ValueError("这份清单里的任务都已经下载过, 不需要再下")
+        # 已经全部下载过: 不算失败, 直接完成并把输出目录里的同批清单同步成已下载, 界面不再出现「下载」
+        ctx.set_summary(清单=manifest_path.name, 已下载=len(results), 失败=0, 落盘文件=0)
+        _keep_manifest(ctx, manifest_path)
+        _sync_output_manifests(ctx.output_dir, results, manifest_path)
+        ctx.log("这份清单里的任务都已经下载过, 无需重复下载")
+        stages = _Stages(ctx)
+        stages.skip_remaining("清单内任务均已下载, 无需打开浏览器")
+        return
 
     before = set(_result_files(ctx.output_dir))
     stages = _Stages(ctx)
@@ -545,10 +568,22 @@ def _run_download(ctx: Any, manifest_path: Path) -> None:
     stages.skip_remaining("本批没有走到这一步")
 
     _keep_manifest(ctx, new_manifest)
-    files = _register_outputs(ctx, before)
+    # 合并后的最新状态写回输出目录里所有同批清单(含原清单副本), 避免原卡片拿旧状态清单重复重下
+    merged_results = _read_results(new_manifest) or []
+    if merged_results:
+        _sync_output_manifests(ctx.output_dir, merged_results, manifest_path, new_manifest)
+    _register_outputs(ctx, before)
     done = [item for item in fresh if item.get("状态") == "已下载"]
     bad = [item for item in fresh if item.get("状态") not in ("已下载", "未生成")]
-    ctx.set_summary(清单=manifest_path.name, 已下载=len(done), 失败=len(bad), 落盘文件=files)
+    remaining = sum(1 for item in (merged_results or fresh) if item.get("状态") != "已下载")
+    new_files = [p for p in _result_files(ctx.output_dir) if p not in before]
+    ctx.set_summary(
+        清单=manifest_path.name,
+        已下载=len(done),
+        失败=len(bad),
+        落盘文件=len(new_files),
+        未下完=remaining,
+    )
     if fresh:
         ctx.add_summary_group(
             "结果",
@@ -562,18 +597,81 @@ def _run_download(ctx: Any, manifest_path: Path) -> None:
                 for item in fresh
             ],
         )
-    if files == 0:
+    if not new_files:
         waiting = [item for item in fresh if item.get("状态") == "未生成"]
         if waiting and len(waiting) == len(fresh):
-            # 任务都在, 只是还没生成完: 这不是失败, 过几分钟再点一次就行
+            # 任务都在, 只是还没生成完: 这不是失败, 过几分钟再点一次「下载」即可
             ctx.warn(f"{len(waiting)} 个任务还没生成完, 过几分钟再点一次「下载」即可")
             return
         raise ValueError("没有下载到任何文件, 具体原因见上方日志")
-    if bad:
-        ctx.warn(f"{len(bad)} 个文件下载失败, 可以再点一次「下载」重试")
+    if remaining:
+        ctx.warn(f"还有 {remaining} 个任务未下完, 可过几分钟再点「下载」继续补下")
+
+
+def _read_results(path: Path) -> list[dict[str, Any]] | None:
+    try:
+        import json
+
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("结果"), list):
+            return data["结果"]
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _write_results(path: Path, results: list[dict[str, Any]]) -> None:
+    """把合并后的清单状态写回给定文件(保留任务配置与日期段); 读不了就不写, 不阻断流程。"""
+    try:
+        import json
+
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            raw["结果"] = results
+            Path(path).write_text(
+                json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        elif isinstance(raw, list):
+            Path(path).write_text(
+                json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+    except OSError:
+        pass
+
+
+def _sync_output_manifests(
+    output_dir: Path, results: list[dict[str, Any]], *extra_paths: Path
+) -> None:
+    """把合并后的最新清单状态写回输出目录里同批次的 tasks_*.json(含原清单副本)。
+
+    同批 = 清单里的任务名集合一致; 这样原「只建任务」卡片和后续「下载」卡片的清单
+    状态始终一致, 全部下完后按钮自然消失, 不会重复重下。
+    """
+    names = {item.get("任务") for item in results}
+    targets: list[Path] = [Path(p) for p in extra_paths]
+    try:
+        targets.extend(Path(output_dir).glob("tasks_*.json"))
+    except OSError:
+        pass
+    seen: set[Path] = set()
+    for path in targets:
+        try:
+            resolved = path.resolve()
+        except OSError:
+            continue
+        if resolved in seen or not path.is_file():
+            continue
+        seen.add(resolved)
+        existing = _read_results(path)
+        if existing is not None and {item.get("任务") for item in existing} == names:
+            _write_results(path, results)
 
 
 def run(ctx: Any) -> None:
+    if (Path(PROFILE_DIR) / "SingletonLock").exists():
+        raise ValueError(
+            "领星的 Chrome profile 正被占用: 同一账号不能同时跑两个任务, 请先关掉占用窗口再试"
+        )
     mode = str(ctx.inputs.get("mode") or MODE_SUBMIT)
     if mode == MODE_DOWNLOAD:
         manifest = str(ctx.inputs.get("manifest") or "").strip()
@@ -691,7 +789,12 @@ def preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict
     if (Path(PROFILE_DIR) / "SingletonLock").exists():
         warnings.append("领星的 Chrome profile 正被占用: 先关掉自动打开的那个 Chrome 窗口再开始")
         checks.append(
-            slot_check("mode", ok=False, level="warn", message="profile 已被占用, 现在发起会启动失败")
+            slot_check(
+                "mode",
+                ok=False,
+                level="error",
+                message="profile 已被 Chrome 占用: 同一账号不能同时跑两个任务, 请先关掉占用窗口",
+            )
         )
     else:
         checks.append(slot_check("mode", ok=True, message="浏览器 profile 空闲"))

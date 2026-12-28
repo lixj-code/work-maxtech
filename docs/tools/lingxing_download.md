@@ -449,7 +449,7 @@ lingxing_download/
    - `销量统计`：按「销量统计站点」（默认 `US,DE,AU`）一站一份，MSKU 分列 5 天 CNY
 2. **预览**：页面选项变化时自动调 `POST /api/apps/lingxing_download/preview` 展示每组会下哪些文件（纯算文件名，不开浏览器、不碰网络）。
 3. **建任务（默认「只建任务」）**：5~10 分钟拿到任务编号后退出，清单保存为 `tasks_*.json`（同时复制进输出目录）。浏览器默认「后台(不弹窗)」；首次登录或登录态失效会自动弹窗，也可手动选「显示窗口」。
-4. **补下载**：等领星导出中心生成好后，在已完成的建任务卡片或「运行记录」详情里点 **「下载」** 按钮（`POST /api/runs/{run_id}/actions/download`），会按清单在原输出目录起一个新的「按清单下载」任务（2~3 分钟）。还没生成完的任务会等待一段时间，未下完的过几分钟再点一次即可。
+4. **补下载 / 续传**：等领星导出中心生成好后，在已完成的建任务卡片或「运行记录」详情里点 **「下载」** 按钮（`POST /api/runs/{run_id}/actions/download`），会按清单在原输出目录起一个新的「按清单下载」任务（2~3 分钟）。下载完成后会把合并后的最新状态写回输出目录里的同批 `tasks_*.json`：只要清单里还有未下完（未生成/失败）的条目，任务卡片会继续出现「下载」按钮，可过几分钟再点续传；全部「已下载」后按钮消失，不会重复下载；同一输出目录已有排队/运行中的下载任务时按钮会暂时隐藏，再点返回 409。
 5. **串行约束**：同一 ERP 账号 / `.chrome-profile` 全局串行，后端调度器保证同一时间最多只有一个领星导出任务在跑，其余排队。运行期间不要手动关闭自动打开的 Chrome 窗口。
 
-> 老文档路径说明：新仓中包位于 `backend/src/lingxing_download/`，profile 与日志默认落在 `backend/src/lingxing_download/.chrome-profile` 和 `logs/`；命令行运行需在 `backend/` 下执行 `uv run python -m lingxing_download`（环境已安装本包）。
+> 路径说明：新仓中包位于 `backend/src/lingxing_download/`；为复用老站已登录的 Chrome 登录态与历史清单，`PROFILE_DIR` / `LOG_DIR` 默认仍指向老站目录 `D:\lixingjun\maxtexh自动化\lingxing_download\.chrome-profile` 与 `...\logs`（可用环境变量 `LINGXING_PROFILE_DIR` / `LINGXING_LOG_DIR` 覆盖），不会落到 `site-packages`。命令行运行需在 `backend/` 下执行 `uv run python -m lingxing_download`（环境已安装本包）。

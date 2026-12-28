@@ -44,16 +44,43 @@ def _count_files(resolved: dict[str, Any]) -> int:
     return count
 
 
-def run_actions_for(run: dict[str, Any]) -> list[dict[str, Any]]:
-    """这条任务现在能点哪些按钮: 由应用声明的 RunActionSpec 判断(算不出来就不出现)。"""
+def run_actions_for(run: dict[str, Any], *, hide_busy: bool = False) -> list[dict[str, Any]]:
+    """这条任务现在能点哪些按钮: 由应用声明的 RunActionSpec 判断(算不出来就不出现)。
+
+    hide_busy=True(单任务详情 / actions 触发时)会额外屏蔽「同链已有排队或运行中下载任务」
+    的按钮, 防止连点排队多个补下载; 列表页保持轻量不逐个全表扫。
+    """
     app = registry.all_apps().get(str(run.get("app_id") or ""))
     if app is None:
         return []
-    return [
+    actions = [
         action.to_dict()
         for action in app.run_actions
         if action.inputs_for(run) is not None
     ]
+    if not hide_busy or not actions or app.id != "lingxing_download":
+        return actions
+    if _has_active_download(run):
+        return []
+    return actions
+
+
+def _has_active_download(run: dict[str, Any]) -> bool:
+    """同一输出目录(同一批领星清单)是否已有 pending/running 的按清单下载任务。"""
+    from lingxing_download import web_task
+
+    output_dir = str(run.get("output_dir") or "")
+    if not output_dir:
+        return False
+    store = get_runtime().store
+    _total, active = store.list(status=["pending", "running"], app_id="lingxing_download", limit=50)
+    for item in active:
+        detail = store.get(item["run_id"]) or item
+        if (detail.get("inputs") or {}).get("mode") != web_task.MODE_DOWNLOAD:
+            continue
+        if str(detail.get("output_dir") or "") == output_dir:
+            return True
+    return False
 
 
 @router.post("/apps/{app_id}/preview")
@@ -193,7 +220,7 @@ def list_runs(
     store = get_runtime().store
     for item in runs:
         detail = store.get(item["run_id"]) or item
-        item["actions"] = run_actions_for(detail)
+        item["actions"] = run_actions_for(detail, hide_busy=True)
     return {"runs": runs, "total": total, "limit": limit, "offset": offset}
 
 
@@ -207,7 +234,7 @@ def get_run(run_id: str) -> dict[str, Any]:
     run = get_runtime().store.get(run_id)
     if run is None:
         raise ApiError("E_RUN_NOT_FOUND", "找不到这个任务", run_id, run_id=run_id)
-    run["actions"] = run_actions_for(run)
+    run["actions"] = run_actions_for(run, hide_busy=True)
     return run
 
 
@@ -223,6 +250,13 @@ def run_action(run_id: str, action_id: str) -> JSONResponse:
     if action is None:
         raise ApiError("E_ACTION_NOT_FOUND", "这个任务没有这个操作", action_id, run_id=run_id)
     inputs = action.inputs_for(run)
+    if (
+        inputs
+        and action_id == "download"
+        and app.id == "lingxing_download"
+        and _has_active_download(run)
+    ):
+        inputs = None
     if not inputs:
         raise ApiError(
             "E_ACTION_UNAVAILABLE",

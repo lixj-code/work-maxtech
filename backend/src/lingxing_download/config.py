@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,8 +17,13 @@ SALES_STAT_URL = f"{BASE_URL}/erp/mreport/salesStat"
 DOWNLOAD_CENTER_URL = f"{BASE_URL}/erp/muser-v3/downloadCenter"
 
 TOOL_DIR = Path(__file__).resolve().parent
-PROFILE_DIR = TOOL_DIR / ".chrome-profile"
-LOG_DIR = TOOL_DIR / "logs"
+# 与老站保持同一本地数据目录: 直接复用老站已登录的 .chrome-profile 与历史清单,
+# 不落到 backend/src 或 site-packages(装包位置变化不会丢登录态)。
+_LEGACY_DATA_DIR = Path(r"D:\lixingjun\maxtexh自动化\lingxing_download")
+PROFILE_DIR = Path(
+    os.environ.get("LINGXING_PROFILE_DIR", str(_LEGACY_DATA_DIR / ".chrome-profile"))
+)
+LOG_DIR = Path(os.environ.get("LINGXING_LOG_DIR", str(_LEGACY_DATA_DIR / "logs")))
 
 ALL = "ALL"
 
