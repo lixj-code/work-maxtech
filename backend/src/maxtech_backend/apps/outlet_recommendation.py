@@ -113,7 +113,7 @@ APP = AppSpec(
             latest=False,
             required=True,
             export_hint=(
-                "先跑「亚马逊原报告 → 库存状况报告」得到 fba_inventory <站点> <日期>.xlsx，"
+                "先跑「亚马逊原报告-合并 → 库存状况报告」得到 fba_inventory <站点> <日期>.xlsx，"
                 "放进工作目录\\奥特莱推荐"
             ),
             note=(
