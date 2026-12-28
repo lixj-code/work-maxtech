@@ -20,6 +20,8 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
+import os
 import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -35,6 +37,7 @@ from lingxing_download.config import (
     TASKS,
     Task,
     country_aliases,
+    ensure_profile_ready,
 )
 
 # 阶段顺序必须和 AppSpec.stages 一致; ctx.stage() 会校验, 这里再挡一次是为了给出可读报错
@@ -75,6 +78,62 @@ OPS_SALES_STAT_DAYS = 14
 
 WEEK_LABELS = ("当前 7 天", "环比 7 天", "去年同期", "去年环比")
 MONTH_LABELS = ("上月", "上上月", "去年同月", "去年同月前一月")
+
+PROFILE_BUSY_MESSAGE = (
+    "领星的 Chrome profile 正被占用: 同一账号不能同时跑两个任务, 请先关掉占用窗口再试"
+)
+
+
+def profile_in_use(profile_dir: Path | str | None = None) -> bool:
+    """判断 Chrome profile 是否正被占用。
+
+    Windows 的 Chrome / Playwright(channel=chrome) 不生成 ``SingletonLock``,
+    而是在 profile 目录里用独占句柄打开 0 字节的 ``lockfile``:
+    - 文件存在但能正常打开 = 强杀后的残留, 不算占用;
+    - 打开时报 PermissionError = 真的被另一个 Chrome 占用。
+    其它平台沿用 Chrome 的 ``SingletonLock`` 符号链接。
+    """
+    profile = Path(PROFILE_DIR if profile_dir is None else profile_dir)
+    if os.name == "nt":
+        lockfile = profile / "lockfile"
+        if not lockfile.is_file():
+            return False
+        try:
+            with open(lockfile, "r+b"):
+                return False
+        except OSError:
+            return True
+    return (profile / "SingletonLock").exists()
+
+
+def _looks_like_profile_busy(exc: BaseException) -> bool:
+    """启动浏览器失败时判断是不是 profile 被占用(兜底给友好提示)。"""
+    text = str(exc).lower()
+    return any(
+        key in text
+        for key in (
+            "targetclosed",
+            "processsingleton",
+            "already in use",
+            "user data directory",
+            "profile",
+        )
+    )
+
+
+def _raise_if_profile_busy() -> None:
+    if profile_in_use(PROFILE_DIR):
+        raise ValueError(PROFILE_BUSY_MESSAGE)
+
+
+def _open_browser_logged_in(pw: Any, **kwargs: Any) -> Any:
+    """包一层 open_logged_in: 启动失败且疑似 profile 被占用时给明确报错。"""
+    try:
+        return browser.open_logged_in(pw, **kwargs)
+    except Exception as exc:  # noqa: BLE001
+        if profile_in_use(PROFILE_DIR) or _looks_like_profile_busy(exc):
+            raise ValueError(PROFILE_BUSY_MESSAGE) from exc
+        raise
 
 
 @dataclass(frozen=True)
@@ -521,11 +580,11 @@ def _run_download(ctx: Any, manifest_path: Path) -> None:
         f"清单 {manifest_path.name}: 共 {len(results)} 条, 待下载 {len(pending)} 条"
         + (f", 没编号要重建 {len(missing)} 条" if missing else "")
     )
+    root_name = _manifest_root_name(manifest_path)
     if not pending and not missing:
-        # 已经全部下载过: 不算失败, 直接完成并把输出目录里的同批清单同步成已下载, 界面不再出现「下载」
+        # 已经全部下载过: 不算失败, 直接完成; 清单本身已是最终状态, 无需打开浏览器
         ctx.set_summary(清单=manifest_path.name, 已下载=len(results), 失败=0, 落盘文件=0)
         _keep_manifest(ctx, manifest_path)
-        _sync_output_manifests(ctx.output_dir, results, manifest_path)
         ctx.log("这份清单里的任务都已经下载过, 无需重复下载")
         stages = _Stages(ctx)
         stages.skip_remaining("清单内任务均已下载, 无需打开浏览器")
@@ -534,15 +593,15 @@ def _run_download(ctx: Any, manifest_path: Path) -> None:
     before = set(_result_files(ctx.output_dir))
     stages = _Stages(ctx)
     stages.goto("launch", "启动 Chrome")
-    if (Path(PROFILE_DIR) / "SingletonLock").exists():
-        raise ValueError("领星的 Chrome profile 正被占用: 先关掉自动打开的那个 Chrome 窗口再下载")
+    ensure_profile_ready(PROFILE_DIR)
+    _raise_if_profile_busy()
 
     fresh: list[dict[str, str]] = []
     new_manifest = manifest_path
     with sync_playwright() as pw:
-        browser_ctx, page, _target = browser.open_logged_in(
+        browser_ctx, page, _target = _open_browser_logged_in(
             pw,
-            DOWNLOAD_CENTER_URL,
+            url=DOWNLOAD_CENTER_URL,
             profile_dir=PROFILE_DIR,
             download_dir=ctx.output_dir,
             headless=_headless(ctx.inputs),
@@ -567,16 +626,28 @@ def _run_download(ctx: Any, manifest_path: Path) -> None:
     stages.finish("下载结束")
     stages.skip_remaining("本批没有走到这一步")
 
-    _keep_manifest(ctx, new_manifest)
-    # 合并后的最新状态写回输出目录里所有同批清单(含原清单副本), 避免原卡片拿旧状态清单重复重下
+    new_files = [p for p in _result_files(ctx.output_dir) if p not in before]
     merged_results = _read_results(new_manifest) or []
+    if not new_files:
+        waiting = [item for item in fresh if item.get("状态") == "未生成"]
+        if waiting and len(waiting) == len(fresh):
+            # 任务都在, 只是还没生成完: 这不是失败, 过几分钟再点一次「下载」即可
+            # 没下到文件不写回清单, 原卡片按钮仍在, 可稍后重试
+            ctx.warn(f"{len(waiting)} 个任务还没生成完, 过几分钟再点一次「下载」即可")
+            return
+        raise ValueError("没有下载到任何文件, 具体原因见上方日志")
+
+    # 下载成功(至少落盘一个文件)才把合并后的最新状态写回本批清单链:
+    # 新清单(LOG_DIR) + 本次输入清单 + 根清单(按清单文件名绑定, 不按任务名集合猜同批)
     if merged_results:
-        _sync_output_manifests(ctx.output_dir, merged_results, manifest_path, new_manifest)
+        _sync_manifest_chain(
+            new_manifest, manifest_path, ctx.output_dir, merged_results, root_name
+        )
+    _keep_manifest(ctx, new_manifest)
     _register_outputs(ctx, before)
     done = [item for item in fresh if item.get("状态") == "已下载"]
     bad = [item for item in fresh if item.get("状态") not in ("已下载", "未生成")]
     remaining = sum(1 for item in (merged_results or fresh) if item.get("状态") != "已下载")
-    new_files = [p for p in _result_files(ctx.output_dir) if p not in before]
     ctx.set_summary(
         清单=manifest_path.name,
         已下载=len(done),
@@ -597,81 +668,88 @@ def _run_download(ctx: Any, manifest_path: Path) -> None:
                 for item in fresh
             ],
         )
-    if not new_files:
-        waiting = [item for item in fresh if item.get("状态") == "未生成"]
-        if waiting and len(waiting) == len(fresh):
-            # 任务都在, 只是还没生成完: 这不是失败, 过几分钟再点一次「下载」即可
-            ctx.warn(f"{len(waiting)} 个任务还没生成完, 过几分钟再点一次「下载」即可")
-            return
-        raise ValueError("没有下载到任何文件, 具体原因见上方日志")
     if remaining:
         ctx.warn(f"还有 {remaining} 个任务未下完, 可过几分钟再点「下载」继续补下")
 
 
 def _read_results(path: Path) -> list[dict[str, Any]] | None:
     try:
-        import json
-
         data = json.loads(Path(path).read_text(encoding="utf-8"))
         if isinstance(data, dict) and isinstance(data.get("结果"), list):
             return data["结果"]
+        if isinstance(data, list):
+            return data
     except Exception:  # noqa: BLE001
         pass
     return None
 
 
-def _write_results(path: Path, results: list[dict[str, Any]]) -> None:
-    """把合并后的清单状态写回给定文件(保留任务配置与日期段); 读不了就不写, 不阻断流程。"""
+def _manifest_root_name(path: Path) -> str:
+    """清单链的根清单文件名(优先读清单里的「根清单」, 旧清单退回自身文件名)。"""
     try:
-        import json
-
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
         if isinstance(raw, dict):
-            raw["结果"] = results
-            Path(path).write_text(
-                json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8"
-            )
-        elif isinstance(raw, list):
-            Path(path).write_text(
-                json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
-            )
-    except OSError:
+            root = str(raw.get("根清单") or "").strip()
+            if root:
+                return Path(root).name
+    except Exception:  # noqa: BLE001
         pass
+    return Path(path).name
 
 
-def _sync_output_manifests(
-    output_dir: Path, results: list[dict[str, Any]], *extra_paths: Path
-) -> None:
-    """把合并后的最新清单状态写回输出目录里同批次的 tasks_*.json(含原清单副本)。
-
-    同批 = 清单里的任务名集合一致; 这样原「只建任务」卡片和后续「下载」卡片的清单
-    状态始终一致, 全部下完后按钮自然消失, 不会重复重下。
-    """
-    names = {item.get("任务") for item in results}
-    targets: list[Path] = [Path(p) for p in extra_paths]
+def _write_results(path: Path, results: list[dict[str, Any]], root_name: str = "") -> None:
+    """原子写回清单状态(保留任务配置与日期段, 记录根清单名); 读不了就不写, 不阻断流程。"""
+    target = Path(path)
     try:
-        targets.extend(Path(output_dir).glob("tasks_*.json"))
+        raw = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if isinstance(raw, dict):
+        raw["结果"] = results
+        if root_name:
+            raw["根清单"] = root_name
+        payload: Any = raw
+    elif isinstance(raw, list):
+        payload = results
+    else:
+        return
+    tmp = target.with_name(target.name + ".partial")
+    try:
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, target)
     except OSError:
-        pass
-    seen: set[Path] = set()
-    for path in targets:
         try:
-            resolved = path.resolve()
+            tmp.unlink()
         except OSError:
-            continue
-        if resolved in seen or not path.is_file():
-            continue
-        seen.add(resolved)
-        existing = _read_results(path)
-        if existing is not None and {item.get("任务") for item in existing} == names:
-            _write_results(path, results)
+            pass
+
+
+def _sync_manifest_chain(
+    new_manifest: Path,
+    manifest_path: Path,
+    output_dir: Path,
+    results: list[dict[str, Any]],
+    root_name: str,
+) -> None:
+    """把合并后的最新状态写回本批清单链(按文件名绑定, 不扫目录猜同批)。
+
+    只更新三处: LOG_DIR 新清单、本次输入的清单、根清单(在输出目录里的同名副本)。
+    同目录里其它批次的 tasks_*.json(哪怕任务名一样)不会被覆盖。
+    """
+    _write_results(new_manifest, results, root_name)
+    _write_results(manifest_path, results, root_name)
+    root_path = Path(output_dir) / root_name if root_name else None
+    if root_path is not None and root_path.is_file():
+        try:
+            if root_path.resolve() != Path(manifest_path).resolve():
+                _write_results(root_path, results, root_name)
+        except OSError:
+            pass
 
 
 def run(ctx: Any) -> None:
-    if (Path(PROFILE_DIR) / "SingletonLock").exists():
-        raise ValueError(
-            "领星的 Chrome profile 正被占用: 同一账号不能同时跑两个任务, 请先关掉占用窗口再试"
-        )
+    ensure_profile_ready(PROFILE_DIR)
+    _raise_if_profile_busy()
     mode = str(ctx.inputs.get("mode") or MODE_SUBMIT)
     if mode == MODE_DOWNLOAD:
         manifest = str(ctx.inputs.get("manifest") or "").strip()
@@ -680,13 +758,20 @@ def run(ctx: Any) -> None:
         _run_download(ctx, Path(manifest))
         return
     jobs = _jobs(ctx.inputs.get("jobs") or ctx.inputs.get("job") or JOBS[0])
-    _run_batch(
-        ctx,
-        jobs,
-        _sites(ctx.inputs.get("sites")),
-        _sales_sites(ctx.inputs.get("sales_sites")),
-        mode,
-    )
+    try:
+        _run_batch(
+            ctx,
+            jobs,
+            _sites(ctx.inputs.get("sites")),
+            _sales_sites(ctx.inputs.get("sales_sites")),
+            mode,
+        )
+    except ValueError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 浏览器启动被 profile 占用挡住时给可读提示
+        if profile_in_use(PROFILE_DIR) or _looks_like_profile_busy(exc):
+            raise ValueError(PROFILE_BUSY_MESSAGE) from exc
+        raise
 
 
 # ------------------------------------------------------------------ 预览 / 预检
@@ -786,7 +871,8 @@ def preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict
                 )
             )
 
-    if (Path(PROFILE_DIR) / "SingletonLock").exists():
+    ensure_profile_ready(PROFILE_DIR)
+    if profile_in_use(PROFILE_DIR):
         warnings.append("领星的 Chrome profile 正被占用: 先关掉自动打开的那个 Chrome 窗口再开始")
         checks.append(
             slot_check(

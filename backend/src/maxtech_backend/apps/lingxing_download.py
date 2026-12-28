@@ -29,7 +29,8 @@ def _download_inputs(run: dict[str, Any]) -> dict[str, Any] | None:
         return None
     manifest = Path(str(artifact["path"]))
     counts = web_task.manifest_pending_counts(manifest)
-    if counts is not None and counts[0] == 0:
+    # 清单不存在/无法解析/为空/已全部下载 -> 不显示「下载」按钮
+    if counts is None or counts[0] == 0:
         return None
 
     inputs = run.get("inputs") or {}

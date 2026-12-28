@@ -5,8 +5,11 @@
 
 from __future__ import annotations
 
+import ctypes
 import json
+import os
 import socket
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -340,6 +343,65 @@ def test_run_action_rejects_unavailable_or_unknown_action(
     assert missing.status_code == 404
 
 
+def test_concurrent_download_action_only_creates_one_run(
+    env: dict[str, Any], tmp_path: Path
+) -> None:
+    from maxtech_backend.api import runs as runs_api
+    from maxtech_backend.errors import ApiError
+
+    submit_id = _seed_submit_run(env, tmp_path, run_id="race0001")
+    barrier = threading.Barrier(2)
+    outcomes: list[int] = []
+
+    def worker() -> None:
+        barrier.wait()
+        try:
+            resp = runs_api.run_action(submit_id, "download")
+            outcomes.append(resp.status_code)
+        except ApiError as exc:
+            outcomes.append(exc.http_status)
+
+    threads = [threading.Thread(target=worker) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert sorted(outcomes) == [201, 409]
+    assert len(env["submitted"]) == 1
+
+
+def test_create_run_direct_download_mode_blocked_when_active(
+    env: dict[str, Any], tmp_path: Path
+) -> None:
+    client: TestClient = env["client"]
+    submit_id = _seed_submit_run(env, tmp_path, run_id="dirsub01")
+    detail = client.get(f"/api/runs/{submit_id}").json()
+    manifest_path = detail["artifacts"][0]["path"]
+
+    first = client.post(
+        "/api/runs",
+        json={
+            "app_id": "lingxing_download",
+            "inputs": {"mode": web_task.MODE_DOWNLOAD, "manifest": manifest_path},
+        },
+        headers={"X-Tool-Web": "1"},
+    )
+    assert first.status_code == 201
+    # 再直接 POST 同清单的按清单下载(即使 output_dir 不同) -> 409
+    second = client.post(
+        "/api/runs",
+        json={
+            "app_id": "lingxing_download",
+            "inputs": {"mode": web_task.MODE_DOWNLOAD, "manifest": manifest_path},
+        },
+        headers={"X-Tool-Web": "1"},
+    )
+    assert second.status_code == 409
+    assert second.json()["error"]["code"] == "E_ACTION_UNAVAILABLE"
+    assert len(env["submitted"]) == 1
+
+
 # ------------------------------------------------------------------ 同账号串行
 def test_lingxing_runs_are_serial_per_erp_account(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -530,8 +592,11 @@ def test_partial_download_offers_resume_and_hides_while_downloading(
     assert first.status_code == 201
     dl1_id = first.json()["run_id"]
 
-    # 下载中(pending)时, 原卡片不再显示「下载」, 再点返回 409 防重复排队
+    # 下载中(pending)时, 原卡片不再显示「下载」(详情与列表一致), 再点返回 409 防重复排队
     assert client.get(f"/api/runs/{submit_id}").json()["actions"] == []
+    listed = client.get("/api/runs", params={"app_id": "lingxing_download"}).json()["runs"]
+    submit_row = next(item for item in listed if item["run_id"] == submit_id)
+    assert submit_row["actions"] == []
     blocked = client.post(
         f"/api/runs/{submit_id}/actions/download", json={}, headers={"X-Tool-Web": "1"}
     )
@@ -708,6 +773,203 @@ def test_run_download_syncs_manifest_state_and_handles_partial(
         web_task.run(ctx2)
 
 
+def test_run_download_all_downloaded_returns_success_without_browser(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from maxtech_backend.execution import RunContext
+    from maxtech_backend.specs import AppSpec
+
+    spec = AppSpec(
+        id="lingxing_download",
+        name="领星 ERP 导出",
+        tagline="",
+        description="",
+        icon="",
+        order=6,
+        slots=app_mod.APP.slots,
+        outputs=(),
+        stages=app_mod.APP.stages,
+        input_example={},
+        output_example={},
+        run=web_task.run,
+    )
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    monkeypatch.setattr(web_task, "PROFILE_DIR", tmp_path / "profile")
+    manifest = _write_manifest(
+        out_dir / "tasks_old.json",
+        [{"任务": "a", "编号": "1", "状态": "已下载", "文件": "a.xlsx"}],
+    )
+
+    def _no_browser(*_a: Any, **_k: Any) -> Any:
+        raise AssertionError("清单全部已下载时不应打开浏览器")
+
+    monkeypatch.setattr(web_task, "sync_playwright", _no_browser)
+    monkeypatch.setattr(browser, "open_logged_in", _no_browser)
+
+    events: list[dict[str, Any]] = []
+    ctx = RunContext(
+        run_id="dl_done",
+        app=spec,
+        output_dir=out_dir,
+        inputs={"mode": web_task.MODE_DOWNLOAD, "manifest": str(manifest)},
+        inputs_origin={},
+        options={},
+        emit=lambda ev: events.append(ev),
+    )
+    web_task.run(ctx)
+
+    summary = ctx.snapshot()["summary"]
+    assert summary["已下载"] == 1
+    assert summary["落盘文件"] == 0
+    stages = {e["stage_id"]: e["status"] for e in events if e["type"] == "stage"}
+    assert stages["download"] == "skipped"
+    assert any(e["type"] == "artifact" and e["filename"] == manifest.name for e in events)
+    assert any(e["type"] == "log" and "都已经下载过" in e["text"] for e in events)
+    # 清单已全部下载 -> 卡片不再出现「下载」
+    assert app_mod._download_inputs(
+        {
+            "status": "succeeded",
+            "inputs": {"mode": web_task.MODE_DOWNLOAD},
+            "artifacts": [{"filename": manifest.name, "path": str(manifest)}],
+        }
+    ) is None
+
+
+def test_manifest_sync_is_path_bound_and_only_on_success(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from maxtech_backend.execution import RunContext
+    from maxtech_backend.specs import AppSpec
+
+    spec = AppSpec(
+        id="lingxing_download",
+        name="领星 ERP 导出",
+        tagline="",
+        description="",
+        icon="",
+        order=6,
+        slots=app_mod.APP.slots,
+        outputs=(),
+        stages=app_mod.APP.stages,
+        input_example={},
+        output_example={},
+        run=web_task.run,
+    )
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    logs_dir = tmp_path / "logs"
+    logs_dir.mkdir()
+    monkeypatch.setattr(web_task, "PROFILE_DIR", tmp_path / "profile")
+
+    # 同一天重复「只建任务」: A、B 两批任务名相同但编号不同, 同在 output_dir
+    manifest_a = _write_manifest(
+        out_dir / "tasks_A.json",
+        [
+            {"任务": "a", "编号": "1", "状态": "已提交", "文件": ""},
+            {"任务": "b", "编号": "2", "状态": "已提交", "文件": ""},
+        ],
+    )
+    manifest_b = _write_manifest(
+        out_dir / "tasks_B.json",
+        [
+            {"任务": "a", "编号": "901", "状态": "已提交", "文件": ""},
+            {"任务": "b", "编号": "902", "状态": "已提交", "文件": ""},
+        ],
+    )
+
+    class _BC:
+        def close(self) -> None:
+            return None
+
+    class _PW:
+        def __enter__(self) -> Any:
+            return self
+
+        def __exit__(self, *_a: Any) -> None:
+            return None
+
+    monkeypatch.setattr(web_task, "sync_playwright", lambda: _PW())
+    monkeypatch.setattr(browser, "open_logged_in", lambda *_a, **_k: (_BC(), object(), out_dir))
+
+    merged = [
+        {"任务": "a", "编号": "1", "状态": "已下载", "文件": str(out_dir / "a.xlsx")},
+        {"任务": "b", "编号": "2", "状态": "未生成", "文件": ""},
+    ]
+    new_manifest = _write_manifest(logs_dir / "tasks_new.json", merged)
+
+    def fake_download(_page: Any, _m: Any, out: Path, **_k: Any):
+        (out / "a.xlsx").write_bytes(b"x")
+        return merged, new_manifest
+
+    monkeypatch.setattr(export_center, "download_from_manifest", fake_download)
+    ctx = RunContext(
+        run_id="dlA",
+        app=spec,
+        output_dir=out_dir,
+        inputs={"mode": web_task.MODE_DOWNLOAD, "manifest": str(manifest_a)},
+        inputs_origin={},
+        options={},
+        emit=lambda _ev: None,
+    )
+    web_task.run(ctx)
+
+    synced_a = json.loads(manifest_a.read_text(encoding="utf-8"))
+    assert [item["状态"] for item in synced_a["结果"]] == ["已下载", "未生成"]
+    assert synced_a["根清单"] == "tasks_A.json"
+    # B 批次任务名相同但编号不同 -> 绝不能被 A 的下载覆盖
+    untouched_b = json.loads(manifest_b.read_text(encoding="utf-8"))["结果"]
+    assert [item["编号"] for item in untouched_b] == ["901", "902"]
+    assert [item["状态"] for item in untouched_b] == ["已提交", "已提交"]
+
+    # 失败(零落盘且有失败条目)时不写回清单
+    manifest_c = _write_manifest(
+        out_dir / "tasks_C.json",
+        [
+            {"任务": "a", "编号": "1", "状态": "已提交", "文件": ""},
+            {"任务": "b", "编号": "2", "状态": "已提交", "文件": ""},
+        ],
+    )
+    fail_merged = [
+        {"任务": "a", "编号": "1", "状态": "失败", "文件": ""},
+        {"任务": "b", "编号": "2", "状态": "失败", "文件": ""},
+    ]
+    monkeypatch.setattr(
+        export_center,
+        "download_from_manifest",
+        lambda *_a, **_k: (
+            fail_merged,
+            _write_manifest(logs_dir / "tasks_c_new.json", fail_merged),
+        ),
+    )
+    ctx_c = RunContext(
+        run_id="dlC",
+        app=spec,
+        output_dir=out_dir,
+        inputs={"mode": web_task.MODE_DOWNLOAD, "manifest": str(manifest_c)},
+        inputs_origin={},
+        options={},
+        emit=lambda _ev: None,
+    )
+    with pytest.raises(ValueError, match="没有下载到任何文件"):
+        web_task.run(ctx_c)
+    untouched_c = json.loads(manifest_c.read_text(encoding="utf-8"))["结果"]
+    assert [item["状态"] for item in untouched_c] == ["已提交", "已提交"]
+
+
+def test_download_button_hidden_for_corrupt_or_empty_manifest(tmp_path: Path) -> None:
+    corrupt = tmp_path / "tasks_corrupt.json"
+    corrupt.write_text("{bad json", encoding="utf-8")
+    empty = _write_manifest(tmp_path / "tasks_empty.json", [])
+    for path in (corrupt, empty):
+        run = {
+            "status": "succeeded",
+            "inputs": {"mode": web_task.MODE_SUBMIT},
+            "artifacts": [{"filename": path.name, "path": str(path)}],
+        }
+        assert app_mod._download_inputs(run) is None
+
+
 def test_preflight_uses_new_utils_import(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(web_task, "PROFILE_DIR", tmp_path / "profile")
     result = web_task.preflight({"jobs": "运营表", "sites": "US"})
@@ -715,13 +977,78 @@ def test_preflight_uses_new_utils_import(tmp_path: Path, monkeypatch: pytest.Mon
     assert result["checks"][0]["slot_id"] == "jobs"
 
 
-def test_preflight_blocks_when_profile_is_locked(
+def _hold_windows_lockfile(path: Path) -> int:
+    """用 Windows 独占句柄打开 lockfile, 复现 Chrome/Playwright 占用 profile 的行为。"""
+    kernel32 = ctypes.windll.kernel32
+    kernel32.CreateFileW.restype = ctypes.c_void_p
+    kernel32.CreateFileW.argtypes = [
+        ctypes.c_wchar_p,
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.c_void_p,
+        ctypes.c_uint32,
+        ctypes.c_uint32,
+        ctypes.c_void_p,
+    ]
+    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+    handle = kernel32.CreateFileW(
+        str(path),
+        0x80000000 | 0x40000000,  # GENERIC_READ | GENERIC_WRITE
+        0,  # 不共享(Chrome 同款)
+        None,
+        4,  # OPEN_ALWAYS
+        0x80,  # FILE_ATTRIBUTE_NORMAL
+        None,
+    )
+    assert handle not in (None, 0, ctypes.c_void_p(-1).value)
+    return handle
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows Chrome 用 lockfile 独占句柄占位")
+def test_windows_lockfile_profile_occupancy_blocks_preflight_and_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    profile = tmp_path / "profile"
+    profile.mkdir()
+    lockfile = profile / "lockfile"
+    # Windows Chrome/Playwright 生成 0 字节 lockfile, 没有 SingletonLock
+    lockfile.write_bytes(b"")
+    monkeypatch.setattr(web_task, "PROFILE_DIR", profile)
+
+    # 强杀残留的 lockfile 能正常打开, 不算占用
+    assert web_task.profile_in_use() is False
+    assert web_task.preflight({"jobs": "运营表", "sites": "US"})["ok"] is True
+
+    handle = _hold_windows_lockfile(lockfile)
+    try:
+        assert web_task.profile_in_use() is True
+        result = web_task.preflight({"jobs": "运营表", "sites": "US"})
+        assert result["ok"] is False
+        mode_check = next(c for c in result["checks"] if c["slot_id"] == "mode")
+        assert mode_check["level"] == "error"
+        assert mode_check["ok"] is False
+
+        class _FakeCtx:
+            inputs: dict[str, Any] = {"jobs": "运营表", "sites": "US", "mode": web_task.MODE_SUBMIT}
+
+        with pytest.raises(ValueError, match="profile 正被占用"):
+            web_task.run(_FakeCtx())
+    finally:
+        ctypes.windll.kernel32.CloseHandle(handle)
+
+    # 释放后恢复空闲
+    assert web_task.profile_in_use() is False
+
+
+@pytest.mark.skipif(os.name == "nt", reason="非 Windows 平台 Chrome 用 SingletonLock")
+def test_posix_singleton_lock_blocks_preflight(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     profile = tmp_path / "profile"
     profile.mkdir()
     (profile / "SingletonLock").write_text("", encoding="utf-8")
     monkeypatch.setattr(web_task, "PROFILE_DIR", profile)
+    assert web_task.profile_in_use() is True
     result = web_task.preflight({"jobs": "运营表", "sites": "US"})
     assert result["ok"] is False
     mode_check = next(c for c in result["checks"] if c["slot_id"] == "mode")
@@ -729,9 +1056,48 @@ def test_preflight_blocks_when_profile_is_locked(
     assert mode_check["ok"] is False
 
 
-def test_profile_and_log_dirs_follow_legacy_location() -> None:
+def test_profile_and_log_dirs_default_and_env_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from lingxing_download import config as lx_config
 
-    legacy = Path(r"D:\lixingjun\maxtexh自动化\lingxing_download")
-    assert lx_config.PROFILE_DIR == legacy / ".chrome-profile"
-    assert lx_config.LOG_DIR == legacy / "logs"
+    default_profile, default_logs = lx_config.resolve_data_dirs({})
+    assert default_profile == lx_config._STATE_ROOT / "profile"
+    assert default_logs == lx_config._STATE_ROOT / "logs"
+    # 空串当未设置(不能变成当前目录)
+    assert lx_config.resolve_data_dirs(
+        {"LINGXING_PROFILE_DIR": "", "LINGXING_LOG_DIR": "   "}
+    ) == (lx_config._STATE_ROOT / "profile", lx_config._STATE_ROOT / "logs")
+    # 模块当前值与当前环境解析一致(外部设置了 LINGXING_PROFILE_DIR 也不会误判)
+    assert (lx_config.PROFILE_DIR, lx_config.LOG_DIR) == lx_config.resolve_data_dirs()
+
+    monkeypatch.setenv("LINGXING_PROFILE_DIR", str(tmp_path / "p"))
+    monkeypatch.setenv("LINGXING_LOG_DIR", str(tmp_path / "l"))
+    assert lx_config.resolve_data_dirs() == (tmp_path / "p", tmp_path / "l")
+    # 自定义路径不触发老站 profile 复制
+    assert lx_config.ensure_profile_ready(tmp_path / "p") == tmp_path / "p"
+    assert not (tmp_path / "p").exists()
+
+
+def test_ensure_profile_ready_copies_legacy_profile_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from lingxing_download import config as lx_config
+
+    legacy = tmp_path / "legacy-profile"
+    legacy.mkdir()
+    (legacy / "Cookies").write_text("login-state", encoding="utf-8")
+    (legacy / "lockfile").write_bytes(b"")
+    state_root = tmp_path / "state"
+    monkeypatch.setattr(lx_config, "_LEGACY_PROFILE_DIR", legacy)
+    monkeypatch.setattr(lx_config, "_STATE_ROOT", state_root)
+
+    target = state_root / "profile"
+    assert lx_config.ensure_profile_ready(target) == target
+    assert (target / "Cookies").read_text(encoding="utf-8") == "login-state"
+    assert not (target / "lockfile").exists()  # 老站锁文件不复制
+
+    # 目标已存在时不再覆盖(保留新站自己的登录态)
+    (target / "Cookies").write_text("new-state", encoding="utf-8")
+    lx_config.ensure_profile_ready(target)
+    assert (target / "Cookies").read_text(encoding="utf-8") == "new-state"

@@ -1392,7 +1392,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
         </div>
 
         {showRightColumn && (
-          <div className={`min-w-0 space-y-5 ${isDownloadTemplate ? 'lg:col-span-2' : ''}`}>
+          <div className="min-w-0 space-y-5">
             {!isSalesComparison && (
               <>
                 {!isDownloadTemplate && (

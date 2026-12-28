@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,13 +18,53 @@ SALES_STAT_URL = f"{BASE_URL}/erp/mreport/salesStat"
 DOWNLOAD_CENTER_URL = f"{BASE_URL}/erp/muser-v3/downloadCenter"
 
 TOOL_DIR = Path(__file__).resolve().parent
-# 与老站保持同一本地数据目录: 直接复用老站已登录的 .chrome-profile 与历史清单,
-# 不落到 backend/src 或 site-packages(装包位置变化不会丢登录态)。
+# 新仓自己的数据目录(backend/state/ 已 gitignore): 默认 profile 与清单都写这里,
+# 不写老站目录(老站只读), 也不落到 backend/src 或 site-packages。
+_STATE_ROOT = Path(__file__).resolve().parents[2] / "state" / "lingxing"
 _LEGACY_DATA_DIR = Path(r"D:\lixingjun\maxtexh自动化\lingxing_download")
-PROFILE_DIR = Path(
-    os.environ.get("LINGXING_PROFILE_DIR", str(_LEGACY_DATA_DIR / ".chrome-profile"))
-)
-LOG_DIR = Path(os.environ.get("LINGXING_LOG_DIR", str(_LEGACY_DATA_DIR / "logs")))
+_LEGACY_PROFILE_DIR = _LEGACY_DATA_DIR / ".chrome-profile"
+_PROFILE_COPY_IGNORE = ("lockfile", "SingletonLock", "SingletonCookie", "SingletonSocket")
+
+
+def resolve_data_dirs(
+    environ: dict[str, str] | None = None,
+) -> tuple[Path, Path]:
+    """解析 (PROFILE_DIR, LOG_DIR): 默认 backend/state/lingxing, 环境变量覆盖(空串当未设置)。"""
+    env = os.environ if environ is None else environ
+    profile = (env.get("LINGXING_PROFILE_DIR") or "").strip()
+    logs = (env.get("LINGXING_LOG_DIR") or "").strip()
+    return (
+        Path(profile) if profile else _STATE_ROOT / "profile",
+        Path(logs) if logs else _STATE_ROOT / "logs",
+    )
+
+
+def ensure_profile_ready(profile_dir: Path | str | None = None) -> Path:
+    """首次使用默认 profile 目录时, 只读复制老站已登录 profile 复用登录态。
+
+    只复制到默认位置; 目标已存在 / 老站不存在 / 复制失败都忽略(用户首次手动登录即可)。
+    跳过 Chrome 锁文件, 避免把老站的锁带过来。
+    """
+    profile = Path(PROFILE_DIR if profile_dir is None else profile_dir)
+    try:
+        if profile.exists():
+            return profile
+        if profile.resolve() != (_STATE_ROOT / "profile").resolve():
+            return profile
+        if not _LEGACY_PROFILE_DIR.is_dir():
+            return profile
+        profile.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(
+            _LEGACY_PROFILE_DIR,
+            profile,
+            ignore=shutil.ignore_patterns(*_PROFILE_COPY_IGNORE),
+        )
+    except Exception:  # noqa: BLE001 - 复制失败不阻塞, 让用户首次登录即可
+        pass
+    return profile
+
+
+PROFILE_DIR, LOG_DIR = resolve_data_dirs()
 
 ALL = "ALL"
 

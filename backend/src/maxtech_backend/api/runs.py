@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import json
+import os
+import threading
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +22,9 @@ from maxtech_backend.errors import ApiError
 from maxtech_backend.staging import relocate_uploads
 
 router = APIRouter()
+
+# 串行动作(如领星「下载」按钮)的 check-then-act 原子锁: 防止并发请求各建一个下载 run
+_ACTION_LOCK = threading.Lock()
 
 
 def _require_app(app_id: Any):
@@ -44,11 +51,76 @@ def _count_files(resolved: dict[str, Any]) -> int:
     return count
 
 
-def run_actions_for(run: dict[str, Any], *, hide_busy: bool = False) -> list[dict[str, Any]]:
+def _norm_path(value: Any) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    return os.path.normcase(os.path.normpath(text))
+
+
+def _manifest_keys(manifest: Any) -> set[str]:
+    """清单的匹配键: 归一化路径 + 根清单文件名(优先读清单里的「根清单」)。"""
+    text = str(manifest or "").strip()
+    if not text:
+        return set()
+    keys = {f"manifest:{_norm_path(text)}"}
+    root = Path(text).name
+    try:
+        raw = json.loads(Path(text).read_text(encoding="utf-8"))
+        if isinstance(raw, dict) and raw.get("根清单"):
+            root = Path(str(raw["根清单"])).name
+    except (OSError, ValueError):
+        pass
+    if root:
+        keys.add(f"root:{root.lower()}")
+    return keys
+
+
+def _download_keys(output_dir: Any, manifest: Any) -> set[str]:
+    keys: set[str] = set()
+    out = _norm_path(output_dir)
+    if out:
+        keys.add(f"dir:{out}")
+    keys.update(_manifest_keys(manifest))
+    return keys
+
+
+def _active_download_keys(store: Any) -> set[str]:
+    """所有 pending/running 的领星「按清单下载」任务占用的输出目录/清单键集合。"""
+    from lingxing_download import web_task
+
+    keys: set[str] = set()
+    _total, active = store.list(
+        status=["pending", "running"], app_id="lingxing_download", limit=50
+    )
+    for item in active:
+        detail = store.get(item["run_id"]) or item
+        inputs = detail.get("inputs") or {}
+        if inputs.get("mode") != web_task.MODE_DOWNLOAD:
+            continue
+        keys.update(_download_keys(detail.get("output_dir"), inputs.get("manifest")))
+    return keys
+
+
+def _has_active_download(run: dict[str, Any]) -> bool:
+    """同一输出目录/同一清单(含根清单)是否已有 pending/running 的按清单下载任务。"""
+    keys = _download_keys(run.get("output_dir"), (run.get("inputs") or {}).get("manifest"))
+    if not keys:
+        return False
+    return bool(keys & _active_download_keys(get_runtime().store))
+
+
+def run_actions_for(
+    run: dict[str, Any],
+    *,
+    hide_busy: bool = False,
+    active_download_keys: set[str] | None = None,
+) -> list[dict[str, Any]]:
     """这条任务现在能点哪些按钮: 由应用声明的 RunActionSpec 判断(算不出来就不出现)。
 
-    hide_busy=True(单任务详情 / actions 触发时)会额外屏蔽「同链已有排队或运行中下载任务」
-    的按钮, 防止连点排队多个补下载; 列表页保持轻量不逐个全表扫。
+    hide_busy=True(列表页与单任务详情统一使用)会额外屏蔽「同输出目录/同清单已有排队或
+    运行中按清单下载任务」的按钮, 防止连点排队重复下载; 批量场景(列表页)传入预先查好的
+    active_download_keys, 避免每条 run 重复扫描活跃任务。
     """
     app = registry.all_apps().get(str(run.get("app_id") or ""))
     if app is None:
@@ -60,27 +132,13 @@ def run_actions_for(run: dict[str, Any], *, hide_busy: bool = False) -> list[dic
     ]
     if not hide_busy or not actions or app.id != "lingxing_download":
         return actions
-    if _has_active_download(run):
+    keys = active_download_keys
+    if keys is None:
+        keys = _active_download_keys(get_runtime().store)
+    run_keys = _download_keys(run.get("output_dir"), (run.get("inputs") or {}).get("manifest"))
+    if run_keys & keys:
         return []
     return actions
-
-
-def _has_active_download(run: dict[str, Any]) -> bool:
-    """同一输出目录(同一批领星清单)是否已有 pending/running 的按清单下载任务。"""
-    from lingxing_download import web_task
-
-    output_dir = str(run.get("output_dir") or "")
-    if not output_dir:
-        return False
-    store = get_runtime().store
-    _total, active = store.list(status=["pending", "running"], app_id="lingxing_download", limit=50)
-    for item in active:
-        detail = store.get(item["run_id"]) or item
-        if (detail.get("inputs") or {}).get("mode") != web_task.MODE_DOWNLOAD:
-            continue
-        if str(detail.get("output_dir") or "") == output_dir:
-            return True
-    return False
 
 
 @router.post("/apps/{app_id}/preview")
@@ -188,19 +246,34 @@ def create_run(payload: dict[str, Any]) -> JSONResponse:
         "workspace_root": str(workspace),
         "input_folder": app.input_folder,
     }
-    run = runtime.store.create(
-        run_id=run_id,
-        app=app,
-        inputs=raw_inputs,
-        inputs_resolved=resolved,
-        inputs_origin=origin,
-        input_mode=input_mode,
-        staging=staging,
-        options=options,
-        output_dir=output_dir,
+    from lingxing_download import web_task
+
+    direct_download = (
+        app.id == "lingxing_download"
+        and str(raw_inputs.get("mode") or "") == web_task.MODE_DOWNLOAD
     )
-    runtime.store.prune()
-    runtime.runner.submit(run_id)
+    with _ACTION_LOCK if direct_download else nullcontext():
+        if direct_download:
+            keys = _download_keys(output_dir, raw_inputs.get("manifest"))
+            if keys & _active_download_keys(runtime.store):
+                raise ApiError(
+                    "E_ACTION_UNAVAILABLE",
+                    "同一清单已有排队或运行中的下载任务",
+                    status=409,
+                )
+        run = runtime.store.create(
+            run_id=run_id,
+            app=app,
+            inputs=raw_inputs,
+            inputs_resolved=resolved,
+            inputs_origin=origin,
+            input_mode=input_mode,
+            staging=staging,
+            options=options,
+            output_dir=output_dir,
+        )
+        runtime.store.prune()
+        runtime.runner.submit(run_id)
     return JSONResponse(
         jsonable_encoder(runtime.store.get(run_id) or run), status_code=201
     )
@@ -218,9 +291,12 @@ def list_runs(
         status=statuses, app_id=app_id, limit=limit, offset=offset
     )
     store = get_runtime().store
+    active_keys = _active_download_keys(store)
     for item in runs:
         detail = store.get(item["run_id"]) or item
-        item["actions"] = run_actions_for(detail, hide_busy=True)
+        item["actions"] = run_actions_for(
+            detail, hide_busy=True, active_download_keys=active_keys
+        )
     return {"runs": runs, "total": total, "limit": limit, "offset": offset}
 
 
@@ -249,22 +325,23 @@ def run_action(run_id: str, action_id: str) -> JSONResponse:
     action = next((item for item in app.run_actions if item.id == action_id), None)
     if action is None:
         raise ApiError("E_ACTION_NOT_FOUND", "这个任务没有这个操作", action_id, run_id=run_id)
-    inputs = action.inputs_for(run)
-    if (
-        inputs
-        and action_id == "download"
-        and app.id == "lingxing_download"
-        and _has_active_download(run)
-    ):
-        inputs = None
-    if not inputs:
-        raise ApiError(
-            "E_ACTION_UNAVAILABLE",
-            "这条任务现在不能执行该操作(任务没跑完, 或没有可用的清单)",
-            run_id=run_id,
-            status=409,
-        )
-    created = _submit_run(app, inputs, output_dir=Path(run["output_dir"]))
+    with _ACTION_LOCK:
+        inputs = action.inputs_for(run)
+        if (
+            inputs
+            and action_id == "download"
+            and app.id == "lingxing_download"
+            and _has_active_download(run)
+        ):
+            inputs = None
+        if not inputs:
+            raise ApiError(
+                "E_ACTION_UNAVAILABLE",
+                "这条任务现在不能执行该操作(任务没跑完, 或没有可用的清单)",
+                run_id=run_id,
+                status=409,
+            )
+        created = _submit_run(app, inputs, output_dir=Path(run["output_dir"]))
     created["actions"] = run_actions_for(created)
     return JSONResponse(jsonable_encoder(created), status_code=201)
 
