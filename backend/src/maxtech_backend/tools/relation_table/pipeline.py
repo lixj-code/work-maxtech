@@ -122,7 +122,10 @@ def run(ctx: Any) -> None:
     ctx.write_artifact(
         sheets,
         filename=filename,
-        description="MSKU汇总(店铺&MSKU 站点&MSKU + 8 个数据列) + 各分组明细(店铺&MSKU 站点&MSKU 来源 + 8 个数据列)",
+        description=(
+            "MSKU汇总(店铺&MSKU 站点&MSKU + 8 个数据列) + "
+            "各分组明细(店铺&MSKU 站点&MSKU 来源 + 8 个数据列)"
+        ),
     )
     stage.done(filename)
 
@@ -254,11 +257,14 @@ def preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict
         owners = {_owner_source(name) for name in superseded}
         names = "、".join(sorted(item for item in owners if item))
         warnings.append(
-            f"另有 {len(superseded)} 个文件属于「{names}」,但按「只取最新一个」的规则被跳过:{preview}"
+            f"另有 {len(superseded)} 个文件属于「{names}」,"
+            f"但按「只取最新一个」的规则被跳过:{preview}"
         )
     if unmatched:
         preview = "、".join(unmatched[:3]) + (" 等" if len(unmatched) > 3 else "")
-        warnings.append(f"另有 {len(unmatched)} 个文件不属于这 {_SOURCE_KINDS} 类来源,本次不会读取:{preview}")
+        warnings.append(
+            f"另有 {len(unmatched)} 个文件不属于这 {_SOURCE_KINDS} 类来源,本次不会读取:{preview}"
+        )
 
     if any(item["format"] == "xls" for item in matched):
         warnings.append(XLS_ROWS_WARNING)

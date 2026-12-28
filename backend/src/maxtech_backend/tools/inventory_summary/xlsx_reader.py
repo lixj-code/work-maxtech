@@ -29,7 +29,12 @@ from openpyxl.styles import Color, PatternFill
 from openpyxl.styles.numbers import BUILTIN_FORMATS
 
 from maxtech_backend.tools.inventory_summary.constants import COLUMNS, norm_header
-from maxtech_backend.tools.inventory_summary.reader import CellStyle, RowData, Table, site_from_filename
+from maxtech_backend.tools.inventory_summary.reader import (
+    CellStyle,
+    RowData,
+    Table,
+    site_from_filename,
+)
 
 _MSKU_INDEX = next(index for index, column in enumerate(COLUMNS) if column.field == "msku")
 _OPERATOR_INDEX = next(index for index, column in enumerate(COLUMNS) if column.field == "operator")
@@ -112,7 +117,9 @@ def _parse_styles(archive: zipfile.ZipFile) -> _Styles:
     if num_fmts is not None:
         for element in num_fmts:
             if _local(element.tag) == "numFmt":
-                custom[int(_attr(element, "numFmtId") or 0)] = _attr(element, "formatCode") or "General"
+                custom[int(_attr(element, "numFmtId") or 0)] = (
+                    _attr(element, "formatCode") or "General"
+                )
 
     fills_node = _child(root, "fills")
     if fills_node is not None:
@@ -141,10 +148,14 @@ def _parse_styles(archive: zipfile.ZipFile) -> _Styles:
             if _local(element.tag) != "xf":
                 continue
             num_fmt_id = int(_attr(element, "numFmtId") or 0)
-            num_formats.append(str(custom.get(num_fmt_id) or BUILTIN_FORMATS.get(num_fmt_id, "General")))
+            num_formats.append(
+                str(custom.get(num_fmt_id) or BUILTIN_FORMATS.get(num_fmt_id, "General"))
+            )
             fill_ids.append(int(_attr(element, "fillId") or 0))
 
-    return _Styles(fills=fills or [None], fill_ids=fill_ids or [0], num_formats=num_formats or ["General"])
+    return _Styles(
+        fills=fills or [None], fill_ids=fill_ids or [0], num_formats=num_formats or ["General"]
+    )
 
 
 def _parse_shared_strings(archive: zipfile.ZipFile) -> list[str]:
@@ -277,9 +288,9 @@ _HEADER_ROW = re.compile(rb'<row\b[^>]*?\br="1"[^>]*?>(.*?)</row>', re.S)
 _CELL_ANY = re.compile(rb'<c r="([A-Z]+)(\d+)"([^>]*?)(?:/>|>(.*?)</c>)', re.S)
 _CELL_STYLE = re.compile(rb'\bs="(\d+)"')
 _CELL_TYPE = re.compile(rb'\bt="([^"]+)"')
-_CELL_VALUE = re.compile(rb'<v>([^<]*)</v>')
-_CELL_INLINE = re.compile(rb'<t[^>]*>([^<]*)</t>')
-_ROW_TAG = re.compile(rb'<row\b')
+_CELL_VALUE = re.compile(rb"<v>([^<]*)</v>")
+_CELL_INLINE = re.compile(rb"<t[^>]*>([^<]*)</t>")
+_ROW_TAG = re.compile(rb"<row\b")
 
 
 def _cell_of(match: re.Match[bytes], shared: list[str]) -> tuple[Any, int]:
@@ -474,7 +485,11 @@ def read_xlsx_table(
             target_letters = []
             for column in COLUMNS:
                 hit = next(
-                    (lookup[alias] for alias in (norm_header(a) for a in column.aliases) if alias in lookup),
+                    (
+                        lookup[alias]
+                        for alias in (norm_header(a) for a in column.aliases)
+                        if alias in lookup
+                    ),
                     None,
                 )
                 if hit is None:
@@ -495,7 +510,9 @@ def read_xlsx_table(
                 resolve_columns()
                 keep.update(letter for letter in target_letters if letter)
                 header_styles = [
-                    style_of(letter, row_number, cells.get(letter, (None, 0))[1]) if letter else CellStyle()
+                    style_of(letter, row_number, cells.get(letter, (None, 0))[1])
+                    if letter
+                    else CellStyle()
                     for letter in target_letters
                 ]
                 if "msku" in missing or "operator" in missing:
@@ -518,7 +535,9 @@ def read_xlsx_table(
                 continue
 
             row_styles = tuple(
-                style_of(letter, row_number, cells.get(letter, (None, 0))[1]) if letter else CellStyle()
+                style_of(letter, row_number, cells.get(letter, (None, 0))[1])
+                if letter
+                else CellStyle()
                 for letter in target_letters
             )
             rows.append(RowData(index=row_number, values=values, styles=row_styles))

@@ -78,9 +78,7 @@ def _run(ctx: Any) -> None:
     _pipeline_run(_CtxProxy(ctx, _InputsView(ctx.inputs)))
 
 
-def _preflight(
-    inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()
-) -> dict[str, Any]:
+def _preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict[str, Any]:
     result = dict(pipeline.preflight(inputs, shared_dirs))
     warnings = list(result.get("warnings") or [])
     raw = inputs.get("exclude_ops")
@@ -98,7 +96,8 @@ APP = AppSpec(
     name="库存表汇总",
     tagline="各站点库存表按「库存监测」汇总，另有一张全部站点的「合并」表，黄/红标记与批注原样保留",
     description=(
-        "读每个站点库存文件里的「库存监测」sheet，取 11 列汇总成一份 xlsx：第一张「合并」sheet 放全部站点"
+        "读每个站点库存文件里的「库存监测」sheet，取 11 列汇总成一份 xlsx："
+        "第一张「合并」sheet 放全部站点"
         "（多一列「站点」），后面每个站点再各一张 sheet。\n\n"
         "**颜色与批注不是重新上色，而是逐格从源表复制**：MSKU 列的黄/红标记、fulfillable 列的底色、"
         "数字格式和单元格批注都会原样带到产物里（「合并」表同样保留）。\n\n"
@@ -151,9 +150,21 @@ APP = AppSpec(
             "exclude_ops": ",".join(EXCLUDE_OPERATORS),
         },
         "files": [
-            {"name": "US1库存-12.7（汇总）.xlsx", "source": "站点库存表", "note": "只读「库存监测」sheet；US 表头是 (Child) ASIN / 7d销量日均销量"},
-            {"name": "JP库存-12.1.xlsx", "source": "站点库存表", "note": "JP 表头是 产品编号 / 1d销量"},
-            {"name": "AE库存-12.7.xlsx", "source": "站点库存表", "note": "一个站点一个文件；同站点多个文件会按文件名顺序追加"},
+            {
+                "name": "US1库存-12.7（汇总）.xlsx",
+                "source": "站点库存表",
+                "note": "只读「库存监测」sheet；US 表头是 (Child) ASIN / 7d销量日均销量",
+            },
+            {
+                "name": "JP库存-12.1.xlsx",
+                "source": "站点库存表",
+                "note": "JP 表头是 产品编号 / 1d销量",
+            },
+            {
+                "name": "AE库存-12.7.xlsx",
+                "source": "站点库存表",
+                "note": "一个站点一个文件；同站点多个文件会按文件名顺序追加",
+            },
         ],
         "note": "文件名需形如 <站点>库存-<日期>.xlsx；工具产物「库存表汇总-*」会被自动跳过",
     },
@@ -165,38 +176,112 @@ APP = AppSpec(
                 "sheets": [
                     {
                         "name": "合并",
-                        "columns": ["站点", "ASIN", "品类", "产品编码", "SKU", "MSKU", "fulfillable",
-                                    "30d销量", "7d日均销量", "加权日均销量", "1d日销量", "运营"],
-                        "sample_rows": [
-                            ["US", "B0BDKJFRX4", "3C03-保护膜", "Procase-IPAD10TH-2Glass", "Procase-IPAD10TH-2Glass",
-                             "Procase-IPAD10TH-2Glass", 103608, 38133, 1879.71, 1575.41, 1473, "姜敏敏"],
+                        "columns": [
+                            "站点",
+                            "ASIN",
+                            "品类",
+                            "产品编码",
+                            "SKU",
+                            "MSKU",
+                            "fulfillable",
+                            "30d销量",
+                            "7d日均销量",
+                            "加权日均销量",
+                            "1d日销量",
+                            "运营",
                         ],
-                        "note": "全部站点按 US→JP→AE→SA→MX 顺序接在一起，表头统一；黄/红标记与批注同样保留",
+                        "sample_rows": [
+                            [
+                                "US",
+                                "B0BDKJFRX4",
+                                "3C03-保护膜",
+                                "Procase-IPAD10TH-2Glass",
+                                "Procase-IPAD10TH-2Glass",
+                                "Procase-IPAD10TH-2Glass",
+                                103608,
+                                38133,
+                                1879.71,
+                                1575.41,
+                                1473,
+                                "姜敏敏",
+                            ],
+                        ],
+                        "note": (
+                            "全部站点按 US→JP→AE→SA→MX 顺序接在一起，表头统一；"
+                            "黄/红标记与批注同样保留"
+                        ),
                     },
                     {
                         "name": "US",
-                        "columns": ["(Child) ASIN", "品类", "产品编码", "SKU", "MSKU", "fulfillable",
-                                    "30d销量", "7d销量日均销量", "加权日均销量", "1d日销量", "运营"],
+                        "columns": [
+                            "(Child) ASIN",
+                            "品类",
+                            "产品编码",
+                            "SKU",
+                            "MSKU",
+                            "fulfillable",
+                            "30d销量",
+                            "7d销量日均销量",
+                            "加权日均销量",
+                            "1d日销量",
+                            "运营",
+                        ],
                         "sample_rows": [
-                            ["B0BDKJFRX4", "3C03-保护膜", "Procase-IPAD10TH-2Glass", "Procase-IPAD10TH-2Glass",
-                             "Procase-IPAD10TH-2Glass", 103608, 38133, 1879.71, 1575.41, 1473, "姜敏敏"],
+                            [
+                                "B0BDKJFRX4",
+                                "3C03-保护膜",
+                                "Procase-IPAD10TH-2Glass",
+                                "Procase-IPAD10TH-2Glass",
+                                "Procase-IPAD10TH-2Glass",
+                                103608,
+                                38133,
+                                1879.71,
+                                1575.41,
+                                1473,
+                                "姜敏敏",
+                            ],
                         ],
                         "note": "E 列（MSKU）保留源表黄/红标记；F 列保留 fulfillable 底色",
                     },
                     {
                         "name": "JP",
-                        "columns": ["(Child)ASIN", "品类", "产品编号", "SKU", "MSKU", "fulfillable",
-                                    "30d销量", "7d日均销量", "加权日均销量", "1d销量", "运营"],
+                        "columns": [
+                            "(Child)ASIN",
+                            "品类",
+                            "产品编号",
+                            "SKU",
+                            "MSKU",
+                            "fulfillable",
+                            "30d销量",
+                            "7d日均销量",
+                            "加权日均销量",
+                            "1d销量",
+                            "运营",
+                        ],
                         "sample_rows": [
-                            ["B00LBK7OSY", "3C17-水上运动", "JOTO-007-Black.nl", "JOTO-007-Black.nl",
-                             "JOTO-007-Black.nl", 1263, 1660, 74.43, 64.88, 109, "魏盈川"],
+                            [
+                                "B00LBK7OSY",
+                                "3C17-水上运动",
+                                "JOTO-007-Black.nl",
+                                "JOTO-007-Black.nl",
+                                "JOTO-007-Black.nl",
+                                1263,
+                                1660,
+                                74.43,
+                                64.88,
+                                109,
+                                "魏盈川",
+                            ],
                         ],
                         "note": "表头取源表原文，各站点允许不同",
                     },
                 ],
             }
         ],
-        "note": "参考产物：D:\\Download\\库存表处理-2026年12月7日.xlsx（本工具 2026-12-08 实跑逐格比对一致）",
+        "note": (
+            "参考产物：D:\\Download\\库存表处理-2026年12月7日.xlsx"
+            "（本工具 2026-12-08 实跑逐格比对一致）"
+        ),
     },
     run=_run,
     preflight=_preflight,
@@ -210,7 +295,8 @@ APP = AppSpec(
             required=True,
             export_hint=(
                 "运营/仓管维护的站点库存表放进工作目录\\库存表汇总；只需保证每个文件有「库存监测」sheet，"
-                "表头含 ASIN、品类、产品编码、SKU、MSKU、fulfillable、30d销量、7d日均销量、加权日均销量、1d日销量、运营"
+                "表头含 ASIN、品类、产品编码、SKU、MSKU、fulfillable、30d销量、7d日均销量、"
+                "加权日均销量、1d日销量、运营"
             ),
             note=(
                 "列按表头别名定位（产品编码/产品编号、fulfillable/T_fulfillable、7d日均销量/7d销量日均销量、"
@@ -223,4 +309,3 @@ APP = AppSpec(
     output_dir_name="库存表汇总",
     tidy_patterns=(PATTERN,),
 )
-

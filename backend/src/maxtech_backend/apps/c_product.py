@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, SourceSpec, StageSpec
 from maxtech_backend.tools.c_product import pipeline
 from maxtech_backend.tools.c_product.constants import (
     CATEGORY_COLUMN,
@@ -14,7 +15,6 @@ from maxtech_backend.tools.c_product.constants import (
     SITE_ORDER,
     output_name,
 )
-from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, SourceSpec, StageSpec
 
 _OUT = output_name()
 
@@ -24,9 +24,11 @@ APP = AppSpec(
     tagline="各站点库存表里的 C 类产品挑出来，汇总成 站点 / 分类 / MSKU 一张清单",
     description=(
         "读工作目录\\C类产品 里各站点库存表的「库存监测」sheet，按「分类」筛 C 类"
-        f"（分类文本含「{CATEGORY_KEYWORD}」，现网取值 `CZ / CX / CY`），只留 `MSKU` 与 `分类` 两列。\n\n"
+        f"（分类文本含「{CATEGORY_KEYWORD}」，现网取值 `CZ / CX / CY`），"
+        "只留 `MSKU` 与 `分类` 两列。\n\n"
         "站点代号取文件名前缀（`US1库存-…` → `US`），九个站点 "
-        f"（{' / '.join(SITE_ORDER)}）按固定顺序接在一起；缺哪个站点只告警，不影响其余站点出结果。\n\n"
+        f"（{' / '.join(SITE_ORDER)}）按固定顺序接在一起；"
+        "缺哪个站点只告警，不影响其余站点出结果。\n\n"
         "MSKU 为空的行直接丢掉；某个站点文件缺 sheet 或列时点名跳过，其余站点照常汇总。\n\n"
         f"**输出**:`{_OUT}`，只有一张 sheet「{OUT_SHEET}」：站点 / 分类 / MSKU。"
     ),
@@ -59,9 +61,21 @@ APP = AppSpec(
     input_example={
         "slot_values": {"input_dir": r"D:\待整理\7\C类产品"},
         "files": [
-            {"name": "US1库存-12.15（汇总）.xlsx", "source": "站点库存表 / 库存监测", "note": "站点代号 US；只读 MSKU、分类两列"},
-            {"name": "EU库存-12.14.xlsx", "source": "站点库存表 / 库存监测", "note": "站点代号 EU；「分类」在第 90 列(各站点位置不同，按表头定位)"},
-            {"name": "MX库存-12.14.xlsx", "source": "站点库存表 / 库存监测", "note": "一个站点一个文件；同站点多个文件会全部读入"},
+            {
+                "name": "US1库存-12.15（汇总）.xlsx",
+                "source": "站点库存表 / 库存监测",
+                "note": "站点代号 US；只读 MSKU、分类两列",
+            },
+            {
+                "name": "EU库存-12.14.xlsx",
+                "source": "站点库存表 / 库存监测",
+                "note": "站点代号 EU；「分类」在第 90 列(各站点位置不同，按表头定位)",
+            },
+            {
+                "name": "MX库存-12.14.xlsx",
+                "source": "站点库存表 / 库存监测",
+                "note": "一个站点一个文件；同站点多个文件会全部读入",
+            },
         ],
         "note": "文件名需形如 <站点>库存-<日期>.xlsx；工具产物「C类产品-*」会被自动跳过",
     },

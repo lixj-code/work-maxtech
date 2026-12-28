@@ -40,7 +40,7 @@ async def run_events(run_id: str) -> StreamingResponse:
             while True:
                 try:
                     event = await asyncio.wait_for(queue.get(), timeout=15.0)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     yield ": heartbeat\n\n"
                     continue
                 kind = str(event.get("type") or "progress")
@@ -71,10 +71,8 @@ async def live_events() -> StreamingResponse:
         try:
             while True:
                 try:
-                    first = await asyncio.wait_for(
-                        queue.get(), timeout=LIVE_HEARTBEAT_IDLE_SEC
-                    )
-                except asyncio.TimeoutError:
+                    first = await asyncio.wait_for(queue.get(), timeout=LIVE_HEARTBEAT_IDLE_SEC)
+                except TimeoutError:
                     yield ": heartbeat\n\n"
                     continue
                 pending: dict[str, dict[str, Any]] = {}
@@ -86,7 +84,7 @@ async def live_events() -> StreamingResponse:
                         break
                     try:
                         event = await asyncio.wait_for(queue.get(), timeout=remaining)
-                    except asyncio.TimeoutError:
+                    except TimeoutError:
                         break
                     run_id = live_merge(pending, event)
                     if event.get("type") in ("done", "error") and run_id:

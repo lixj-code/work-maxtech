@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, SourceSpec, StageSpec
 from maxtech_backend.tools.fba_inventory_health_report import pipeline
 from maxtech_backend.tools.fba_inventory_health_report.constants import PATTERN
-from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, SourceSpec, StageSpec
 
 APP = AppSpec(
     id="fba_inventory_health_report",
@@ -30,7 +30,9 @@ APP = AppSpec(
             patterns=(PATTERN,),
             alternatives=(),
             placeholder="工作目录\\库存状况报告",
-            hint="放「库存状况报告」原始导出文件(.txt，Tab 分隔)；默认读工作目录下的「库存状况报告」",
+            hint=(
+                "放「库存状况报告」原始导出文件(.txt，Tab 分隔)；默认读工作目录下的「库存状况报告」"
+            ),
         ),
     ),
     outputs=(

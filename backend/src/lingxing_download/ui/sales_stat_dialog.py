@@ -49,7 +49,9 @@ def _group_item(page: Page, panel: Locator, group_title: str, item_text: str) ->
     return None
 
 
-def set_display(page: Page, dialog: Locator, display: str = "分列显示", granularity: str = "按天") -> None:
+def set_display(
+    page: Page, dialog: Locator, display: str = "分列显示", granularity: str = "按天"
+) -> None:
     """展示维度: 选「分列显示/分表显示」组里的目标粒度。已选中就不点。"""
     trigger = _dialog_select(dialog, ".el-select.group-select", "展示维度")
     current = (trigger.inner_text() or "").replace("\n", " ")
@@ -64,11 +66,7 @@ def set_display(page: Page, dialog: Locator, display: str = "分列显示", gran
         panel = _visible_select_panel(page)
         if panel is None:
             continue
-        options = [
-            text.strip()
-            for text in panel.locator("li").all_inner_texts()
-            if text.strip()
-        ]
+        options = [text.strip() for text in panel.locator("li").all_inner_texts() if text.strip()]
         item = _group_item(page, panel, display, granularity)
         if item is not None:
             selected = "selected" in (item.get_attribute("class") or "")
@@ -119,7 +117,9 @@ def _field_state(dialog: Locator) -> tuple[int, int]:
             """root => {
               const boxes = [...root.querySelectorAll('label.el-checkbox')]
                 .filter(l => !(l.innerText || '').includes('汇总'));
-              const inputs = boxes.map(l => l.querySelector('input.el-checkbox__original')).filter(Boolean);
+              const inputs = boxes
+                .map(l => l.querySelector('input.el-checkbox__original'))
+                .filter(Boolean);
               return [inputs.filter(b => b.checked).length, inputs.length];
             }"""
         )

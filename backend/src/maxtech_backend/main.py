@@ -61,9 +61,7 @@ async def require_client_header(request: Request, call_next):
         if request.headers.get("x-tool-web") != "1":
             return JSONResponse(
                 status_code=400,
-                content=error_body(
-                    "E_BAD_CLIENT", "请求来源不被接受: 缺少 X-Tool-Web 头"
-                ),
+                content=error_body("E_BAD_CLIENT", "请求来源不被接受: 缺少 X-Tool-Web 头"),
             )
     return await call_next(request)
 

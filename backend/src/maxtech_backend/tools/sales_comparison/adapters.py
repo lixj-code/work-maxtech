@@ -9,10 +9,9 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Callable
 
 import numpy as np
 import pandas as pd
@@ -147,9 +146,7 @@ def normalize_performance(df: pd.DataFrame) -> pd.DataFrame:
         raise ValueError(f"产品表现文件缺少列:{missing},实际包含 {list(df.columns)}")
 
     df = df.copy()
-    unknown = sorted(
-        {str(value) for value in df["国家"].dropna()} - set(SITE_CODE) - SITE_CODES
-    )
+    unknown = sorted({str(value) for value in df["国家"].dropna()} - set(SITE_CODE) - SITE_CODES)
     if unknown:
         log.warn(f"产品表现里有未识别的国家:{'、'.join(unknown)};这些行会因站点匹配不上被删除")
 
@@ -415,9 +412,7 @@ class SalesFrameReader:
         self.profile = profile
         count = max(1, min(workers, len(self.sources)))
         self._pool = ThreadPoolExecutor(max_workers=count)
-        self._futures = [
-            self._pool.submit(_read_sales_sheet, src, profile) for src in self.sources
-        ]
+        self._futures = [self._pool.submit(_read_sales_sheet, src, profile) for src in self.sources]
 
     def load(
         self,
@@ -431,7 +426,9 @@ class SalesFrameReader:
         rows: list[SalesRow] = []
         parts: list[pd.DataFrame] = []
         try:
-            for index, (src, future) in enumerate(zip(self.sources, self._futures), start=1):
+            for index, (src, future) in enumerate(
+                zip(self.sources, self._futures, strict=True), start=1
+            ):
                 raw = future.result()
                 before = len(rows)
                 # 周期优先取文件名区间(领星月粒度导出内部日期列只有月份, 同月多窗口会塌缩);
@@ -445,7 +442,9 @@ class SalesFrameReader:
                     part["周期(文件名)"] = period_from_filename(src) or ""
                     parts.append(part)
                 if on_file is not None:
-                    on_file(index, len(self.sources), _source_name(src), len(raw), len(rows) - before)
+                    on_file(
+                        index, len(self.sources), _source_name(src), len(raw), len(rows) - before
+                    )
                 del raw
         finally:
             self._pool.shutdown(wait=False, cancel_futures=True)
@@ -591,7 +590,10 @@ def with_period_from_filename(
         return df, None
     period = period_from_filename(source)
     if period is None:
-        log.warn(f"[警告] {_source_name(source)} 文件名里没有可识别的日期区间, 周期仍取 Excel 内部「日期」列")
+        log.warn(
+            f"[警告] {_source_name(source)} 文件名里没有可识别的日期区间, "
+            f"周期仍取 Excel 内部「日期」列"
+        )
         return df, None
     out = df.copy()
     out["日期"] = period
@@ -623,5 +625,3 @@ def dump_matched(
     if not parts:
         raise ValueError("没有可处理的销售文件")
     return pd.concat(parts, ignore_index=True)
-
-

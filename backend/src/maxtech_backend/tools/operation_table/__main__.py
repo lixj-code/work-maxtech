@@ -11,8 +11,13 @@ from maxtech_backend.utils.excel import ExcelTool
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = ArgumentParser(prog="python -m tools.operation_table", description="按来源取列, 出 产品成本 / 产品重量 / Listing 三张表")
-    parser.add_argument("-d", "--dir", default=str(Path(r"D:\待整理\7") / INPUT_FOLDER), help="运营表文件夹")
+    parser = ArgumentParser(
+        prog="python -m tools.operation_table",
+        description="按来源取列, 出 产品成本 / 产品重量 / Listing 三张表",
+    )
+    parser.add_argument(
+        "-d", "--dir", default=str(Path(r"D:\待整理\7") / INPUT_FOLDER), help="运营表文件夹"
+    )
     parser.add_argument("-o", "--out", default="", help="产物路径, 默认写回输入文件夹")
     args = parser.parse_args(argv)
 
@@ -23,7 +28,8 @@ def main(argv: list[str] | None = None) -> int:
 
     for info in stats:
         print(
-            f"  [{info['来源']}] {info['文件']}: 读 {info['原始行数']:,} 行 → {info['结果行数']:,} 行"
+            f"  [{info['来源']}] {info['文件']}: 读 {info['原始行数']:,} 行"
+            f" → {info['结果行数']:,} 行"
             f"(空值 {info['空值跳过']} · 非数值 {info['非数值']} · 重复 {info['重复']})"
         )
         if info["冲突"]:

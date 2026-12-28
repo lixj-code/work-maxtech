@@ -3,7 +3,8 @@
 只做字段归一与筛选, 不做业务计算:
 - 列名按 ``constants.ALIASES`` 归一(忽略大小写与多余空白, 空格写法/连字符写法都认);
 - 只输出 ``OUTPUT_COLS`` 这 20 列, 站点缺的列留空;
-- 末尾 3 个派生列按结果表公式的算法算: ``店铺``/``国家`` 从 ``文件名`` 提取, ``国家&sku`` 拼接(输出排在最前);
+- 末尾 3 个派生列按结果表公式的算法算: ``店铺``/``国家`` 从 ``文件名`` 提取,
+  ``国家&sku`` 拼接(输出排在最前);
 - ``recommended-action`` 只留 ``Create Outlet deal`` 的行, 其余丢弃;
 - 亚马逊原表里的已知列但结果表不用的, 直接不带出; 认不出来的新列记下来交给调用方告警。
 """
@@ -18,7 +19,6 @@ import pandas as pd
 
 from maxtech_backend.tools.outlet_recommendation.constants import (
     ALIASES,
-    DERIVED_COLS,
     FILTER_COL,
     FILTER_VALUE,
     KEY_COLS,
@@ -35,7 +35,8 @@ def split_store_country(filename: object) -> tuple[str, str]:
     """从 ``AVO-US-NA_库存状况报告_...`` 取 ``(店铺, 国家)``。
 
     结果表公式是 ``店铺 = MID(AF,1,FIND("_")-4)``、``国家 = RIGHT(店铺,2)``, 即:
-    取第一个 ``_`` 之前的部分, 去掉末尾 3 位的区域后缀(-NA / -EU / -AU ...) → 店铺, 再取店铺末 2 位 → 国家。
+    取第一个 ``_`` 之前的部分, 去掉末尾 3 位的区域后缀(-NA / -EU / -AU ...) → 店铺,
+    再取店铺末 2 位 → 国家。
     文件名尾部没有区域后缀时退化成「去掉末 3 位」的老算法, 保证跟结果表算出来的一致。
     """
     stem = str(filename or "").split("_", 1)[0].strip()
@@ -119,7 +120,9 @@ class Normalized:
         return [col for col in SOURCE_COLS if col not in self.mapping]
 
 
-def normalize_frame(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, str], list[str], dict[str, list[str]]]:
+def normalize_frame(
+    frame: pd.DataFrame,
+) -> tuple[pd.DataFrame, dict[str, str], list[str], dict[str, list[str]]]:
     """原表 -> ``OUTPUT_COLS`` 列的统一表(不筛行)。返回 ``(表, 映射, 未识别列, 重复命中)``。
 
     :raises ValueError: 缺 ``文件名`` / ``snapshot-date`` / ``sku`` 或 ``recommended-action``
@@ -141,11 +144,14 @@ def normalize_frame(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, str], 
     missing_key = [col for col in (*KEY_COLS, FILTER_COL) if col not in mapping]
     if missing_key:
         raise ValueError(
-            f"缺少关键列 {missing_key}(需要 {[*KEY_COLS, FILTER_COL]}), 实际列: {list(frame.columns)}"
+            f"缺少关键列 {missing_key}(需要 {[*KEY_COLS, FILTER_COL]}), "
+            f"实际列: {list(frame.columns)}"
         )
 
     chosen = [mapping[col] for col in SOURCE_COLS if col in mapping]
-    out = frame.loc[:, chosen].rename(columns={raw: col for col, raw in mapping.items() if col in SOURCE_COLS})
+    out = frame.loc[:, chosen].rename(
+        columns={raw: col for col, raw in mapping.items() if col in SOURCE_COLS}
+    )
     out = out.reindex(columns=SOURCE_COLS)
     return add_derived(out), mapping, unmapped, duplicated
 

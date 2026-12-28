@@ -89,7 +89,14 @@ def _locate_columns(header_row: tuple[Any, ...]) -> tuple[dict[str, int], list[s
     headers: list[str] = []
     missing: list[str] = []
     for column in COLUMNS:
-        hit = next((lookup[alias] for alias in (norm_header(a) for a in column.aliases) if alias in lookup), None)
+        hit = next(
+            (
+                lookup[alias]
+                for alias in (norm_header(a) for a in column.aliases)
+                if alias in lookup
+            ),
+            None,
+        )
         if hit is None:
             headers.append(column.aliases[0])
             missing.append(column.field)
@@ -228,7 +235,7 @@ def read_table(
             path, sheet=sheet, indexes=indexes, row_numbers=[row.index for row in table.rows]
         )
         table.header_styles = tuple(header_styles)
-        for row, styles in zip(table.rows, body_styles):
+        for row, styles in zip(table.rows, body_styles, strict=True):
             row.styles = tuple(styles)
     return table
 

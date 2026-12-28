@@ -88,7 +88,8 @@ class ReportWriter:
 
         if not self._header_written[site]:
             for column, (header, style) in enumerate(
-                zip(table.headers, table.header_styles or (None,) * len(COLUMNS)), start=1
+                zip(table.headers, table.header_styles or (None,) * len(COLUMNS), strict=False),
+                start=1,
             ):
                 cell = sheet.cell(row=1, column=column, value=header)
                 _apply_style(cell, style, header=True)
@@ -107,7 +108,9 @@ class ReportWriter:
         if self._merged is not None and table.rows:
             if not self._merged_header_comment:
                 self._merged_header_comment = True
-                comment = table.header_styles[_MSKU_FIELD_INDEX].comment if table.header_styles else None
+                comment = (
+                    table.header_styles[_MSKU_FIELD_INDEX].comment if table.header_styles else None
+                )
                 if comment is not None:
                     self._merged.cell(1, _MSKU_FIELD_INDEX + 2).comment = Comment(
                         text=comment.text,

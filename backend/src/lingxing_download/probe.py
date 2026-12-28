@@ -114,7 +114,11 @@ _JS_KEYWORD = r"""(kw) => {
 def _dump(lines: list[str], page: Page, title: str, scope: Locator | None = None) -> None:
     lines.append(f"\n## {title}")
     try:
-        items = scope.evaluate(_JS_ELEMENTS, None) if scope is not None else page.evaluate(_JS_ELEMENTS, None)
+        items = (
+            scope.evaluate(_JS_ELEMENTS, None)
+            if scope is not None
+            else page.evaluate(_JS_ELEMENTS, None)
+        )
     except Exception as exc:
         lines.append(f"(dump 失败: {type(exc).__name__}: {exc})")
         return
@@ -148,7 +152,9 @@ def _dump_keyword(lines: list[str], page: Page, keyword: str) -> None:
         lines.append(f"(dump 失败: {type(exc).__name__}: {exc})")
         return
     for item in items:
-        lines.append(f"<{item['tag']}> {item['text']!r} visible={item['visible']}\n    class={item['cls']}")
+        lines.append(
+            f"<{item['tag']}> {item['text']!r} visible={item['visible']}\n    class={item['cls']}"
+        )
 
 
 def probe(page: Page, name: str) -> Path:

@@ -27,14 +27,21 @@ def folder(tmp_path):
         "导出产品-按SKU-1.xlsx",
         {
             "产品": pd.DataFrame(
-                {"*SKU": ["A-1", "A-2", "A-2", " ", "B-1"], "采购成本(CNY)": [10.0, 20.0, 20.0, 5.0, 30.0]}
+                {
+                    "*SKU": ["A-1", "A-2", "A-2", " ", "B-1"],
+                    "采购成本(CNY)": [10.0, 20.0, 20.0, 5.0, 30.0],
+                }
             )
         },
     )
     _write(
         tmp_path,
         "2026年12月份仓库物料库存明细-12.7.xlsx",
-        {"库存报表": pd.DataFrame({"SKU": ["A-1", "A-2", "A-2", "C-1"], "产品重量(KG)": [0.5, 0.25, 0.25, 1.25]})},
+        {
+            "库存报表": pd.DataFrame(
+                {"SKU": ["A-1", "A-2", "A-2", "C-1"], "产品重量(KG)": [0.5, 0.25, 0.25, 1.25]}
+            )
+        },
         start_row=3,
     )
     _write(
@@ -98,7 +105,12 @@ def test_listing_numeric_and_text(folder):
     _write(
         folder,
         "Listing SA.xlsx",
-        {"sheet1": pd.DataFrame([["沙特阿拉伯", "M-9", "B09", "", "URO-SA", 0, 32.5, 30.0, "--"]], columns=LISTING_COLS)},
+        {
+            "sheet1": pd.DataFrame(
+                [["沙特阿拉伯", "M-9", "B09", "", "URO-SA", 0, 32.5, 30.0, "--"]],
+                columns=LISTING_COLS,
+            )
+        },
     )
     sheets, stats, _ = pipeline.build(folder)
     listing = sheets["Listing"].set_index("MSKU")
@@ -149,7 +161,9 @@ def test_preflight_reports_missing(folder):
 
 
 def test_sheet_or_column_missing_raises(folder):
-    _write(folder, "导出产品-按SKU-3.xlsx", {"产品": pd.DataFrame({"SKU": ["X"], "采购成本": [1.0]})})
+    _write(
+        folder, "导出产品-按SKU-3.xlsx", {"产品": pd.DataFrame({"SKU": ["X"], "采购成本": [1.0]})}
+    )
     source = SOURCES[0]
     with pytest.raises(ValueError, match="缺少列"):
         pipeline.read_source(source, [folder / "导出产品-按SKU-3.xlsx"])
@@ -165,13 +179,17 @@ def test_output_roundtrip(tmp_path):
 
 
 class _Stage:
-    def __init__(self, log): self.log = log
+    def __init__(self, log):
+        self.log = log
 
-    def progress(self, done, total, *, unit="file", detail=None): pass
+    def progress(self, done, total, *, unit="file", detail=None):
+        pass
 
-    def done(self, detail=None): self.log.append(("done", detail))
+    def done(self, detail=None):
+        self.log.append(("done", detail))
 
-    def skip(self, reason): self.log.append(("skip", reason))
+    def skip(self, reason):
+        self.log.append(("skip", reason))
 
 
 class _Ctx:
@@ -189,18 +207,23 @@ class _Ctx:
         self.trace.append(stage_id)
         return _Stage(self.trace)
 
-    def log(self, text, level="info"): self.trace.append(("log", text))
+    def log(self, text, level="info"):
+        self.trace.append(("log", text))
 
-    def warn(self, text): self.warnings.append(text)
+    def warn(self, text):
+        self.warnings.append(text)
 
-    def raise_if_cancelled(self): pass
+    def raise_if_cancelled(self):
+        pass
 
     def write_artifact(self, sheets, *, filename, description="", kind="result"):
         self.artifacts[filename] = dict(sheets)
 
-    def set_summary(self, **kv): self.summary.update(kv)
+    def set_summary(self, **kv):
+        self.summary.update(kv)
 
-    def add_summary_group(self, label, rows): pass
+    def add_summary_group(self, label, rows):
+        pass
 
 
 def test_run_end_to_end(folder):

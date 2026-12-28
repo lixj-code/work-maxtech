@@ -14,7 +14,13 @@ import pandas as pd
 from maxtech_backend.tools.operation_table.constants import SOURCES, Source, output_name
 from maxtech_backend.utils.excel import ExcelTool
 from maxtech_backend.utils.files import estimate_rows, find_latest, glob_any
-from maxtech_backend.utils.preflight import file_item, report, slot_check, source_row, summarize_items
+from maxtech_backend.utils.preflight import (
+    file_item,
+    report,
+    slot_check,
+    source_row,
+    summarize_items,
+)
 
 CONFLICT_PREVIEW = 3  # 日志里列几个冲突主键举例
 
@@ -30,9 +36,7 @@ def _project_dir(inputs: dict[str, Any]) -> Path:
 
 
 def _need_hint() -> str:
-    return " / ".join(
-        "、".join(source.patterns) for source in SOURCES
-    )
+    return " / ".join("、".join(source.patterns) for source in SOURCES)
 
 
 def locate(directory: Path) -> list[tuple[Source, list[Path]]]:
@@ -110,7 +114,9 @@ def read_source(source: Source, paths: list[Path]) -> tuple[pd.DataFrame, dict[s
     if source.key:
         duplicate = int(frame.duplicated(subset=list(source.key)).sum())
         if duplicate and source.value_cols:
-            text = frame[list(source.value_cols)].apply(lambda column: column.fillna("").astype(str))
+            text = frame[list(source.value_cols)].apply(
+                lambda column: column.fillna("").astype(str)
+            )
             signature = text.agg("|".join, axis=1)
             counts = (
                 frame.assign(_sig=signature)
@@ -147,7 +153,8 @@ def build(directory: str | Path) -> tuple[dict[str, pd.DataFrame], list[dict[str
     for source in SOURCES:
         if source.name not in present:
             missing.append(
-                f"[{source.channel}] {source.name}: 未找到匹配 {' / '.join(source.patterns)} 的文件,"
+                f"[{source.channel}] {source.name}: 未找到匹配 "
+                f"{' / '.join(source.patterns)} 的文件,"
                 f"本次不出「{source.out_sheet}」这张 sheet"
             )
     if not found:
@@ -166,7 +173,8 @@ def log_stats(ctx: Any, stats: list[dict[str, Any]]) -> None:
     """把每个来源的行数变化与冲突主键写进任务日志。"""
     for info in stats:
         ctx.log(
-            f"[{info['来源']}] {info['文件']} · 读 {info['原始行数']:,} 行 → {info['结果行数']:,} 行"
+            f"[{info['来源']}] {info['文件']} · 读 {info['原始行数']:,} 行"
+            f" → {info['结果行数']:,} 行"
             f"(空值 {info['空值跳过']} · 非数值 {info['非数值']} · 重复 {info['重复']})"
         )
         conflict = info["冲突"]
@@ -174,7 +182,8 @@ def log_stats(ctx: Any, stats: list[dict[str, Any]]) -> None:
             preview = "、".join(conflict[:CONFLICT_PREVIEW])
             suffix = " 等" if len(conflict) > CONFLICT_PREVIEW else ""
             ctx.warn(
-                f"[{info['来源']}] {len(conflict)} 个主键有多条不同取值, 已保留第一条:{preview}{suffix}"
+                f"[{info['来源']}] {len(conflict)} 个主键有多条不同取值, "
+                f"已保留第一条:{preview}{suffix}"
             )
 
 
@@ -189,10 +198,14 @@ def run(ctx: Any) -> None:
         raise ValueError(f"{project} 下没有找到任何源文件(需要 {_need_hint()})")
     for source in SOURCES:
         if source.name not in {item.name for item, _ in found}:
-            ctx.warn(f"[{source.channel}] {source.name}: 未找到文件, 本次不出「{source.out_sheet}」")
+            ctx.warn(
+                f"[{source.channel}] {source.name}: 未找到文件, 本次不出「{source.out_sheet}」"
+            )
     stage.done(
         " · ".join(
-            f"{source.name} {len(paths)} 个文件" if len(paths) > 1 else f"{source.name} {paths[0].name}"
+            f"{source.name} {len(paths)} 个文件"
+            if len(paths) > 1
+            else f"{source.name} {paths[0].name}"
             for source, paths in found
         )
     )
@@ -298,7 +311,9 @@ def preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict
                 ok=bool(items) and not missing,
                 message=message,
                 matched_files=items,
-                missing_patterns=[] if not missing else [pattern for source in missing for pattern in source.patterns],
+                missing_patterns=[]
+                if not missing
+                else [pattern for source in missing for pattern in source.patterns],
                 missing_labels=[] if not missing else [source.out_sheet for source in missing],
             )
         ],

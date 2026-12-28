@@ -2,7 +2,8 @@
 
 原始文件是亚马逊后台「库存状况报告」导出的 TSV(Tab 分隔, 第一行表头), 文件名形如::
 
-    AME-US-NA_库存状况报告_FBA Inventory Health Report_2026-10-28 00_00_00_2026-11-26 23_59_59_1795750735_28937.txt
+    AME-US-NA_库存状况报告_FBA Inventory Health Report_2026-10-28 00_00_00_
+    2026-11-26 23_59_59_1795750735_28937.txt
 
 规则:
 - 站点 = 文件名第一个 ``_`` 前那段的第二段(``AME-US-NA`` -> ``US``)
@@ -24,7 +25,13 @@ import pandas as pd
 
 from maxtech_backend.tools.fba_inventory_health_report.constants import PATTERN, SOURCE
 from maxtech_backend.utils.files import glob_any
-from maxtech_backend.utils.preflight import file_item, report, slot_check, source_row, summarize_items
+from maxtech_backend.utils.preflight import (
+    file_item,
+    report,
+    slot_check,
+    source_row,
+    summarize_items,
+)
 
 # 文件名里的时间戳形如「2026-11-26 23_59_59」, 只取日期部分; 取最后一个 = 结束日期
 _TS_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2}) \d{2}_\d{2}_\d{2}")

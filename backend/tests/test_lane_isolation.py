@@ -32,4 +32,3 @@ def test_outputs_dir_override_tolerates_quotes(monkeypatch, tmp_path: Path) -> N
 def test_blank_override_ignored(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setenv(config.OUTPUTS_ENV, "   ")
     assert config.workspace_outputs_dir(tmp_path) == tmp_path / "outputs"
-

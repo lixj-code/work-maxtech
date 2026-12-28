@@ -58,9 +58,7 @@ def test_scan_matches_sources_and_skips_temp_files(tmp_path) -> None:
     by_name = {item["name"]: item for item in result["files"]}
     assert by_name["关系表-2026.12.01 - 终.xlsx"]["sources"] == ["关系表"]
     assert by_name["销售表现MSKU-2026.11.30~12.06.xlsx"]["sources"] == ["销售表现"]
-    assert by_name["产品表现 MSKU 月 2026.11.30-2026.12.06 全站.xlsx"]["sources"] == [
-        "产品表现"
-    ]
+    assert by_name["产品表现 MSKU 月 2026.11.30-2026.12.06 全站.xlsx"]["sources"] == ["产品表现"]
     assert by_name["销售表现MSKU-2026.11.30~12.06.xlsx"]["size_bytes"] == 0
     assert by_name["销售表现MSKU-2026.11.30~12.06.xlsx"]["modified_at"]
 

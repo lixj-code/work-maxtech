@@ -167,11 +167,15 @@ class _Stages:
             self._handle.detail(detail)
         return self._handle
 
-    def goto(self, stage_id: str, detail: str | None = None, *, reason: str = "本模式不执行") -> Any:
+    def goto(
+        self, stage_id: str, detail: str | None = None, *, reason: str = "本模式不执行"
+    ) -> Any:
         """跳到指定阶段, 中间的阶段逐个标记为跳过。"""
         target = STAGE_ORDER.index(stage_id)
         if target < self._index:
-            raise RuntimeError(f"阶段不能回退: 已经到 {STAGE_ORDER[self._index - 1]}, 又要回 {stage_id}")
+            raise RuntimeError(
+                f"阶段不能回退: 已经到 {STAGE_ORDER[self._index - 1]}, 又要回 {stage_id}"
+            )
         while self._index < target:
             skipped = STAGE_ORDER[self._index]
             self._index += 1
@@ -238,7 +242,9 @@ def _month_spans(today: dt.date) -> list[tuple[dt.date, dt.date]]:
     return [_month_bounds(_shift_months(last, offset)) for offset in (0, -1, -12, -13)]
 
 
-def _multi(job: str, task: Task, spans: list[tuple[dt.date, dt.date]], labels: tuple[str, ...]) -> list[PlanItem]:
+def _multi(
+    job: str, task: Task, spans: list[tuple[dt.date, dt.date]], labels: tuple[str, ...]
+) -> list[PlanItem]:
     """同一个任务按 N 个窗口复制几份, 各自带自己的日期和名字(名字靠日期段区分)。"""
     return [
         PlanItem(
@@ -294,7 +300,9 @@ def _jobs(value: Any) -> tuple[str, ...]:
     picked = {item.strip() for item in raw if item.strip()}
     unknown = picked - set(JOBS)
     if unknown:
-        raise ValueError(f"不认识的下载内容: {' / '.join(sorted(unknown))}, 可选: {' / '.join(JOBS)}")
+        raise ValueError(
+            f"不认识的下载内容: {' / '.join(sorted(unknown))}, 可选: {' / '.join(JOBS)}"
+        )
     ordered = tuple(job for job in JOBS if job in picked)
     return ordered or (JOB_SALES_WEEK,)
 
@@ -358,7 +366,8 @@ def _all_sites_sales_stat_item(today: dt.date) -> PlanItem:
 
 
 def _relation_items(today: dt.date) -> list[PlanItem]:
-    """关系表的三份原料: Listing 全站 + 产品表现 MSKU 总 14 天 全站 + 销量统计 MSKU 分列 14 天 全站。
+    """关系表的三份原料: Listing 全站 + 产品表现 MSKU 总 14 天 全站
+    + 销量统计 MSKU 分列 14 天 全站。
 
     关系表应用按文件名认「产品表现MSKU*」并按 (店铺, 站点, MSKU) 汇总, 只要 MSKU 维度;
     用「总」粒度 + 与销量统计同一个 14 天窗口, 两份数据日期对得上。
@@ -412,9 +421,13 @@ def _plan(
     """选中的单个分组 → 具体任务清单。"""
     if job == JOB_SALES_WEEK:
         # 周窗口也走「月」粒度导出: 领星按整段返回一个值, 一份文件 = 一个周期
-        return _multi(job, TASKS["product_performance_msku_month"], _spans(today, 7, 4), WEEK_LABELS)
+        return _multi(
+            job, TASKS["product_performance_msku_month"], _spans(today, 7, 4), WEEK_LABELS
+        )
     if job == JOB_SALES_MONTH:
-        return _multi(job, TASKS["product_performance_msku_month"], _month_spans(today), MONTH_LABELS)
+        return _multi(
+            job, TASKS["product_performance_msku_month"], _month_spans(today), MONTH_LABELS
+        )
     if job == JOB_OPS_TABLE:
         return _ops_table_items(sites, today)
     if job == JOB_RELATION:
@@ -555,7 +568,9 @@ def _run_batch(
             raise ValueError("没有拿到任务清单, 建任务可能全部失败, 具体原因见上方日志")
         rows = _submitted_rows(manifest)
         got = sum(1 for row in rows if row["编号"])
-        ctx.set_summary(分组=len(jobs), 导出任务=len(items), 已提交=got, 未认到编号=len(rows) - got, 模式=mode)
+        ctx.set_summary(
+            分组=len(jobs), 导出任务=len(items), 已提交=got, 未认到编号=len(rows) - got, 模式=mode
+        )
         if rows:
             ctx.add_summary_group("任务编号", rows)
         ctx.log(f"已提交 {got}/{len(rows)} 个任务; 生成好后在任务卡片点「下载」")
@@ -609,7 +624,9 @@ def _run_download(ctx: Any, manifest_path: Path) -> None:
             notify=ctx.log,
         )
         try:
-            handle = stages.goto("download", f"下载 {len(pending)} 个文件", reason="按清单下载不需要重新建任务")
+            handle = stages.goto(
+                "download", f"下载 {len(pending)} 个文件", reason="按清单下载不需要重新建任务"
+            )
             fresh, new_manifest = export_center.download_from_manifest(
                 page,
                 manifest_path,
@@ -640,9 +657,7 @@ def _run_download(ctx: Any, manifest_path: Path) -> None:
     # 下载成功(至少落盘一个文件)才把合并后的最新状态写回本批清单链:
     # 新清单(LOG_DIR) + 本次输入清单 + 根清单(按清单文件名绑定, 不按任务名集合猜同批)
     if merged_results:
-        _sync_manifest_chain(
-            new_manifest, manifest_path, ctx.output_dir, merged_results, root_name
-        )
+        _sync_manifest_chain(new_manifest, manifest_path, ctx.output_dir, merged_results, root_name)
     _keep_manifest(ctx, new_manifest)
     _register_outputs(ctx, before)
     done = [item for item in fresh if item.get("状态") == "已下载"]
@@ -844,7 +859,9 @@ def preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict
             )
         )
         checks.append(
-            slot_check("jobs", ok=True, level="warn", message="不会重新建任务, 只把清单里的编号下下来")
+            slot_check(
+                "jobs", ok=True, level="warn", message="不会重新建任务, 只把清单里的编号下下来"
+            )
         )
     else:
         try:

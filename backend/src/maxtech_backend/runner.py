@@ -105,9 +105,7 @@ class Runner:
         self._queues[run_id] = queue
         self._events[run_id] = cancel_event
         self.store.update(run_id, status="running", started_at=now_iso(), queue_position=None)
-        threading.Thread(
-            target=self._consume, args=(run_id, process, queue), daemon=True
-        ).start()
+        threading.Thread(target=self._consume, args=(run_id, process, queue), daemon=True).start()
 
     # ------------------------------------------------------------ 事件消费
     def _consume(self, run_id: str, process: mp.Process, queue: Any) -> None:

@@ -9,6 +9,7 @@ CLI 与网站共用本文件的核心逻辑：CLI 不传新参数时，默认的
 并行语义与改造前逐字一致；网站侧（fba_inventory/pipeline.py）只传新增的可选参数
 directory / out_dir / on_file，绝不读写 D:\\Download 常量。
 """
+
 import glob
 import os
 import sys
@@ -24,9 +25,17 @@ from maxtech_backend.utils import log
 
 ATTR_COLS = ["系统更新时间", "报告生成日期", "仓库", "站点", "SKU", "MSKU", "FNSKU"]
 AGE_COLS = [
-    "0~30天", "0~90天", "31~60天", "61~90天", "91~180天",
-    "181~270天", "271~330天", "331~365天", "365天以上",
-    "366~455天", "456天以上",
+    "0~30天",
+    "0~90天",
+    "31~60天",
+    "61~90天",
+    "91~180天",
+    "181~270天",
+    "271~330天",
+    "331~365天",
+    "365天以上",
+    "366~455天",
+    "456天以上",
 ]
 KEEP_COLS = ATTR_COLS + AGE_COLS + ["合计"]
 
@@ -99,14 +108,18 @@ def run_processing(
     if parallel > 1 and on_file is None:
         # 原 CLI 分支：函数与调用方式逐字保持
         from concurrent.futures import ProcessPoolExecutor
+
         with ProcessPoolExecutor(max_workers=parallel) as pool:
             stats = list(pool.map(_process_one_stats, files))
     elif parallel > 1:
         from concurrent.futures import ProcessPoolExecutor
+
         jobs = [(f, out_dir) for f in files]
         stats = []
         with ProcessPoolExecutor(max_workers=parallel) as pool:
-            for idx, (path, item) in enumerate(zip(files, pool.map(_process_one_with_dir, jobs)), start=1):
+            for idx, (path, item) in enumerate(
+                zip(files, pool.map(_process_one_with_dir, jobs), strict=True), start=1
+            ):
                 stats.append(item)
                 on_file(idx, total_files, os.path.basename(path), *item)
     else:
@@ -125,7 +138,9 @@ def run_processing(
                 stats.append((rows_in, rows_kept, elapsed))
     total_in = sum(s[0] for s in stats)
     total_out = sum(s[1] for s in stats)
-    log.info(f"\n完成: 输入 {total_in:,} 行 -> 保留 {total_out:,} 行, 总耗时 {time.time() - t0:.1f}s")
+    log.info(
+        f"\n完成: 输入 {total_in:,} 行 -> 保留 {total_out:,} 行, 总耗时 {time.time() - t0:.1f}s"
+    )
     if directory is None and out_dir is None:
         evaluate_merge()
 

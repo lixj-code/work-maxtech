@@ -222,9 +222,7 @@ def _pick(
     不受时区/列顺序/页面倒序影响。差集为空再退回「添加时间 >= since」。
     """
     if known_ids:
-        fresh = [
-            row for row in rows if row.task_id.isdigit() and row.task_id not in known_ids
-        ]
+        fresh = [row for row in rows if row.task_id.isdigit() and row.task_id not in known_ids]
         if fresh:
             fresh = _sort_by_id(fresh)
             return fresh[-expected:]
@@ -369,7 +367,7 @@ def wait_ready(
                 f"等导出任务超时({timeout_s}s), 本批 0/{expected} 条就绪。\n"
                 f"当前列表:\n{detail}\n"
                 f"排查: python lingxing_download/main.py --center-dump; "
-                f"已生成的可按编号直接下: --download-ids \"任务名=编号\""
+                f'已生成的可按编号直接下: --download-ids "任务名=编号"'
             )
         page.wait_for_timeout(interval_s * 1000)
 
@@ -440,7 +438,14 @@ def _locate_row(page: Page, task_id: str) -> Locator | None:
 def _result(
     task: str, task_id: str, name: str, status: str, path: str = "", note: str = ""
 ) -> dict[str, str]:
-    return {"任务": task, "编号": task_id, "报告名称": name, "状态": status, "文件": path, "说明": note}
+    return {
+        "任务": task,
+        "编号": task_id,
+        "报告名称": name,
+        "状态": status,
+        "文件": path,
+        "说明": note,
+    }
 
 
 def _save_download(
@@ -635,7 +640,7 @@ def _align_rows(
     if any(_row_kind(row) == "unknown" for row in rows):
         if len(rows) == len(tasks):
             print("[配对] 有行的报告名称看不出类型, 按提交顺序整体配对, 请核对结果")
-            return {task.name: row for task, row in zip(tasks, rows)}, [], []
+            return {task.name: row for task, row in zip(tasks, rows, strict=True)}, [], []
         return {}, list(tasks), list(rows)
 
     known = {task.page for task in tasks}
@@ -675,7 +680,7 @@ def _align_rows(
             if len(group_rows) > len(group_tasks):
                 leftover.extend(group_rows)
             continue
-        pairs.update({task.name: row for task, row in zip(group_tasks, group_rows)})
+        pairs.update({task.name: row for task, row in zip(group_tasks, group_rows, strict=True)})
 
     return pairs, unmatched, leftover
 
@@ -737,9 +742,7 @@ def record_submitted(
     return results, _write_manifest(results, tasks=tasks, start=start, end=end)
 
 
-def _merge_results(
-    old: list[dict[str, str]], fresh: list[dict[str, str]]
-) -> list[dict[str, str]]:
+def _merge_results(old: list[dict[str, str]], fresh: list[dict[str, str]]) -> list[dict[str, str]]:
     """用新结果替换旧结果: 先按 (任务, 编号) 认, 再按任务名认「原来没编号、这次补上了」。
 
     清单里已下载的条目不会丢; 重建成功的那条会顶掉原来「没认到编号」的空记录,
@@ -795,9 +798,7 @@ def rebuild_missing_tasks(
     for item in todo:
         label = item.get("任务") or ""
         task = tasks[label]
-        exporter = build_exporter(
-            page, task, start=task.start or start, end=task.end or end
-        )
+        exporter = build_exporter(page, task, start=task.start or start, end=task.end or end)
         page_ready = exporter.page_key in opened
         opened.add(exporter.page_key)
         print(f"[重建] {label} 重新提交导出")
@@ -820,9 +821,7 @@ def rebuild_missing_tasks(
     if not submitted:
         return results
 
-    rows = pick_new(
-        page, expected=len(submitted), since=since, known_ids=known_ids, interval_s=5
-    )
+    rows = pick_new(page, expected=len(submitted), since=since, known_ids=known_ids, interval_s=5)
     pairs, unmatched, leftover = _align_rows(rows, submitted, submit_at)
     for row in leftover:
         print(f"[重建] 多出来的行: 编号 {row.task_id} {row.name}, 未写入清单")
@@ -893,9 +892,7 @@ def download_from_manifest(
     start = start or file_start
     end = end or file_end
     missing_id = [item for item in results if not item.get("编号")]
-    pending = [
-        item for item in results if item.get("编号") and item.get("状态") != "已下载"
-    ]
+    pending = [item for item in results if item.get("编号") and item.get("状态") != "已下载"]
     download_dir = Path(download_dir)
     download_dir.mkdir(parents=True, exist_ok=True)
 
@@ -933,7 +930,9 @@ def download_from_manifest(
             text = _clean(row.inner_text())
             status = _classify(text)
             if status == "failed":
-                fresh.append(_result(label, task_id, name, "失败", note=f"领星导出失败: {text[:160]}"))
+                fresh.append(
+                    _result(label, task_id, name, "失败", note=f"领星导出失败: {text[:160]}")
+                )
                 waiting.pop(task_id, None)
                 continue
             if status != "ready":
@@ -966,9 +965,8 @@ def download_from_manifest(
                 )
             break
         pause = int(min(interval_s, max(1.0, deadline - time.monotonic())))
-        message = (
-            f"还有 {len(waiting)} 个在生成(已等 {elapsed}s), {pause}s 后再看: "
-            + ", ".join(waiting)
+        message = f"还有 {len(waiting)} 个在生成(已等 {elapsed}s), {pause}s 后再看: " + ", ".join(
+            waiting
         )
         print(f"[补下载] {message}", flush=True)
         if on_progress is not None:
@@ -1018,7 +1016,9 @@ def download_all(
         if info.status != "ready":
             # 等生成超时后仍没就绪: 这条不下载, 但保留在结果里, 不至于静默消失
             results.append(
-                _result(task.name, info.task_id, info.name, "未生成", note=f"状态 {info.status}, 未下载")
+                _result(
+                    task.name, info.task_id, info.name, "未生成", note=f"状态 {info.status}, 未下载"
+                )
             )
             continue
         with timing.timed("下载中心跳转"):

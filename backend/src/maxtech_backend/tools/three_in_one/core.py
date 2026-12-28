@@ -39,9 +39,7 @@ def merge_three_in_one(source: SheetSource) -> pd.DataFrame:
 
     # 三张表互不依赖, 并行读(calamine 读取期间释放 GIL): 202MB 实测 46.7s → 34.2s
     with ThreadPoolExecutor(max_workers=len(SHEET_NAMES)) as pool:
-        futures = {
-            name: pool.submit(_read_sheet_in_thread, source, name) for name in SHEET_NAMES
-        }
+        futures = {name: pool.submit(_read_sheet_in_thread, source, name) for name in SHEET_NAMES}
         frames = {name: future.result()[1] for name, future in futures.items()}
 
     # 表头 sheet 同时决定列结构并参与汇总, 避免重复解析大文件

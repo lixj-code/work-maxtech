@@ -121,9 +121,7 @@ def staging_stats() -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ 工作目录扫描
-def scan_app_input(
-    app: AppSpec, workspace_root: str | Path | None = None
-) -> dict[str, Any]:
+def scan_app_input(app: AppSpec, workspace_root: str | Path | None = None) -> dict[str, Any]:
     """扫描工作目录下该应用的输入子目录, 按 ``data_sources`` 的 pattern 归类文件。
 
     只读 ``<workspace>/<app.input_folder>``, 不递归子目录; ``~$`` 临时文件与
@@ -283,9 +281,7 @@ def resolve_inputs(
             resolved[slot.id] = paths
             origin[slot.id] = (
                 "upload"
-                if any(
-                    isinstance(item, str) and item.startswith(UPLOAD_PREFIX) for item in items
-                )
+                if any(isinstance(item, str) and item.startswith(UPLOAD_PREFIX) for item in items)
                 else "path"
             )
             raw[slot.id] = str(value)

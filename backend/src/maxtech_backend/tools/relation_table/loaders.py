@@ -37,7 +37,9 @@ def locate(
         if files:
             found.append((source, files))
         else:
-            message = f"[{source.channel}] {source.name}: 未找到匹配 {source.patterns} 的文件,跳过该来源"
+            message = (
+                f"[{source.channel}] {source.name}: 未找到匹配 {source.patterns} 的文件,跳过该来源"
+            )
             if on_missing is not None:
                 on_missing(message)
             else:
@@ -79,7 +81,8 @@ def load(
     log.info("处理:")
     for source, frame, raw, elapsed in results:
         log.info(
-            f"  [{source.channel}/{source.name}] 读取 {raw} 行 -> 来源内去重 {len(frame)} 行, {elapsed:.1f} 秒"
+            f"  [{source.channel}/{source.name}] 读取 {raw} 行 -> "
+            f"来源内去重 {len(frame)} 行, {elapsed:.1f} 秒"
         )
         groups.setdefault(source.name, []).append(frame)
         if on_event is not None:

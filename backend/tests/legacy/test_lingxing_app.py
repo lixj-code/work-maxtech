@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
-from lingxing_download import web_task
 from web.apps.lingxing_download import APP, _download_inputs
+
+from lingxing_download import web_task
 
 
 def _run(mode: str, *, status: str = "succeeded", artifacts: list[dict] | None = None) -> dict:
     return {
         "status": status,
-        "inputs": {"jobs": f"{web_task.JOB_SALES_WEEK},{web_task.JOB_OPS_TABLE}", "sites": "US,JP", "mode": mode},
+        "inputs": {
+            "jobs": f"{web_task.JOB_SALES_WEEK},{web_task.JOB_OPS_TABLE}",
+            "sites": "US,JP",
+            "mode": mode,
+        },
         "artifacts": artifacts
         if artifacts is not None
         else [

@@ -15,7 +15,9 @@ def main(argv: list[str] | None = None) -> int:
         prog="python -m tools.c_product",
         description="各站点库存表 → 分类含 C 的 MSKU 清单(站点 / 分类 / MSKU)",
     )
-    parser.add_argument("-d", "--dir", default=str(Path(r"D:\待整理\7") / INPUT_FOLDER), help="库存表文件夹")
+    parser.add_argument(
+        "-d", "--dir", default=str(Path(r"D:\待整理\7") / INPUT_FOLDER), help="库存表文件夹"
+    )
     parser.add_argument("-o", "--out", default="", help="产物路径, 默认写回输入文件夹")
     args = parser.parse_args(argv)
 
@@ -24,7 +26,8 @@ def main(argv: list[str] | None = None) -> int:
 
     for info in stats:
         print(
-            f"  [{info['站点']}] {info['文件']}: 读 {info['原始行数']:,} 行 → C类 {info['C类行数']:,} 行"
+            f"  [{info['站点']}] {info['文件']}: 读 {info['原始行数']:,} 行"
+            f" → C类 {info['C类行数']:,} 行"
             f"(空 MSKU {info['空MSKU']})"
         )
     for line in failed:

@@ -123,7 +123,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--interval", type=int, default=20, help="轮询间隔秒数(默认 %(default)s)")
     parser.add_argument("--probe", choices=sorted(probe.PROBE_PAGES), help="只探测页面元素并退出")
-    parser.add_argument("--check", action="store_true", help="定位自检: 打印各 XPath 命中数量, 不导出")
+    parser.add_argument(
+        "--check", action="store_true", help="定位自检: 打印各 XPath 命中数量, 不导出"
+    )
     parser.add_argument(
         "--center-dump",
         action="store_true",
@@ -131,7 +133,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--download-ids",
-        help="兜底: 不建任务, 直接按编号下载, 如 'listing_us=2128423619844808706,listing_jp=2128423619844808707'",
+        help=(
+            "兜底: 不建任务, 直接按编号下载, "
+            "如 'listing_us=2128423619844808706,listing_jp=2128423619844808707'"
+        ),
     )
     parser.add_argument(
         "--submit-only",
@@ -200,9 +205,7 @@ def main(argv: list[str] | None = None) -> int:
                 pw, profile_dir=Path(args.profile_dir), headless=args.headless
             )
             try:
-                browser.ensure_logged_in(
-                    page, DOWNLOAD_CENTER_URL, interactive=not args.headless
-                )
+                browser.ensure_logged_in(page, DOWNLOAD_CENTER_URL, interactive=not args.headless)
                 print(export_center.diagnose(page))
             finally:
                 try:
@@ -226,9 +229,7 @@ def main(argv: list[str] | None = None) -> int:
                 slow_mo=500 if args.slow else 0,
             )
             try:
-                browser.ensure_logged_in(
-                    page, DOWNLOAD_CENTER_URL, interactive=not args.headless
-                )
+                browser.ensure_logged_in(page, DOWNLOAD_CENTER_URL, interactive=not args.headless)
                 results, manifest = export_center.download_by_ids(page, pairs, target)
             finally:
                 try:
@@ -251,9 +252,7 @@ def main(argv: list[str] | None = None) -> int:
                 slow_mo=500 if args.slow else 0,
             )
             try:
-                browser.ensure_logged_in(
-                    page, DOWNLOAD_CENTER_URL, interactive=not args.headless
-                )
+                browser.ensure_logged_in(page, DOWNLOAD_CENTER_URL, interactive=not args.headless)
                 results, manifest = export_center.download_from_manifest(
                     page,
                     args.from_manifest,

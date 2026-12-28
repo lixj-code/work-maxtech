@@ -70,7 +70,7 @@ def _prepare_operation_input(root: Path) -> Path:
     for source in OP_SOURCES:
         columns = {col.src: ["A-1", "A-2"] for col in source.columns}
         frame = pd.DataFrame(columns)
-        for sheet in ([source.sheet] if source.sheet else ["Sheet1"]):
+        for sheet in [source.sheet] if source.sheet else ["Sheet1"]:
             file_path = folder / source.patterns[0].replace("*", "test")
             with pd.ExcelWriter(file_path, engine="xlsxwriter") as writer:
                 frame.to_excel(writer, sheet_name=sheet, index=False, startrow=source.header)
@@ -199,7 +199,8 @@ def test_docs_unknown_app_404() -> None:
 
 
 def test_operation_table_partial_sources_preflight_and_run(tmp_path: Path) -> None:
-    """只放部分源文件时 preflight ok=True(缺组降级 warning), run 只出对应 sheet; 全缺时 ok=False。"""
+    """只放部分源文件时 preflight ok=True(缺组降级 warning),
+    run 只出对应 sheet; 全缺时 ok=False。"""
     app_spec = registry.get_app("operation_table")
     empty_dir = tmp_path / "空目录"
     empty_dir.mkdir()

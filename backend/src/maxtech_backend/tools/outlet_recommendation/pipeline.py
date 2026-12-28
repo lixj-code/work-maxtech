@@ -24,9 +24,19 @@ from maxtech_backend.tools.outlet_recommendation.constants import (
     SOURCE_COLS,
     UNMAPPED_SHEET,
 )
-from maxtech_backend.tools.outlet_recommendation.normalize import Normalized, normalize_file, parse_site
+from maxtech_backend.tools.outlet_recommendation.normalize import (
+    Normalized,
+    normalize_file,
+    parse_site,
+)
 from maxtech_backend.utils.files import glob_any
-from maxtech_backend.utils.preflight import file_item_from_path, report, slot_check, source_row, summarize_items
+from maxtech_backend.utils.preflight import (
+    file_item_from_path,
+    report,
+    slot_check,
+    source_row,
+    summarize_items,
+)
 
 SOURCE = "库存状况报告合并表"
 
@@ -126,7 +136,10 @@ def run(ctx: Any) -> None:
         if missing:
             ctx.warn(f"{site} 没有这些输出列(留空): {missing}")
         if items[0].unmapped:
-            ctx.warn(f"{site} 有 {len(items[0].unmapped)} 个原始列不认识, 见产物「{UNMAPPED_SHEET}」工作表")
+            ctx.warn(
+                f"{site} 有 {len(items[0].unmapped)} 个原始列不认识, "
+                f"见产物「{UNMAPPED_SHEET}」工作表"
+            )
         if len(merged) == 0:
             ctx.warn(f"{site} 没有 {FILTER_VALUE} 的行, 分表为空")
 
@@ -179,7 +192,9 @@ def run(ctx: Any) -> None:
 
 # ---------------------------------------------------------------- 预检
 def _sources(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [source_row(channel="亚马逊后台", name="库存状况报告合并表", patterns=[PATTERN], files=items)]
+    return [
+        source_row(channel="亚马逊后台", name="库存状况报告合并表", patterns=[PATTERN], files=items)
+    ]
 
 
 def preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict[str, Any]:
@@ -204,7 +219,10 @@ def preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict
 
     if dir_ok and paths:
         known = [item["estimated_rows"] for item in items if item["estimated_rows"] is not None]
-        parts = [f"找到 {len(paths)} 个文件", f"{len(sites)} 个站点({'/'.join(sites)})" if sites else ""]
+        parts = [
+            f"找到 {len(paths)} 个文件",
+            f"{len(sites)} 个站点({'/'.join(sites)})" if sites else "",
+        ]
         if known:
             parts.append(f"预计 {sum(known):,} 行(筛出 {FILTER_VALUE} 后会更少)")
         message = " · ".join(part for part in parts if part)
@@ -217,7 +235,10 @@ def preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict
         level = "error"
 
     if unknown:
-        warnings.append(f"{len(unknown)} 个文件名不含「fba_inventory 站点 日期」, 站点将取表内 marketplace 或文件名: {unknown}")
+        warnings.append(
+            f"{len(unknown)} 个文件名不含「fba_inventory 站点 日期」, "
+            f"站点将取表内 marketplace 或文件名: {unknown}"
+        )
     if not sites and paths:
         warnings.append("没有识别出任何站点, 请确认文件名形如「fba_inventory US 2026-12-08.xlsx」")
     if paths:

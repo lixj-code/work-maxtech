@@ -46,9 +46,7 @@ def read_value(el: Locator) -> str:
         return ""
 
 
-def set_date_range(
-    page: Page, start: str, end: str, scope: Locator | None = None
-) -> list[str]:
+def set_date_range(page: Page, start: str, end: str, scope: Locator | None = None) -> list[str]:
     """设置日期范围, 返回输入框最终值(便于核对)。scope 给弹窗时只作用于弹窗内。"""
     start_el, end_el = date_inputs(page, scope)
     _fill(start_el, start)

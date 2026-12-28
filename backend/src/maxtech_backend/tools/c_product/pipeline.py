@@ -16,9 +16,9 @@ from maxtech_backend.tools.c_product.constants import (
     CATEGORY_KEYWORD,
     HEADER_ROW,
     MSKU_COLUMN,
+    OUT_SHEET,
     OUTPUT_COLUMNS,
     OUTPUT_PREFIX,
-    OUT_SHEET,
     PATTERN,
     SHEET_NAME,
     SITE_ORDER,
@@ -27,7 +27,13 @@ from maxtech_backend.tools.c_product.constants import (
 from maxtech_backend.tools.inventory_summary.reader import site_from_filename
 from maxtech_backend.utils.excel import ExcelTool
 from maxtech_backend.utils.files import glob_any
-from maxtech_backend.utils.preflight import file_item_from_path, report, slot_check, source_row, summarize_items
+from maxtech_backend.utils.preflight import (
+    file_item_from_path,
+    report,
+    slot_check,
+    source_row,
+    summarize_items,
+)
 
 SOURCE = "各站点库存表/库存监测"
 
@@ -51,7 +57,9 @@ def _site_rank(path: Path) -> tuple[int, str, str]:
 
 def locate(directory: str | Path) -> list[Path]:
     """匹配 ``*库存-*.xlsx``, 跳过本工具自己的产物。"""
-    paths = [path for path in glob_any(directory, (PATTERN,)) if not path.name.startswith(OUTPUT_PREFIX)]
+    paths = [
+        path for path in glob_any(directory, (PATTERN,)) if not path.name.startswith(OUTPUT_PREFIX)
+    ]
     return sorted(paths, key=_site_rank)
 
 
@@ -94,9 +102,9 @@ def read_site(path: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
     hit = msku.ne("") & category.str.contains(CATEGORY_KEYWORD, regex=False, na=False)
 
     site = site_from_filename(path)
-    frame = pd.DataFrame(
-        {"站点": site, "分类": category[hit], "MSKU": msku[hit]}, dtype="object"
-    )[list(OUTPUT_COLUMNS)].reset_index(drop=True)
+    frame = pd.DataFrame({"站点": site, "分类": category[hit], "MSKU": msku[hit]}, dtype="object")[
+        list(OUTPUT_COLUMNS)
+    ].reset_index(drop=True)
     return frame, {
         "站点": site,
         "文件": path.name,
@@ -138,7 +146,8 @@ def build(directory: str | Path) -> tuple[pd.DataFrame, list[dict[str, Any]], li
 def log_stats(ctx: Any, stats: list[dict[str, Any]]) -> None:
     for info in stats:
         ctx.log(
-            f"[{info['站点']}] {info['文件']} · 读 {info['原始行数']:,} 行 → C类 {info['C类行数']:,} 行"
+            f"[{info['站点']}] {info['文件']} · 读 {info['原始行数']:,} 行"
+            f" → C类 {info['C类行数']:,} 行"
             f"(空 MSKU {info['空MSKU']})"
         )
 

@@ -6,7 +6,7 @@ from lingxing_download.web_task import STAGE_ORDER, _Stages
 
 
 class _Handle:
-    def __init__(self, sid: str, ctx: "_Ctx") -> None:
+    def __init__(self, sid: str, ctx: _Ctx) -> None:
         self.sid = sid
         self.ctx = ctx
         self.terminal = False

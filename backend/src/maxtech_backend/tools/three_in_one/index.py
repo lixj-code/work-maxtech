@@ -28,9 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="python -m three_in_one",
         description="三合一汇总: 利润/销量/销额 三个 sheet 按 站点+SPU 合并求和",
     )
-    parser.add_argument(
-        "--input-dir", default=str(INPUT_DIR), help="源文件目录(默认 %(default)s)"
-    )
+    parser.add_argument("--input-dir", default=str(INPUT_DIR), help="源文件目录(默认 %(default)s)")
     parser.add_argument(
         "--input",
         default=None,

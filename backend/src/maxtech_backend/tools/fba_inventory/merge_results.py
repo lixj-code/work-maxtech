@@ -6,6 +6,7 @@ CLI 与网站共用本文件的核心逻辑：CLI 的 main() 只负责取默认�
 核心 merge() 接受任意文件列表与输出路径；网站侧只合并本次 extract 生成的文件，
 不扫全目录，避免混入历史批次。constant_memory=True 与分片口径均未改动。
 """
+
 import glob
 import os
 import re
@@ -61,7 +62,7 @@ def read_one(path: str):
 def group_files(files, counts):
     """按文件整块贪心分组，组数尽量少且每组不超过 SHEET_ROW_LIMIT。"""
     groups, cur, cur_n = [], [], 0
-    for f, n in zip(files, counts):
+    for f, n in zip(files, counts, strict=True):
         if cur and cur_n + n > SHEET_ROW_LIMIT:
             groups.append(cur)
             cur, cur_n = [], 0
@@ -91,12 +92,16 @@ def merge(files, out_path, workers: int = 8, on_file=None, parallel: bool = True
     counts = [row_count_via_zip(f) for f in files]
     total = sum(counts)
     groups = group_files(files, counts)
-    log.info(f"总数据行: {total:,} -> 拆 {len(groups)} 个 sheet，各组行数: "
-             + ", ".join(f"{sum(c for f, c in zip(files, counts) if f in g):,}" for g in groups))
+    log.info(
+        f"总数据行: {total:,} -> 拆 {len(groups)} 个 sheet，各组行数: "
+        + ", ".join(
+            f"{sum(c for f, c in zip(files, counts, strict=True) if f in g):,}" for g in groups
+        )
+    )
 
     wb = xlsxwriter.Workbook(str(out_path), {"constant_memory": True})
     hdr_fmt = wb.add_format({"bold": True, "bg_color": "#D9E1F2", "border": 1})
-    sheets = [wb.add_worksheet(f"Sheet{i+1}") for i in range(len(groups))]
+    sheets = [wb.add_worksheet(f"Sheet{i + 1}") for i in range(len(groups))]
     sheet_of = {}
     for gi, g in enumerate(groups):
         for f in g:
@@ -104,7 +109,6 @@ def merge(files, out_path, workers: int = 8, on_file=None, parallel: bool = True
     row_of = {id(ws): 0 for ws in sheets}
 
     header_written = set()
-    t_read = time.time()
     if parallel:
         # CLI 原路径：仍用进程池，workers 含义与输出逐字不变
         pool_ctx = ProcessPoolExecutor(max_workers=min(int(workers), total_files))

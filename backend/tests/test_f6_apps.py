@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 
 import openpyxl
@@ -76,8 +75,17 @@ def client() -> TestClient:
 def _write_fba_export(path: Path, rows: list[dict]) -> None:
     base_cols = ["系统更新时间", "报告生成日期", "仓库", "站点", "SKU", "MSKU", "FNSKU"]
     age_cols = [
-        "0~30天", "0~90天", "31~60天", "61~90天", "91~180天",
-        "181~270天", "271~330天", "331~365天", "365天以上", "366~455天", "456天以上",
+        "0~30天",
+        "0~90天",
+        "31~60天",
+        "61~90天",
+        "91~180天",
+        "181~270天",
+        "271~330天",
+        "331~365天",
+        "365天以上",
+        "366~455天",
+        "456天以上",
     ]
     frame = pd.DataFrame(rows)
     for col in base_cols + age_cols + ["冗余列"]:
@@ -92,8 +100,10 @@ def test_fba_inventory_end_to_end(tmp_path: Path) -> None:
     input_dir.mkdir()
     _write_fba_export(
         input_dir / "亚马逊物流库存-自定义导出-2025.11.01.xlsx",
-        [{"站点": "US", "SKU": "S1", "MSKU": "M1", "FNSKU": "F1", "0~30天": 5},
-         {"站点": "US", "SKU": "S2", "MSKU": "M2", "FNSKU": "F2", "0~30天": 0}],
+        [
+            {"站点": "US", "SKU": "S1", "MSKU": "M1", "FNSKU": "F1", "0~30天": 5},
+            {"站点": "US", "SKU": "S2", "MSKU": "M2", "FNSKU": "F2", "0~30天": 0},
+        ],
     )
     _write_fba_export(
         input_dir / "亚马逊物流库存-自定义导出-2025.11.02.xlsx",
@@ -140,12 +150,12 @@ def test_fba_inventory_end_to_end(tmp_path: Path) -> None:
 def test_fba_inventory_health_report_end_to_end(tmp_path: Path) -> None:
     input_dir = tmp_path / "库存状况报告"
     input_dir.mkdir()
-    (input_dir / "AME-US-NA_库存状况报告_x_2026-11-01 00_00_00_2026-11-26 23_59_59_a.txt").write_text(
-        "sku\tasin\nM1\tB001\n", encoding="utf-8"
-    )
-    (input_dir / "AVO-US-NA_库存状况报告_x_2026-11-01 00_00_00_2026-11-26 23_59_59_b.txt").write_text(
-        "sku\tasin\nM2\tB002\n", encoding="utf-8"
-    )
+    (
+        input_dir / "AME-US-NA_库存状况报告_x_2026-11-01 00_00_00_2026-11-26 23_59_59_a.txt"
+    ).write_text("sku\tasin\nM1\tB001\n", encoding="utf-8")
+    (
+        input_dir / "AVO-US-NA_库存状况报告_x_2026-11-01 00_00_00_2026-11-26 23_59_59_b.txt"
+    ).write_text("sku\tasin\nM2\tB002\n", encoding="utf-8")
     pf = fba_inventory_health_report.APP.preflight({"input_dir": str(input_dir)})
     assert pf["ok"] is True
 
@@ -162,10 +172,21 @@ def _write_summary_book(path: Path, msku: str) -> None:
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "库存监测"
-    ws.append([
-        "品类", "(Child)ASIN", "产品编码", "SKU", "MSKU", "fulfillable",
-        "30d销量", "7d日均销量", "加权日均销量", "1d日销量", "运营",
-    ])
+    ws.append(
+        [
+            "品类",
+            "(Child)ASIN",
+            "产品编码",
+            "SKU",
+            "MSKU",
+            "fulfillable",
+            "30d销量",
+            "7d日均销量",
+            "加权日均销量",
+            "1d日销量",
+            "运营",
+        ]
+    )
     ws.append(["3C", "B001", "P1", "S1", msku, 10, 100, 3.5, 3.2, 4, "张三"])
     ws.cell(2, 5).fill = PatternFill("solid", start_color="FFFFFF00", end_color="FFFFFF00")
     ws.cell(2, 5).comment = Comment("3个月内新品", "运营")
@@ -206,10 +227,21 @@ def test_inventory_summary_empty_and_token_via_resolve_inputs(tmp_path: Path) ->
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "库存监测"
-    ws.append([
-        "品类", "(Child)ASIN", "产品编码", "SKU", "MSKU", "fulfillable",
-        "30d销量", "7d日均销量", "加权日均销量", "1d日销量", "运营",
-    ])
+    ws.append(
+        [
+            "品类",
+            "(Child)ASIN",
+            "产品编码",
+            "SKU",
+            "MSKU",
+            "fulfillable",
+            "30d销量",
+            "7d日均销量",
+            "加权日均销量",
+            "1d日销量",
+            "运营",
+        ]
+    )
     ws.append(["3C", "B0", "P0", "S0", "M-BLACK", 1, 1, 1, 1, 1, EXCLUDE_OPERATORS[0]])
     ws.append(["3C", "B1", "P1", "S1", "M-KEEP", 1, 1, 1, 1, 1, "张三"])
     wb.save(input_dir / "US1库存-12.7.xlsx")
@@ -232,8 +264,13 @@ def test_inventory_summary_empty_and_token_via_resolve_inputs(tmp_path: Path) ->
     out2 = tmp_path / "out_token"
     out2.mkdir()
     ctx = RunContext(
-        run_id="t2", app=inventory_summary.APP, output_dir=out2, inputs=resolved_token,
-        inputs_origin={}, options={}, emit=lambda _e: None,
+        run_id="t2",
+        app=inventory_summary.APP,
+        output_dir=out2,
+        inputs=resolved_token,
+        inputs_origin={},
+        options={},
+        emit=lambda _e: None,
     )
     inventory_summary.APP.run(ctx)
     df2 = pd.read_excel(list(out2.glob("库存表汇总-*.xlsx"))[0], sheet_name="US")
@@ -276,9 +313,9 @@ def test_c_product_end_to_end(tmp_path: Path) -> None:
         (
             "fba_inventory_health_report",
             "库存状况报告",
-            lambda p: (p / "AME-US-NA_库存状况报告_x_2026-11-01 00_00_00_2026-11-26 23_59_59_a.txt").write_text(
-                "sku\tasin\nM1\tB001\n", encoding="utf-8"
-            ),
+            lambda p: (
+                p / "AME-US-NA_库存状况报告_x_2026-11-01 00_00_00_2026-11-26 23_59_59_a.txt"
+            ).write_text("sku\tasin\nM1\tB001\n", encoding="utf-8"),
             {},
         ),
         (

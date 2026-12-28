@@ -34,9 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="python -m relation_table",
         description="合表成关系表: 各来源明细按分组出 sheet → MSKU汇总(组合键 + 8 个数据列)",
     )
-    parser.add_argument(
-        "--input-dir", default=str(INPUT_DIR), help="源文件目录(默认 %(default)s)"
-    )
+    parser.add_argument("--input-dir", default=str(INPUT_DIR), help="源文件目录(默认 %(default)s)")
     parser.add_argument(
         "--output",
         default=None,
@@ -58,7 +56,11 @@ def main(argv: list[str] | None = None) -> int:
     found = locate(input_dir)
     log.info("输入文件:")
     for source, files in found:
-        detail = files[0].name if len(files) == 1 else f"{len(files)} 个: {', '.join(p.name for p in files)}"
+        detail = (
+            files[0].name
+            if len(files) == 1
+            else f"{len(files)} 个: {', '.join(p.name for p in files)}"
+        )
         log.info(f"  [{source.channel}/{source.name}] {detail}")
 
     try:

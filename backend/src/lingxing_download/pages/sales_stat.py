@@ -112,9 +112,7 @@ class SalesStatExporter:
         value = METRIC_VALUE.get(name)
         if value is None:
             raise RuntimeError(f"未知销量统计指标 {name!r}, 可选: {' / '.join(METRIC_VALUE)}")
-        radio = self.page.locator(
-            f"input.el-radio-button__orig-radio[value='{value}']"
-        ).first
+        radio = self.page.locator(f"input.el-radio-button__orig-radio[value='{value}']").first
         if not radio.count():
             print(f"[步骤] 页面没找到指标单选 {name}, 跳过(导出仍按弹窗配置)")
             return
@@ -133,9 +131,7 @@ class SalesStatExporter:
         if task.granularity:
             set_sales_stat_date_granularity(page, dialog, task.granularity)
         if task.display:
-            set_sales_stat_display(
-                page, dialog, task.display, task.granularity or "按天"
-            )
+            set_sales_stat_display(page, dialog, task.display, task.granularity or "按天")
         if task.dim:
             set_sales_stat_dimension(page, dialog, task.dim)
         if task.currency:

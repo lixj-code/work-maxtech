@@ -85,7 +85,9 @@ def explode_msku(frame: pd.DataFrame, col: str = "MSKU") -> pd.DataFrame:
     return frame.assign(**{col: frame[col].astype(str).str.strip()})
 
 
-def explode_msku_sku(frame: pd.DataFrame, msku_col: str = "MSKU", sku_col: str = "SKU") -> pd.DataFrame:
+def explode_msku_sku(
+    frame: pd.DataFrame, msku_col: str = "MSKU", sku_col: str = "SKU"
+) -> pd.DataFrame:
     """MSKU/SKU 多值按位置配对拆成多行(源表一行对应多 MSKU、多 SKU 时使用)。
 
     等长 → 逐位配对(第 i 个 MSKU ↔ 第 i 个 SKU,导出顺序即对应关系);
@@ -101,9 +103,9 @@ def explode_msku_sku(frame: pd.DataFrame, msku_col: str = "MSKU", sku_col: str =
     def _pair(m: list[str], s: list[str]) -> list[tuple[str, str]]:
         m = [v.strip() for v in m if v.strip()] or [""]
         s = [v.strip() for v in s if v.strip()] or [""]
-        return list(zip(m, s)) if len(m) == len(s) else [(a, b) for a in m for b in s]
+        return list(zip(m, s, strict=True)) if len(m) == len(s) else [(a, b) for a in m for b in s]
 
-    frame = frame.assign(**{"_pair": [_pair(m, s) for m, s in zip(ms, sk)]})
+    frame = frame.assign(**{"_pair": [_pair(m, s) for m, s in zip(ms, sk, strict=True)]})
     frame = frame.explode("_pair", ignore_index=True)
     pairs = frame["_pair"].astype(object)
     out = frame.assign(**{msku_col: pairs.str[0], sku_col: pairs.str[1]})

@@ -180,9 +180,7 @@ def prepare_export_fields(page: Page, dialog: Locator, *, task: str = "dialog") 
         total = _total_fields(dialog)
         print(f"[导出弹窗] 字段只勾到 {count}/{total} 个, 第 {attempt} 次重点「全选」")
     if clicked and total > 1 and count < min(5, total):
-        raise RuntimeError(
-            f"导出字段只选中 {count}/{total} 个, 疑似字段列表没加载完, 拒绝提交"
-        )
+        raise RuntimeError(f"导出字段只选中 {count}/{total} 个, 疑似字段列表没加载完, 拒绝提交")
 
 
 def _visible_notices(page: Page) -> set[str]:
@@ -265,9 +263,7 @@ def clear_notice_marks(page: Page) -> None:
         pass
 
 
-def wait_submit_notice(
-    page: Page, timeout_s: int = 40, ignore: set[str] | None = None
-) -> bool:
+def wait_submit_notice(page: Page, timeout_s: int = 40, ignore: set[str] | None = None) -> bool:
     """点导出后等提交通知 —— 这才是任务真的进导出中心的信号。
 
     实测: 点「导出」后约 2.5 秒弹出 h2.el-notification__title「导出文件准备中」,
