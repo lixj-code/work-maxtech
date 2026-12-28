@@ -755,7 +755,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
 
       <div
         className={
-          showRightColumn && !isDownloadTemplate
+          showRightColumn
             ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]'
             : 'grid items-start gap-5'
         }
@@ -1394,10 +1394,11 @@ function AppWorkspace({ app }: { app: AppSpec }) {
           )}
         </div>
 
-        {showRightColumn && !isDownloadTemplate && (
+        {showRightColumn && (
           <div className="min-w-0 space-y-5">
             {!isSalesComparison && (
               <>
+                {!isDownloadTemplate && (
                 <section className="surface-card overflow-hidden">
                   <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
                     <div>
@@ -1437,6 +1438,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                     <p className="p-4 text-sm text-ink-3">该应用未声明产出。</p>
                   )}
                 </section>
+                )}
 
                 <DocsPanel app={app} docsOnly={app.id === 'relation_table'} />
               </>

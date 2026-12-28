@@ -2,31 +2,46 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from lingxing_download import web_task
 from maxtech_backend.specs import AppSpec, OutputSpec, RunActionSpec, SlotSpec, StageSpec
 
 
-def _download_inputs(run: dict[str, Any]) -> dict[str, Any] | None:
-    """「只建任务」跑完且拿到清单时, 任务卡片上才出现「下载」。"""
-    if run.get("status") != "succeeded":
-        return None
-    inputs = run.get("inputs") or {}
-    if str(inputs.get("mode") or web_task.MODE_SUBMIT) != web_task.MODE_SUBMIT:
-        return None
-    for artifact in run.get("artifacts") or []:
+def _latest_manifest_artifact(run: dict[str, Any]) -> dict[str, Any] | None:
+    for artifact in reversed(run.get("artifacts") or []):
         name = str(artifact.get("filename") or "")
         if name.startswith("tasks_") and name.endswith(".json") and artifact.get("path"):
-            return {
-                "jobs": inputs.get("jobs") or inputs.get("job") or web_task.JOB_SALES_WEEK,
-                "sites": inputs.get("sites") or web_task.DEFAULT_SITES,
-                "sales_sites": inputs.get("sales_sites") or web_task.DEFAULT_SALES_STAT_SITES,
-                "mode": web_task.MODE_DOWNLOAD,
-                "browser": inputs.get("browser") or web_task.BROWSER_BACKSTAGE,
-                "manifest": artifact.get("path"),
-            }
+            return artifact
     return None
+
+
+def _download_inputs(run: dict[str, Any]) -> dict[str, Any] | None:
+    """只要任务产出了含未下载项的清单, 卡片上就出现「下载」(含部分下载后的续传)。
+
+    - 「只建任务」与「按清单下载」跑完都可能产最新清单; 按钮读取清单实际状态, 已全部下完则不出现。
+    """
+    if run.get("status") != "succeeded":
+        return None
+    artifact = _latest_manifest_artifact(run)
+    if artifact is None:
+        return None
+    manifest = Path(str(artifact["path"]))
+    counts = web_task.manifest_pending_counts(manifest)
+    # 清单不存在/无法解析/为空/已全部下载 -> 不显示「下载」按钮
+    if counts is None or counts[0] == 0:
+        return None
+
+    inputs = run.get("inputs") or {}
+    return {
+        "jobs": inputs.get("jobs") or inputs.get("job") or web_task.JOB_SALES_WEEK,
+        "sites": inputs.get("sites") or web_task.DEFAULT_SITES,
+        "sales_sites": inputs.get("sales_sites") or web_task.DEFAULT_SALES_STAT_SITES,
+        "mode": web_task.MODE_DOWNLOAD,
+        "browser": inputs.get("browser") or web_task.BROWSER_BACKSTAGE,
+        "manifest": str(manifest),
+    }
 
 
 APP = AppSpec(
