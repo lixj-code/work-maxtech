@@ -34,7 +34,7 @@ uv run python -m maxtech_backend.tools.three_in_one --help
 uv run python -m maxtech_backend.tools.c_product --help
 ```
 
-可用工具包：`c_product`、`fba_inventory`、`fba_inventory_health_report`、`inventory_summary`、
+可用工具包：`c_product`、`fba_inventory_health_report`、`inventory_summary`、
 `operation_table`、`outlet_recommendation`、`outlet_split`、`relation_table`、
 `sales_comparison`、`three_in_one`。
 

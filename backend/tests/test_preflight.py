@@ -10,7 +10,6 @@ from functools import partial
 
 import pytest
 
-from maxtech_backend.tools.fba_inventory import pipeline as fba_pipeline
 from maxtech_backend.tools.fba_inventory_health_report import pipeline as inventory_pipeline
 from maxtech_backend.tools.relation_table import pipeline as relation_pipeline
 from maxtech_backend.tools.sales_comparison import pipeline as sales_pipeline
@@ -22,7 +21,6 @@ PIPELINES = [
     ("sales_comparison", sales_pipeline.preflight),
     ("sales_comparison_lingxing", partial(sales_pipeline.preflight, profile=LINGXING)),
     ("three_in_one", three_pipeline.preflight),
-    ("fba_inventory", fba_pipeline.preflight),
     ("fba_inventory_health_report", inventory_pipeline.preflight),
 ]
 
@@ -109,16 +107,6 @@ def test_three_in_one_matched_files_have_item_shape(tmp_path) -> None:
     assert set(items[0]) == ITEM_KEYS
     assert items[0]["format"] == "xlsx"
     assert items[0]["estimated"] is False
-
-
-def test_fba_matched_files_have_item_shape(tmp_path) -> None:
-    (tmp_path / "亚马逊物流库存-自定义导出-1.xlsx").write_bytes(b"")
-    report = fba_pipeline.preflight({"input_dir": str(tmp_path)})
-
-    items = report["sources"][0]["files"]
-    assert items
-    assert set(items[0]) == ITEM_KEYS
-    assert items[0]["source"] == "亚马逊后台/库存导出"
 
 
 def test_inventory_health_report_matched_files_have_item_shape(tmp_path) -> None:

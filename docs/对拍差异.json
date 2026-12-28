@@ -3,8 +3,8 @@
   "elapsed_sec": 21.95,
   "full_run": true,
   "summary": {
-    "total_cases": 12,
-    "passed": 12,
+    "total_cases": 10,
+    "passed": 10,
     "diff_cases": 0,
     "failed_cases": 0,
     "diff_rows": 0
@@ -93,48 +93,6 @@
       },
       "diffs": [],
       "raw_inputs_hint": "由 parity_cases._sales_input(lingxing) 生成 {}"
-    },
-    {
-      "case_id": "fba_inventory",
-      "app_id": "fba_inventory",
-      "label": "库存库龄(merge=True)",
-      "run_failed": false,
-      "verdict": "通过",
-      "category": "无差异",
-      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
-      "stats": {
-        "files_old": 3,
-        "files_new": 3,
-        "files_compared": 3,
-        "sheets_compared": 3,
-        "cells_compared": 133,
-        "formulas_old": 0,
-        "formulas_new": 0,
-        "style_cells_checked": 133
-      },
-      "diffs": [],
-      "raw_inputs_hint": "由 parity_cases.build_fba_inventory 生成 {}"
-    },
-    {
-      "case_id": "fba_inventory_nomerge",
-      "app_id": "fba_inventory",
-      "label": "库存库龄(merge=False)",
-      "run_failed": false,
-      "verdict": "通过",
-      "category": "无差异",
-      "note": "文件集合、sheet 顺序与名称、值/公式、填充色、批注、数字格式逐单元格完全一致，差异为 0。",
-      "stats": {
-        "files_old": 2,
-        "files_new": 2,
-        "files_compared": 2,
-        "sheets_compared": 2,
-        "cells_compared": 76,
-        "formulas_old": 0,
-        "formulas_new": 0,
-        "style_cells_checked": 76
-      },
-      "diffs": [],
-      "raw_inputs_hint": "由 parity_cases.build_fba_inventory 生成 {\"merge\": false}"
     },
     {
       "case_id": "fba_inventory_health_report",

@@ -243,46 +243,6 @@ def _sales_input(root: Path, source: str) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ F6
-def _write_fba_export(path: Path, rows: list[dict]) -> None:
-    base_cols = ["系统更新时间", "报告生成日期", "仓库", "站点", "SKU", "MSKU", "FNSKU"]
-    age_cols = [
-        "0~30天",
-        "0~90天",
-        "31~60天",
-        "61~90天",
-        "91~180天",
-        "181~270天",
-        "271~330天",
-        "331~365天",
-        "365天以上",
-        "366~455天",
-        "456天以上",
-    ]
-    frame = pd.DataFrame(rows)
-    for col in base_cols + age_cols + ["冗余列"]:
-        if col not in frame:
-            frame[col] = 0
-    frame = frame[base_cols + age_cols + ["冗余列"]]
-    _write_df(path, frame, "Sheet1")
-
-
-def build_fba_inventory(root: Path) -> dict[str, Any]:
-    d = root / "库存库龄"
-    d.mkdir(parents=True, exist_ok=True)
-    _write_fba_export(
-        d / "亚马逊物流库存-自定义导出-2025.11.01.xlsx",
-        [
-            {"站点": "US", "SKU": "S1", "MSKU": "M1", "FNSKU": "F1", "0~30天": 5, "91~180天": 2},
-            {"站点": "US", "SKU": "S2", "MSKU": "M2", "FNSKU": "F2", "0~30天": 0},
-        ],
-    )
-    _write_fba_export(
-        d / "亚马逊物流库存-自定义导出-2025.11.02.xlsx",
-        [{"站点": "DE", "SKU": "S3", "MSKU": "M3", "FNSKU": "F3", "31~60天": 7}],
-    )
-    return {"input_dir": str(d), "merge": True}
-
-
 def build_fba_inventory_health_report(root: Path) -> dict[str, Any]:
     d = root / "库存状况报告"
     d.mkdir(parents=True, exist_ok=True)
@@ -534,19 +494,6 @@ CASES: list[dict[str, Any]] = [
         "old_app_id": "sales_comparison_lingxing",
         "label": "销量对比(领星 source=lingxing，对应老站 sales_comparison_lingxing 应用)",
         "build": lambda root: _sales_input(root, "lingxing"),
-    },
-    {
-        "case_id": "fba_inventory",
-        "app_id": "fba_inventory",
-        "build": build_fba_inventory,
-        "label": "库存库龄(merge=True)",
-    },
-    {
-        "case_id": "fba_inventory_nomerge",
-        "app_id": "fba_inventory",
-        "label": "库存库龄(merge=False)",
-        "build": build_fba_inventory,
-        "inputs_override": {"merge": False},
     },
     {
         "case_id": "fba_inventory_health_report",
