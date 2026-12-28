@@ -141,7 +141,7 @@ export function Sidebar({ apps, loading, collapsed, onToggle, health }: SidebarP
                               : 'text-ink-2 hover:bg-black/[0.04] hover:text-ink',
                           )
                         }
-                        title={collapsed ? app.name : undefined}
+                        title={app.name}
                       >
                         <span
                           className={cn(
