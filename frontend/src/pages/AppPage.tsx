@@ -450,6 +450,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const isSalesComparison = app.id === 'sales_comparison'
+  const isThreeInOne = app.id === 'three_in_one'
   const isDownloadTemplate = app.template === 'download'
   const [inputs, setInputs] = useState<SlotValues>(() => {
     const initial = buildInitialInputs(app.slots)
@@ -1398,7 +1399,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
           <div className="min-w-0 space-y-5">
             {!isSalesComparison && (
               <>
-                {!isDownloadTemplate && (
+                {!isDownloadTemplate && !isThreeInOne && (
                   <section className="surface-card overflow-hidden">
                     <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
                       <div>
@@ -1440,7 +1441,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   </section>
                 )}
 
-                <DocsPanel app={app} docsOnly={app.id === 'relation_table'} />
+                <DocsPanel app={app} docsOnly={app.id === 'relation_table' || isThreeInOne} />
               </>
             )}
 
