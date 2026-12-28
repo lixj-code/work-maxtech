@@ -20,6 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from maxtech_backend import __version__, config, registry
+from maxtech_backend.api import docs as docs_api
 from maxtech_backend.api import events as events_api
 from maxtech_backend.api import runs as runs_api
 from maxtech_backend.api import uploads as uploads_api
@@ -163,6 +164,7 @@ api.add_api_route("/apps", api_apps, methods=["GET"])
 api.add_api_route("/apps/{app_id}", api_app, methods=["GET"])
 api.add_api_route("/config", api_config, methods=["GET"])
 api.add_api_route("/config", api_update_config, methods=["PATCH"])
+api.include_router(docs_api.router)
 api.include_router(runs_api.router)
 api.include_router(events_api.router)
 api.include_router(uploads_api.router)
