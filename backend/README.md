@@ -50,7 +50,7 @@ uv run python -m maxtech_backend.tools.c_product --help
 | GET | `/api/config` | `{workspace, max_concurrent, upload_limits}` |
 | GET | `/health`、`/` | 兼容老前端的健康检查与服务信息 |
 
-W2 接口（runs / preflight / uploads / artifacts / workspace 写）暂以 501 占位。
+预检、起任务（runs / preflight / SSE events / cancel / clear）、上传（uploads）与工作目录（workspace / fs）接口已挂载可用；详细路由与未实现的 F8 接口见 [`../docs/架构与排障.md`](../docs/架构与排障.md)。对拍脚本用法见 [`scripts/README.md`](./scripts/README.md)。
 
 - 写操作（非 GET）必须带请求头 `X-Tool-Web: 1`，否则 403。
 - CORS 仅允许本机 Vite 开发端口：`http://127.0.0.1:5173`、`http://localhost:5173`。
@@ -80,7 +80,7 @@ backend/
 │   ├── specs.py           # AppSpec 契约 v1 声明层
 │   ├── registry.py        # 扫描 apps/*.py 自动注册
 │   ├── execution.py       # RunContext 等运行期结构
-│   ├── apps/              # AppSpec 示例（relation_table、three_in_one）
+│   ├── apps/              # 应用插件 AppSpec（relation_table、three_in_one 等）
 │   ├── tools/             # 业务工具包（原样拷贝）
 │   └── utils/             # 公共工具（原样拷贝）
 └── tests/
