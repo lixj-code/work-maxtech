@@ -376,7 +376,9 @@ export default function Runs() {
                     </Button>
                   </div>
                 )}
-                {selectedRun && <RunPanel run={selectedRun} onActionRun={(r) => selectRun(r.run_id)} />}
+                {selectedRun && (
+                  <RunPanel run={selectedRun} onActionRun={(r) => selectRun(r.run_id)} />
+                )}
               </>
             ) : (
               <div className="py-12 text-center text-sm text-ink-3">选择左侧任务查看详情</div>

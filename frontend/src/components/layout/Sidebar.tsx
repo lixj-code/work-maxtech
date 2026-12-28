@@ -151,9 +151,7 @@ export function Sidebar({ apps, loading, collapsed, onToggle, health }: SidebarP
                         >
                           <AppIcon icon={app.icon} size={collapsed ? 16 : 14} />
                         </span>
-                        {!collapsed && (
-                          <span className="min-w-0 flex-1 truncate">{app.name}</span>
-                        )}
+                        {!collapsed && <span className="min-w-0 flex-1 truncate">{app.name}</span>}
                       </NavLink>
                     ))}
                   </div>

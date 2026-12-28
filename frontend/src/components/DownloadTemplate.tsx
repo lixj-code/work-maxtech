@@ -73,7 +73,13 @@ export interface DownloadTemplateProps {
   onError: (slotId: string, message: string | null) => void
 }
 
-export function DownloadTemplate({ app, inputs, errors, onChange, onError }: DownloadTemplateProps) {
+export function DownloadTemplate({
+  app,
+  inputs,
+  errors,
+  onChange,
+  onError,
+}: DownloadTemplateProps) {
   const [previewGroups, setPreviewGroups] = useState<PreviewGroup[]>([])
   const [previewTotal, setPreviewTotal] = useState<number | undefined>(undefined)
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -84,7 +90,10 @@ export function DownloadTemplate({ app, inputs, errors, onChange, onError }: Dow
     return picked.length > 0 ? picked : [GROUPS[0].id]
   }, [inputs.jobs, app.slots])
 
-  const selectedSites = (slotId: 'sites' | 'sales_sites', fallback: readonly (readonly [string, string])[]): string[] => {
+  const selectedSites = (
+    slotId: 'sites' | 'sales_sites',
+    fallback: readonly (readonly [string, string])[],
+  ): string[] => {
     const slotDefault = app.slots.find((s) => s.id === slotId)?.default
     const picked = splitCsv(inputs[slotId] ?? slotDefault).map((code) => code.toUpperCase())
     return picked.length > 0 ? picked : fallback.map(([code]) => code)
@@ -139,7 +148,9 @@ export function DownloadTemplate({ app, inputs, errors, onChange, onError }: Dow
   }
 
   const toggleSite = (slotId: string, code: string, current: string[]) => {
-    const next = current.includes(code) ? current.filter((item) => item !== code) : [...current, code]
+    const next = current.includes(code)
+      ? current.filter((item) => item !== code)
+      : [...current, code]
     onChange(slotId, (next.length > 0 ? next : [code]).join(','))
   }
 
@@ -152,7 +163,9 @@ export function DownloadTemplate({ app, inputs, errors, onChange, onError }: Dow
       <section className="surface-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3 sm:px-5">
           <div>
-            <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">01 / 选源</div>
+            <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
+              01 / 选源
+            </div>
             <h2 className="mt-0.5 flex items-center gap-2 text-base font-semibold">
               <Download className="size-4 text-brand" />
               选择要导出的分组
@@ -188,7 +201,9 @@ export function DownloadTemplate({ app, inputs, errors, onChange, onError }: Dow
         </div>
 
         <div className="space-y-3 p-4 sm:p-5">
-          <p className="text-xs text-ink-3">可多选 · 一次浏览器会话按顺序建完，只登录一次；同一账号自动排队串行。</p>
+          <p className="text-xs text-ink-3">
+            可多选 · 一次浏览器会话按顺序建完，只登录一次；同一账号自动排队串行。
+          </p>
           {previewError && (
             <div className="rounded-xl border border-warn/25 bg-warn-soft/50 px-3 py-2 text-xs text-warn">
               文件清单预览暂时不可用：{previewError}（不影响建任务）
@@ -230,7 +245,11 @@ export function DownloadTemplate({ app, inputs, errors, onChange, onError }: Dow
                       <span className="mt-0.5 block text-2xs text-ink-3">{group.note}</span>
                     </span>
                     <span className="shrink-0 rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
-                      {previewGroup ? `${previewGroup.count} 个文件` : previewLoading ? '计算中…' : '—'}
+                      {previewGroup
+                        ? `${previewGroup.count} 个文件`
+                        : previewLoading
+                          ? '计算中…'
+                          : '—'}
                     </span>
                   </button>
 
@@ -239,7 +258,11 @@ export function DownloadTemplate({ app, inputs, errors, onChange, onError }: Dow
                       <p className="text-xs leading-5 text-ink-3">{group.detail}</p>
 
                       {'slot' in group && group.slot && 'siteOptions' in group && (
-                        <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${group.id}站点`}>
+                        <div
+                          className="flex flex-wrap gap-1.5"
+                          role="group"
+                          aria-label={`${group.id}站点`}
+                        >
                           {group.siteOptions.map(([code, label]) => {
                             const active = currentSites.includes(code)
                             return (
@@ -290,7 +313,9 @@ export function DownloadTemplate({ app, inputs, errors, onChange, onError }: Dow
       {remainingSlots.length > 0 && (
         <section className="surface-card overflow-hidden">
           <div className="border-b border-hairline px-4 py-3">
-            <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">02 / 方式</div>
+            <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
+              02 / 方式
+            </div>
             <h2 className="mt-0.5 text-base font-semibold">运行方式与浏览器</h2>
           </div>
           <div className="divide-y divide-hairline">

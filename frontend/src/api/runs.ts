@@ -97,10 +97,7 @@ export async function previewApp(
   inputs: Record<string, unknown>,
 ): Promise<PreviewResult> {
   if (isMockForced()) return { groups: [], total: 0 }
-  const data = await api.post<unknown>(
-    `/apps/${encodeURIComponent(appId)}/preview`,
-    { inputs },
-  )
+  const data = await api.post<unknown>(`/apps/${encodeURIComponent(appId)}/preview`, { inputs })
   return PreviewResultSchema.parse(data)
 }
 

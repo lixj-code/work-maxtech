@@ -21,11 +21,7 @@ import {
 } from '@/lib/run'
 
 type BusyAction =
-  | 'cancel'
-  | 'output'
-  | `artifact-${string}-open`
-  | `artifact-${string}-reveal`
-  | `action-${string}`
+  'cancel' | 'output' | `artifact-${string}-open` | `artifact-${string}-reveal` | `action-${string}`
 
 interface Feedback {
   tone: 'ok' | 'danger'
@@ -168,9 +164,7 @@ export function RunPanel({ run, className, onActionRun }: RunPanelProps) {
               title={action.hint || action.label}
               onClick={() => void handleRunAction(action)}
             >
-              {busy === `action-${action.id}` ? (
-                <LoaderCircle className="animate-spin" />
-              ) : null}
+              {busy === `action-${action.id}` ? <LoaderCircle className="animate-spin" /> : null}
               {busy === `action-${action.id}` ? `${action.label}中…` : action.label}
             </Button>
           ))}

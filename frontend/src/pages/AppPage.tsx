@@ -1399,45 +1399,45 @@ function AppWorkspace({ app }: { app: AppSpec }) {
             {!isSalesComparison && (
               <>
                 {!isDownloadTemplate && (
-                <section className="surface-card overflow-hidden">
-                  <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
-                    <div>
-                      <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
-                        03 / 产出表
-                      </div>
-                      <h2 className="mt-0.5 text-base font-semibold">会生成什么</h2>
-                    </div>
-                    <FileOutput className="size-4 text-brand" />
-                  </div>
-                  {app.outputs.length > 0 ? (
-                    <div className="divide-y divide-hairline">
-                      {app.outputs.map((output) => (
-                        <div key={output.id} className="px-4 py-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <h3 className="text-sm font-medium">{output.label}</h3>
-                              {output.description && (
-                                <p className="mt-1 text-xs leading-5 text-ink-3">
-                                  {output.description}
-                                </p>
-                              )}
-                            </div>
-                            <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
-                              {output.kind || 'result'}
-                            </span>
-                          </div>
-                          {output.filename_pattern && (
-                            <code className="mono mt-2 block truncate rounded-lg bg-canvas px-2 py-1.5 text-2xs text-ink-2">
-                              {output.filename_pattern}
-                            </code>
-                          )}
+                  <section className="surface-card overflow-hidden">
+                    <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+                      <div>
+                        <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
+                          03 / 产出表
                         </div>
-                      ))}
+                        <h2 className="mt-0.5 text-base font-semibold">会生成什么</h2>
+                      </div>
+                      <FileOutput className="size-4 text-brand" />
                     </div>
-                  ) : (
-                    <p className="p-4 text-sm text-ink-3">该应用未声明产出。</p>
-                  )}
-                </section>
+                    {app.outputs.length > 0 ? (
+                      <div className="divide-y divide-hairline">
+                        {app.outputs.map((output) => (
+                          <div key={output.id} className="px-4 py-3">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <h3 className="text-sm font-medium">{output.label}</h3>
+                                {output.description && (
+                                  <p className="mt-1 text-xs leading-5 text-ink-3">
+                                    {output.description}
+                                  </p>
+                                )}
+                              </div>
+                              <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
+                                {output.kind || 'result'}
+                              </span>
+                            </div>
+                            {output.filename_pattern && (
+                              <code className="mono mt-2 block truncate rounded-lg bg-canvas px-2 py-1.5 text-2xs text-ink-2">
+                                {output.filename_pattern}
+                              </code>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="p-4 text-sm text-ink-3">该应用未声明产出。</p>
+                    )}
+                  </section>
                 )}
 
                 <DocsPanel app={app} docsOnly={app.id === 'relation_table'} />
