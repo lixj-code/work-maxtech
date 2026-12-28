@@ -25,7 +25,13 @@ from maxtech_backend.tools.outlet_split.split import (
     write_group,
 )
 from maxtech_backend.utils.files import glob_any
-from maxtech_backend.utils.preflight import file_item_from_path, report, slot_check, source_row, summarize_items
+from maxtech_backend.utils.preflight import (
+    file_item_from_path,
+    report,
+    slot_check,
+    source_row,
+    summarize_items,
+)
 
 SOURCE = "奥特莱推荐结果表"
 

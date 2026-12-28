@@ -83,7 +83,9 @@ def test_missing_sheet_skips_site(folder):
 
 def test_missing_column_raises(folder):
     path = folder / "CA库存-12.14.xlsx"
-    pd.DataFrame({"MSKU": ["CA-1"], "品类": ["3C01"]}).to_excel(path, sheet_name="库存监测", index=False)
+    pd.DataFrame({"MSKU": ["CA-1"], "品类": ["3C01"]}).to_excel(
+        path, sheet_name="库存监测", index=False
+    )
     with pytest.raises(ValueError, match="缺少列"):
         pipeline.read_site(path)
 
@@ -114,13 +116,17 @@ def test_output_roundtrip(tmp_path):
 
 
 class _Stage:
-    def __init__(self, trace): self.trace = trace
+    def __init__(self, trace):
+        self.trace = trace
 
-    def progress(self, done, total, *, unit="file", detail=None): pass
+    def progress(self, done, total, *, unit="file", detail=None):
+        pass
 
-    def done(self, detail=None): self.trace.append(("done", detail))
+    def done(self, detail=None):
+        self.trace.append(("done", detail))
 
-    def skip(self, reason): self.trace.append(("skip", reason))
+    def skip(self, reason):
+        self.trace.append(("skip", reason))
 
 
 class _Ctx:
@@ -138,18 +144,23 @@ class _Ctx:
         self.trace.append(stage_id)
         return _Stage(self.trace)
 
-    def log(self, text, level="info"): self.trace.append(("log", text))
+    def log(self, text, level="info"):
+        self.trace.append(("log", text))
 
-    def warn(self, text): self.warnings.append(text)
+    def warn(self, text):
+        self.warnings.append(text)
 
-    def raise_if_cancelled(self): pass
+    def raise_if_cancelled(self):
+        pass
 
     def write_artifact(self, sheets, *, filename, description="", kind="result"):
         self.artifacts[filename] = dict(sheets)
 
-    def set_summary(self, **kv): self.summary.update(kv)
+    def set_summary(self, **kv):
+        self.summary.update(kv)
 
-    def add_summary_group(self, label, rows): pass
+    def add_summary_group(self, label, rows):
+        pass
 
 
 def test_run_end_to_end(folder):

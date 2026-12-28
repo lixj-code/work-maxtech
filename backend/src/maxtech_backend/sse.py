@@ -94,8 +94,7 @@ def live_payload(run_id: str, merged: dict[str, Any], store: Any) -> dict[str, A
         "stages": live_stages(run),
         "logs": logs,
         "error": run["error"],
-        "finished": merged["kind"] in ("done", "error")
-        and run["status"] in TERMINAL_STATUSES,
+        "finished": merged["kind"] in ("done", "error") and run["status"] in TERMINAL_STATUSES,
         "artifacts_count": len(run["artifacts"]),
     }
     if merged["summary"] is not None:

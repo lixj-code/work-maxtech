@@ -258,7 +258,9 @@ def preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict
         )
     if unmatched:
         preview = "、".join(unmatched[:3]) + (" 等" if len(unmatched) > 3 else "")
-        warnings.append(f"另有 {len(unmatched)} 个文件不属于这 {_SOURCE_KINDS} 类来源,本次不会读取:{preview}")
+        warnings.append(
+            f"另有 {len(unmatched)} 个文件不属于这 {_SOURCE_KINDS} 类来源,本次不会读取:{preview}"
+        )
 
     if any(item["format"] == "xls" for item in matched):
         warnings.append(XLS_ROWS_WARNING)

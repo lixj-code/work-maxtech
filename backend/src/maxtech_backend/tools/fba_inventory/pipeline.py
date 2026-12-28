@@ -18,7 +18,11 @@ from maxtech_backend.tools.fba_inventory.merge_results import (
     merge,
     row_count_via_zip,
 )
-from maxtech_backend.tools.fba_inventory.process_result import OUT_SUFFIX, list_source_files, process_one
+from maxtech_backend.tools.fba_inventory.process_result import (
+    OUT_SUFFIX,
+    list_source_files,
+    process_one,
+)
 from maxtech_backend.utils.files import estimate_rows, glob_any
 from maxtech_backend.utils.preflight import (
     CSV_SHEET_WARNING,
@@ -99,7 +103,9 @@ def run(ctx: Any) -> None:
         counts = [row_count_via_zip(path) for path in files]
         total = sum(counts)
         groups = group_files(files, counts)
-        sheet_rows = [sum(count for f, count in zip(files, counts) if f in group) for group in groups]
+        sheet_rows = [
+            sum(count for f, count in zip(files, counts) if f in group) for group in groups
+        ]
         merge_info = {
             "合并总行数": total,
             "sheet数": len(groups),

@@ -37,7 +37,9 @@ def locate(
         if files:
             found.append((source, files))
         else:
-            message = f"[{source.channel}] {source.name}: 未找到匹配 {source.patterns} 的文件,跳过该来源"
+            message = (
+                f"[{source.channel}] {source.name}: 未找到匹配 {source.patterns} 的文件,跳过该来源"
+            )
             if on_missing is not None:
                 on_missing(message)
             else:

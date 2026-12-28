@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, SourceSpec, StageSpec
 from maxtech_backend.tools.c_product import pipeline
 from maxtech_backend.tools.c_product.constants import (
     CATEGORY_COLUMN,
@@ -14,7 +15,6 @@ from maxtech_backend.tools.c_product.constants import (
     SITE_ORDER,
     output_name,
 )
-from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, SourceSpec, StageSpec
 
 _OUT = output_name()
 
@@ -59,9 +59,21 @@ APP = AppSpec(
     input_example={
         "slot_values": {"input_dir": r"D:\待整理\7\C类产品"},
         "files": [
-            {"name": "US1库存-12.15（汇总）.xlsx", "source": "站点库存表 / 库存监测", "note": "站点代号 US；只读 MSKU、分类两列"},
-            {"name": "EU库存-12.14.xlsx", "source": "站点库存表 / 库存监测", "note": "站点代号 EU；「分类」在第 90 列(各站点位置不同，按表头定位)"},
-            {"name": "MX库存-12.14.xlsx", "source": "站点库存表 / 库存监测", "note": "一个站点一个文件；同站点多个文件会全部读入"},
+            {
+                "name": "US1库存-12.15（汇总）.xlsx",
+                "source": "站点库存表 / 库存监测",
+                "note": "站点代号 US；只读 MSKU、分类两列",
+            },
+            {
+                "name": "EU库存-12.14.xlsx",
+                "source": "站点库存表 / 库存监测",
+                "note": "站点代号 EU；「分类」在第 90 列(各站点位置不同，按表头定位)",
+            },
+            {
+                "name": "MX库存-12.14.xlsx",
+                "source": "站点库存表 / 库存监测",
+                "note": "一个站点一个文件；同站点多个文件会全部读入",
+            },
         ],
         "note": "文件名需形如 <站点>库存-<日期>.xlsx；工具产物「C类产品-*」会被自动跳过",
     },

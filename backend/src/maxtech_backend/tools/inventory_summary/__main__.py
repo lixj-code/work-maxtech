@@ -15,8 +15,12 @@ from maxtech_backend.tools.inventory_summary.pipeline import build_report
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = ArgumentParser(prog="python -m tools.inventory_summary", description="把各站点库存表汇总成一份 xlsx")
-    parser.add_argument("-d", "--dir", default=str(Path(r"D:\待整理\7") / INPUT_FOLDER), help="库存表所在文件夹")
+    parser = ArgumentParser(
+        prog="python -m tools.inventory_summary", description="把各站点库存表汇总成一份 xlsx"
+    )
+    parser.add_argument(
+        "-d", "--dir", default=str(Path(r"D:\待整理\7") / INPUT_FOLDER), help="库存表所在文件夹"
+    )
     parser.add_argument("-o", "--out", default="", help="产物路径, 默认写回输入文件夹")
     parser.add_argument(
         "--exclude",

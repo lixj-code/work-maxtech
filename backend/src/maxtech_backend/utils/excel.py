@@ -12,7 +12,6 @@ from __future__ import annotations
 import re
 import zipfile
 from collections.abc import Mapping, Sequence
-from datetime import date, datetime
 from io import BytesIO
 from os import PathLike
 from pathlib import Path
@@ -77,9 +76,7 @@ class _CsvTable:
         error: Exception | None = None
         for encoding in ("utf-8-sig", "gbk", "utf-8"):
             try:
-                frame = pd.read_csv(
-                    self.path, encoding=encoding, sep=sep, header=0, nrows=nrows
-                )
+                frame = pd.read_csv(self.path, encoding=encoding, sep=sep, header=0, nrows=nrows)
             except UnicodeDecodeError as exc:
                 error = exc
                 continue
@@ -198,7 +195,9 @@ class ExcelTool:
         bulk = sum(frame.shape[0] * frame.shape[1] for frame in frames.values()) >= BULK_CELLS
         # 大表写法把日期写成文本; 有日期列的表继续走 xlsxwriter, 保持真正的日期单元格
         bulk = bulk and not any(
-            pd.api.types.is_datetime64_any_dtype(dtype) for frame in frames.values() for dtype in frame.dtypes
+            pd.api.types.is_datetime64_any_dtype(dtype)
+            for frame in frames.values()
+            for dtype in frame.dtypes
         )
         if bulk:
             return ExcelTool._write_bulk(frames)
@@ -209,7 +208,9 @@ class ExcelTool:
             worksheet.write_row(0, 0, [str(col) for col in frame.columns])
             for c, col_name in enumerate(frame.columns):
                 # 空值统一转 None(xlsxwriter 跳过不写);数值列保持原生类型,避免写成文本
-                worksheet.write_column(1, c, frame[col_name].to_numpy(dtype=object, na_value=None).tolist())
+                worksheet.write_column(
+                    1, c, frame[col_name].to_numpy(dtype=object, na_value=None).tolist()
+                )
         workbook.close()
         return buffer.getvalue()
 
@@ -244,9 +245,17 @@ class ExcelTool:
                 if match and int(match.group(1)) in parts:
                     data = parts[int(match.group(1))]
                 elif shared.items and item.filename == "[Content_Types].xml":
-                    data = data.decode("utf-8").replace("</Types>", _SST_CONTENT + "</Types>").encode("utf-8")
+                    data = (
+                        data.decode("utf-8")
+                        .replace("</Types>", _SST_CONTENT + "</Types>")
+                        .encode("utf-8")
+                    )
                 elif shared.items and item.filename == "xl/_rels/workbook.xml.rels":
-                    data = data.decode("utf-8").replace("</Relationships>", _SST_REL + "</Relationships>").encode("utf-8")
+                    data = (
+                        data.decode("utf-8")
+                        .replace("</Relationships>", _SST_REL + "</Relationships>")
+                        .encode("utf-8")
+                    )
                 target.writestr(item, data)
             if shared.items:
                 target.writestr(_SST_PART, shared.xml())
@@ -272,7 +281,7 @@ class ExcelTool:
         return (
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
             '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            f'<sheetData>{"".join(rows)}</sheetData></worksheet>'
+            f"<sheetData>{''.join(rows)}</sheetData></worksheet>"
         )
 
     def _resolve(self, names: Sequence[str] | None) -> list[str]:
@@ -327,7 +336,9 @@ class ExcelTool:
         for name in names[1:]:
             actual = list(sheets[name].columns)
             if actual != expected:
-                raise ValueError(f"sheet [{name}] 的列与 [{reference}] 不一致:期望 {expected},实际 {actual}")
+                raise ValueError(
+                    f"sheet [{name}] 的列与 [{reference}] 不一致:期望 {expected},实际 {actual}"
+                )
 
 
 # ---------------------------------------------------------------- 大表写出的辅助函数
@@ -373,10 +384,7 @@ def _xml_text(text: str) -> str:
     """转义 XML 特殊字符, 去掉 XML 不允许的控制字符, 并按 Excel 上限截断。"""
     text = _XML_BAD.sub("", text[:32767])
     return (
-        text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace('"', "&quot;")
+        text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
     )
 
 
@@ -408,4 +416,3 @@ def _cell_xml(letter: str, row_index: int, value: object, shared: _SharedStrings
         return f'<c r="{reference}"><v>{value!r}</v></c>'
     text = value if isinstance(value, str) else str(value)
     return f'<c r="{reference}" t="s"><v>{shared.ref(text)}</v></c>'
-

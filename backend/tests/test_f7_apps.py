@@ -70,7 +70,7 @@ def _prepare_operation_input(root: Path) -> Path:
     for source in OP_SOURCES:
         columns = {col.src: ["A-1", "A-2"] for col in source.columns}
         frame = pd.DataFrame(columns)
-        for sheet in ([source.sheet] if source.sheet else ["Sheet1"]):
+        for sheet in [source.sheet] if source.sheet else ["Sheet1"]:
             file_path = folder / source.patterns[0].replace("*", "test")
             with pd.ExcelWriter(file_path, engine="xlsxwriter") as writer:
                 frame.to_excel(writer, sheet_name=sheet, index=False, startrow=source.header)

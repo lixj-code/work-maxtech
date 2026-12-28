@@ -180,7 +180,9 @@ def _dump_failure(page: Page, trigger: Locator, label: str) -> None:
         print(f"[导出配置] 存失败现场失败: {type(exc).__name__}: {exc}")
 
 
-def _pick_option(page: Page, trigger: Locator, name: str, label: str, retries: int = RETRIES) -> None:
+def _pick_option(
+    page: Page, trigger: Locator, name: str, label: str, retries: int = RETRIES
+) -> None:
     """点开一个 el-select 并按文案选选项, 选完回读显示值确认。"""
     options: list[str] = []
     for attempt in range(1, retries + 1):

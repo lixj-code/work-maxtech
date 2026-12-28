@@ -95,11 +95,32 @@ def test_record_submitted_marks_only_the_row_that_never_landed(monkeypatch, tmp_
 
 def test_merge_replaces_blank_entry_with_rebuilt_id():
     old = [
-        {"任务": "listing_ae", "编号": "", "报告名称": "", "状态": "未生成", "文件": "", "说明": "没编号"},
-        {"任务": "listing_us", "编号": "101", "报告名称": "Listing20261211", "状态": "已下载", "文件": "a.xlsx", "说明": ""},
+        {
+            "任务": "listing_ae",
+            "编号": "",
+            "报告名称": "",
+            "状态": "未生成",
+            "文件": "",
+            "说明": "没编号",
+        },
+        {
+            "任务": "listing_us",
+            "编号": "101",
+            "报告名称": "Listing20261211",
+            "状态": "已下载",
+            "文件": "a.xlsx",
+            "说明": "",
+        },
     ]
     fresh = [
-        {"任务": "listing_ae", "编号": "105", "报告名称": "Listing20261211", "状态": "已下载", "文件": "b.xlsx", "说明": ""},
+        {
+            "任务": "listing_ae",
+            "编号": "105",
+            "报告名称": "Listing20261211",
+            "状态": "已下载",
+            "文件": "b.xlsx",
+            "说明": "",
+        },
     ]
 
     merged = _merge_results(old, fresh)

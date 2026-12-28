@@ -8,8 +8,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
-
 from conftest import stub_app
+
 from maxtech_backend.execution import RunContext
 from maxtech_backend.tools.fba_inventory_health_report.pipeline import parse_filename, run
 

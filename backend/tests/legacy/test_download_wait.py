@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import datetime as dt
 from pathlib import Path
 
 import pytest
@@ -37,9 +36,18 @@ class _Page:
 def manifest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     task = Task(name="asin_us_261110", page="performance_asin", countries=("US",))
     results = [
-        {"任务": task.name, "编号": "2131", "报告名称": "产品表现ASIN", "状态": "已提交", "文件": "", "说明": ""}
+        {
+            "任务": task.name,
+            "编号": "2131",
+            "报告名称": "产品表现ASIN",
+            "状态": "已提交",
+            "文件": "",
+            "说明": "",
+        }
     ]
-    monkeypatch.setattr(export_center, "read_manifest", lambda _p: (results, {task.name: task}, None, None))
+    monkeypatch.setattr(
+        export_center, "read_manifest", lambda _p: (results, {task.name: task}, None, None)
+    )
     monkeypatch.setattr(export_center, "wait_idle", lambda *_a, **_k: None)
     monkeypatch.setattr(export_center, "_wait_rows", lambda *_a, **_k: True)
     monkeypatch.setattr(export_center, "_scan", lambda _p: ({}, [], 1))
@@ -47,7 +55,9 @@ def manifest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     return task
 
 
-def test_keeps_waiting_until_the_row_is_ready(manifest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_keeps_waiting_until_the_row_is_ready(
+    manifest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     page = _Page()
     statuses = iter(["pending", "pending", "ready"])
     seen: list[str] = []
@@ -63,7 +73,9 @@ def test_keeps_waiting_until_the_row_is_ready(manifest, tmp_path: Path, monkeypa
     monkeypatch.setattr(
         export_center,
         "_save_download",
-        lambda *a, **k: export_center._result(k["task"], k["task_id"], k["name"], "已下载", "f.xlsx"),
+        lambda *a, **k: export_center._result(
+            k["task"], k["task_id"], k["name"], "已下载", "f.xlsx"
+        ),
     )
 
     results, _ = export_center.download_from_manifest(page, Path("m.json"), tmp_path, interval_s=1)
@@ -90,7 +102,9 @@ def test_gives_up_only_after_wait_s_and_says_how_long_it_waited(
 
 def test_failed_row_stops_immediately(manifest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     page = _Page()
-    monkeypatch.setattr(export_center, "_locate_row", lambda *_a: _Row("生成失败 单次导出最多100万行"))
+    monkeypatch.setattr(
+        export_center, "_locate_row", lambda *_a: _Row("生成失败 单次导出最多100万行")
+    )
 
     results, _ = export_center.download_from_manifest(
         page, Path("m.json"), tmp_path, wait_s=600, interval_s=1

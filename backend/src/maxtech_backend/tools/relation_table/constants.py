@@ -7,8 +7,6 @@
 清洗规则沿用 2026-11-18 定稿版本。
 """
 
-from maxtech_backend.utils.sites import SITE_CODE  # 中文站点名→代码的唯一映射(与销量对比共用)
-
 # ===== 输出命名(CLI 与网站编排共用) =====
 OUTPUT_PREFIX = "relation_table"  # 输出文件名前缀, 自动带当天日期 yyyy.mm.dd
 SUMMARY_SHEET = "MSKU汇总"  # 第一张 sheet: 最终结果(组合键 + 8 个数据列)
@@ -23,7 +21,9 @@ PAIR_COLS: tuple[tuple[str, str], ...] = (("店铺&MSKU", "店铺"), ("站点&MS
 # 分组 sheet 的列: 分组已体现为 sheet 名, 不再重复一列
 DETAIL_COLS: list[str] = [name for name, _ in PAIR_COLS] + ["来源", *DATA_COLS]
 
-MSKU_SEP_PATTERN = r"[,，;；、\n\r]+"  # MSKU 多值分隔符(顿号/逗号/分号/换行);空格不算——MSKU 内部可含空格
+MSKU_SEP_PATTERN = (
+    r"[,，;；、\n\r]+"  # MSKU 多值分隔符(顿号/逗号/分号/换行);空格不算——MSKU 内部可含空格
+)
 
 # ===== 清洗常量(2026-11-18 阶段 2 定稿) =====
 PLACEHOLDER = "-"  # 占位符,数据列精确匹配后置空
@@ -34,7 +34,16 @@ BRACKET_PATTERN = r"[（(][^（）()]*[)）]"  # 站点去括号及内容,如 US
 # ===== MSKU 汇总(2026-12-01 定稿: 组合键 + 8 个数据列) =====
 SUMMARY_KEY: tuple[str, ...] = ("店铺", "站点", "MSKU")  # 汇总主键,一个 MSKU 一行
 SUMMARY_OUT_COLS: tuple[str, ...] = (
-    "店铺&MSKU", "站点&MSKU", "店铺", "站点", "ASIN", "MSKU", "SKU", "SPU", "品类", "品牌",
+    "店铺&MSKU",
+    "站点&MSKU",
+    "店铺",
+    "站点",
+    "ASIN",
+    "MSKU",
+    "SKU",
+    "SPU",
+    "品类",
+    "品牌",
 )  # 汇总 sheet 的输出列
 # 分组顺序 = 输出 sheet 顺序 = 汇总取值优先级(同主键多行时前面的分组优先)
 GROUP_ORDER: tuple[str, ...] = ("Listing", "销量统计", "产品表现", "库存状况报告")

@@ -35,15 +35,14 @@ from lingxing_download.ui.export_dialog import (
     prepare_export_fields,
     wait_submit_notice,
 )
-from lingxing_download.ui.table import table_total, wait_total_settled
-
+from lingxing_download.ui.sales_stat_dialog import select_all_headers
+from lingxing_download.ui.sales_stat_dialog import set_currency as set_sales_stat_currency
 from lingxing_download.ui.sales_stat_dialog import (
-    select_all_headers,
-    set_currency as set_sales_stat_currency,
     set_date_granularity as set_sales_stat_date_granularity,
-    set_dimension as set_sales_stat_dimension,
-    set_display as set_sales_stat_display,
 )
+from lingxing_download.ui.sales_stat_dialog import set_dimension as set_sales_stat_dimension
+from lingxing_download.ui.sales_stat_dialog import set_display as set_sales_stat_display
+from lingxing_download.ui.table import table_total, wait_total_settled
 from lingxing_download.ui.toolbar import (
     button_dump,
     click_export,

@@ -117,15 +117,15 @@ def build_comparison(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
     agg = agg[agg["SPU"] != "-"]
 
     # 3.5 构建索引(当前周期的 站点+SPU+产品线 -> 运营)
-    idx = agg.loc[agg["分类"] == PERIODS[0], ["站点", "运营", "SPU", "产品线"]].set_index(["站点", "SPU", "产品线"])
+    idx = agg.loc[agg["分类"] == PERIODS[0], ["站点", "运营", "SPU", "产品线"]].set_index(
+        ["站点", "SPU", "产品线"]
+    )
 
     # 3.6 透视 + 回填 + 多级列转单级
     # 用 groupby+unstack 而不是 pivot_table: 后者在 33k 行 5 指标上要 5 秒(内部多建一层
     # MultiIndex 并逐列重排), 这里 0.02 秒; 列顺序由下面的 ``reindex`` 统一, 值完全等价。
     transposed = (
-        agg.groupby([*_PIVOT_INDEX, "分类"], sort=True)[list(_PIVOT_VALUES)]
-        .sum()
-        .unstack("分类")
+        agg.groupby([*_PIVOT_INDEX, "分类"], sort=True)[list(_PIVOT_VALUES)].sum().unstack("分类")
     )
     filtered = transposed.reindex(idx.index)
     filtered["运营"] = idx["运营"]
@@ -139,29 +139,53 @@ def build_comparison(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
         # 销量 0 而销额 > 0(退款/赠品/销量列缺失)时, 直接相除会得到 inf;
         # inf 不算 NaN, 后面 fillna 清不掉, 写到 xlsx 会让整个任务失败。分母先掩成 NaN 再补 0。
         qty = new_df[f"销量_{period}"].replace(0, np.nan)
-        new_df[f"客单价_{period}"] = (new_df[f"销额_{period}"] / qty).round(2).fillna(0).astype(float)
+        new_df[f"客单价_{period}"] = (
+            (new_df[f"销额_{period}"] / qty).round(2).fillna(0).astype(float)
+        )
 
-    new_df["客单价_环比"] = _ratio(new_df["客单价_当前周期"], new_df["客单价_环比周期"]).round(3).astype(float)
-    new_df["客单价_同期环比"] = (
-        _ratio(new_df["客单价_同比周期"], new_df["客单价_同比周期的环比周期"]).round(3).astype(float)
+    new_df["客单价_环比"] = (
+        _ratio(new_df["客单价_当前周期"], new_df["客单价_环比周期"]).round(3).astype(float)
     )
-    new_df["客单价_同比"] = _ratio(new_df["客单价_当前周期"], new_df["客单价_同比周期"]).round(3).astype(float)
+    new_df["客单价_同期环比"] = (
+        _ratio(new_df["客单价_同比周期"], new_df["客单价_同比周期的环比周期"])
+        .round(3)
+        .astype(float)
+    )
+    new_df["客单价_同比"] = (
+        _ratio(new_df["客单价_当前周期"], new_df["客单价_同比周期"]).round(3).astype(float)
+    )
 
-    new_df["销量_环比"] = _ratio(new_df["销量_当前周期"], new_df["销量_环比周期"]).round(3).astype(float)
+    new_df["销量_环比"] = (
+        _ratio(new_df["销量_当前周期"], new_df["销量_环比周期"]).round(3).astype(float)
+    )
     new_df["销量_同期环比"] = (
         _ratio(new_df["销量_同比周期"], new_df["销量_同比周期的环比周期"]).round(3).astype(float)
     )
-    new_df["销量_同比"] = _ratio(new_df["销量_当前周期"], new_df["销量_同比周期"]).round(3).astype(float)
-    new_df["销量_环比数值变化"] = (new_df["销量_当前周期"] - new_df["销量_环比周期"]).fillna(0).round(0).astype(int)
-    new_df["销量_同比数值变化"] = (new_df["销量_当前周期"] - new_df["销量_同比周期"]).fillna(0).round(0).astype(int)
+    new_df["销量_同比"] = (
+        _ratio(new_df["销量_当前周期"], new_df["销量_同比周期"]).round(3).astype(float)
+    )
+    new_df["销量_环比数值变化"] = (
+        (new_df["销量_当前周期"] - new_df["销量_环比周期"]).fillna(0).round(0).astype(int)
+    )
+    new_df["销量_同比数值变化"] = (
+        (new_df["销量_当前周期"] - new_df["销量_同比周期"]).fillna(0).round(0).astype(int)
+    )
 
-    new_df["销额_环比"] = _ratio(new_df["销额_当前周期"], new_df["销额_环比周期"]).round(3).astype(float)
+    new_df["销额_环比"] = (
+        _ratio(new_df["销额_当前周期"], new_df["销额_环比周期"]).round(3).astype(float)
+    )
     new_df["销额_同期环比"] = (
         _ratio(new_df["销额_同比周期"], new_df["销额_同比周期的环比周期"]).round(3).astype(float)
     )
-    new_df["销额_同比"] = _ratio(new_df["销额_当前周期"], new_df["销额_同比周期"]).round(3).astype(float)
-    new_df["销额_环比数值变化"] = (new_df["销额_当前周期"] - new_df["销额_环比周期"]).fillna(0).round(0).astype(int)
-    new_df["销额_同比数值变化"] = (new_df["销额_当前周期"] - new_df["销额_同比周期"]).fillna(0).round(0).astype(int)
+    new_df["销额_同比"] = (
+        _ratio(new_df["销额_当前周期"], new_df["销额_同比周期"]).round(3).astype(float)
+    )
+    new_df["销额_环比数值变化"] = (
+        (new_df["销额_当前周期"] - new_df["销额_环比周期"]).fillna(0).round(0).astype(int)
+    )
+    new_df["销额_同比数值变化"] = (
+        (new_df["销额_当前周期"] - new_df["销额_同比周期"]).fillna(0).round(0).astype(int)
+    )
 
     new_df["小类排名_环比排名变化"] = (
         (new_df["小类排名_环比周期"] - new_df["小类排名_当前周期"]).fillna(0).round(0).astype(int)
@@ -170,7 +194,10 @@ def build_comparison(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
         (new_df["小类排名_同比周期"] - new_df["小类排名_当前周期"]).fillna(0).round(0).astype(int)
     )
     new_df["小类排名_同期环比排名变化"] = (
-        (new_df["小类排名_同比周期的环比周期"] - new_df["小类排名_同比周期"]).fillna(0).round(0).astype(int)
+        (new_df["小类排名_同比周期的环比周期"] - new_df["小类排名_同比周期"])
+        .fillna(0)
+        .round(0)
+        .astype(int)
     )
 
     new_df["广告占比_环比数值变化"] = (
@@ -180,20 +207,29 @@ def build_comparison(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
         (new_df["广告占比_当前周期"] - new_df["广告占比_同比周期"]).fillna(0).round(3).astype(float)
     )
     new_df["广告占比_同期环比数值变化"] = (
-        (new_df["广告占比_同比周期"] - new_df["广告占比_同比周期的环比周期"]).fillna(0).round(3).astype(float)
+        (new_df["广告占比_同比周期"] - new_df["广告占比_同比周期的环比周期"])
+        .fillna(0)
+        .round(3)
+        .astype(float)
     )
 
-    new_df["利润_环比数值变化"] = (new_df["利润_当前周期"] - new_df["利润_环比周期"]).fillna(0).round(0).astype(int)
-    new_df["利润_同比数值变化"] = (new_df["利润_当前周期"] - new_df["利润_同比周期"]).fillna(0).round(0).astype(int)
-    new_df["利润_环比"] = _ratio(
-        new_df["利润_当前周期"], new_df["利润_环比周期"], profit=True
-    ).round(3).astype(float)
-    new_df["利润_同比"] = _ratio(
-        new_df["利润_当前周期"], new_df["利润_同比周期"], profit=True
-    ).round(3).astype(float)
-    new_df["利润_同期环比"] = _ratio(
-        new_df["利润_同比周期"], new_df["利润_同比周期的环比周期"], profit=True
-    ).round(3).astype(float)
+    new_df["利润_环比数值变化"] = (
+        (new_df["利润_当前周期"] - new_df["利润_环比周期"]).fillna(0).round(0).astype(int)
+    )
+    new_df["利润_同比数值变化"] = (
+        (new_df["利润_当前周期"] - new_df["利润_同比周期"]).fillna(0).round(0).astype(int)
+    )
+    new_df["利润_环比"] = (
+        _ratio(new_df["利润_当前周期"], new_df["利润_环比周期"], profit=True).round(3).astype(float)
+    )
+    new_df["利润_同比"] = (
+        _ratio(new_df["利润_当前周期"], new_df["利润_同比周期"], profit=True).round(3).astype(float)
+    )
+    new_df["利润_同期环比"] = (
+        _ratio(new_df["利润_同比周期"], new_df["利润_同比周期的环比周期"], profit=True)
+        .round(3)
+        .astype(float)
+    )
 
     # 列重排
     aux = new_df.reindex(columns=_aux_columns())

@@ -14,10 +14,11 @@ from __future__ import annotations
 
 import re
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
@@ -120,7 +121,9 @@ def safe_name(text: str) -> str:
 def output_name(key: str, date: str) -> str:
     country, city = split_group_key(key)
     if country:
-        return OUTPUT_NAME_TEMPLATE.format(country=safe_name(country), date=date, city=safe_name(city))
+        return OUTPUT_NAME_TEMPLATE.format(
+            country=safe_name(country), date=date, city=safe_name(city)
+        )
     return OUTPUT_NAME_NO_COUNTRY.format(date=date, city=safe_name(city))
 
 
@@ -262,7 +265,9 @@ def read_sheet1(
         blank_group_rows = 0
         rows_total = 0
         max_row = sheet.max_row or 1
-        for offset, row in enumerate(sheet.iter_rows(min_row=2, max_row=max_row, max_col=group_index), start=1):
+        for offset, row in enumerate(
+            sheet.iter_rows(min_row=2, max_row=max_row, max_col=group_index), start=1
+        ):
             cells = [_snapshot(cell) for cell in row]
             if len(cells) < group_index:
                 cells.extend(

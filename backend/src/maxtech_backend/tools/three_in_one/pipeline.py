@@ -12,7 +12,13 @@ from maxtech_backend.tools.three_in_one.constants import INPUT_PATTERN, OUTPUT_S
 from maxtech_backend.tools.three_in_one.core import RESULT_SHEET, SHEET_NAMES, merge_three_in_one
 from maxtech_backend.utils.excel import ExcelTool
 from maxtech_backend.utils.files import glob_any, is_within
-from maxtech_backend.utils.preflight import XLS_ROWS_WARNING, file_item, report, slot_check, source_row
+from maxtech_backend.utils.preflight import (
+    XLS_ROWS_WARNING,
+    file_item,
+    report,
+    slot_check,
+    source_row,
+)
 
 
 def _input_dir(inputs: dict[str, Any]) -> Path | None:

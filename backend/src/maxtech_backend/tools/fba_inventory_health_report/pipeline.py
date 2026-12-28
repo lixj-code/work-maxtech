@@ -24,7 +24,13 @@ import pandas as pd
 
 from maxtech_backend.tools.fba_inventory_health_report.constants import PATTERN, SOURCE
 from maxtech_backend.utils.files import glob_any
-from maxtech_backend.utils.preflight import file_item, report, slot_check, source_row, summarize_items
+from maxtech_backend.utils.preflight import (
+    file_item,
+    report,
+    slot_check,
+    source_row,
+    summarize_items,
+)
 
 # 文件名里的时间戳形如「2026-11-26 23_59_59」, 只取日期部分; 取最后一个 = 结束日期
 _TS_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2}) \d{2}_\d{2}_\d{2}")

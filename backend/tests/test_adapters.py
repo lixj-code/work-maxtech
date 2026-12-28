@@ -140,8 +140,12 @@ def test_normalize_dates_merges_periods_and_clears_old_rank() -> None:
 
 def test_period_from_filename_extracts_same_month_windows() -> None:
     """月粒度导出日期列只剩月份, 但文件名带完整区间: 同月两个窗口须解析成不同周期。"""
-    a = period_from_filename(r"D:\待整理\7\销量对比\产品表现 MSKU 月 2025.12.06-2025.12.12 全站.xlsx")
-    b = period_from_filename(r"D:\待整理\7\销量对比\产品表现 MSKU 月 2025.12.13-2025.12.19 全站.xlsx")
+    a = period_from_filename(
+        r"D:\待整理\7\销量对比\产品表现 MSKU 月 2025.12.06-2025.12.12 全站.xlsx"
+    )
+    b = period_from_filename(
+        r"D:\待整理\7\销量对比\产品表现 MSKU 月 2025.12.13-2025.12.19 全站.xlsx"
+    )
 
     assert a == "2025-12-06~2025-12-12"
     assert b == "2025-12-13~2025-12-19"
@@ -150,8 +154,14 @@ def test_period_from_filename_extracts_same_month_windows() -> None:
 
 def test_period_from_filename_cross_month_and_formats() -> None:
     """跨月窗口保留完整起止; 兼容 . / - 分隔与 ~ 区间号。"""
-    assert period_from_filename("产品表现 MSKU 月 2025.11.29-2025.12.05 全站.xlsx") == "2025-11-29~2025-12-05"
-    assert period_from_filename("产品表现 MSKU 月 2026-12-06~2026-12-12 全站.xlsx") == "2026-12-06~2026-12-12"
+    assert (
+        period_from_filename("产品表现 MSKU 月 2025.11.29-2025.12.05 全站.xlsx")
+        == "2025-11-29~2025-12-05"
+    )
+    assert (
+        period_from_filename("产品表现 MSKU 月 2026-12-06~2026-12-12 全站.xlsx")
+        == "2026-12-06~2026-12-12"
+    )
 
 
 def test_period_from_filename_returns_none_without_range() -> None:
@@ -183,9 +193,7 @@ def test_with_period_from_filename_falls_back_when_unparseable() -> None:
 
 
 def test_normalize_dates_single_period_is_noop() -> None:
-    frame = pd.DataFrame(
-        {"日期": ["2026-10-01~2026-10-07"] * 2, "小类排名": [5, 6]}
-    )
+    frame = pd.DataFrame({"日期": ["2026-10-01~2026-10-07"] * 2, "小类排名": [5, 6]})
     out = normalize_dates(frame)
 
     assert out["日期"].tolist() == ["2026-10-01~2026-10-07"] * 2

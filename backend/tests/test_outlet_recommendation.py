@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-
 from conftest import stub_app
+
 from maxtech_backend.execution import RunContext
 from maxtech_backend.tools.outlet_recommendation.constants import (
     DERIVED_COLS,
@@ -129,8 +129,12 @@ def test_filter_keeps_only_outlet_rows() -> None:
 def test_filter_is_whitespace_and_case_tolerant() -> None:
     frame = normalize_frame(_frame(**_base([" create outlet deal "])))[0]
     assert len(keep_outlet_rows(frame)) == 1
+
+
 def test_missing_filter_column_raises() -> None:
-    frame = _frame(**{"文件名": ["x.txt"], "snapshot-date": ["2026-12-07"], "sku": ["S"], "asin": ["A"]})
+    frame = _frame(
+        **{"文件名": ["x.txt"], "snapshot-date": ["2026-12-07"], "sku": ["S"], "asin": ["A"]}
+    )
     with pytest.raises(ValueError, match="缺少关键列"):
         normalize_frame(frame)
 

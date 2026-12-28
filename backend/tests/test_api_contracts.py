@@ -90,9 +90,7 @@ def test_apps_list_sorted_by_category_then_order() -> None:
     assert apps, "至少要注册一个应用"
     keys = [(item["category"], item["order"]) for item in apps]
     assert keys == sorted(keys)
-    assert {"relation_table", "three_in_one", "sales_comparison"} <= {
-        item["id"] for item in apps
-    }
+    assert {"relation_table", "three_in_one", "sales_comparison"} <= {item["id"] for item in apps}
 
 
 @pytest.mark.parametrize(

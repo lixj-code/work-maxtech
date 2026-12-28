@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, SourceSpec, StageSpec
 from maxtech_backend.tools.three_in_one import pipeline
 from maxtech_backend.tools.three_in_one.constants import INPUT_PATTERN
-from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, SourceSpec, StageSpec
 
 _THREE_MAPPING = {"站点": "站点", "SPU": "SPU", "数据列": "第 8 列起全部列"}
 
@@ -58,7 +58,11 @@ APP = AppSpec(
     input_example={
         "slot_values": {"source_file": r"D:\待整理\7\三合一-2026-11.xlsx", "input_dir": None},
         "files": [
-            {"name": "三合一-2026-11.xlsx", "source": "三合一文件", "note": "需含 利润/销量/销额 三张表"}
+            {
+                "name": "三合一-2026-11.xlsx",
+                "source": "三合一文件",
+                "note": "需含 利润/销量/销额 三张表",
+            }
         ],
         "note": "也可以只填文件夹;目录里只留一份,多份需指定",
     },

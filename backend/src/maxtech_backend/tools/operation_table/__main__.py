@@ -11,8 +11,13 @@ from maxtech_backend.utils.excel import ExcelTool
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = ArgumentParser(prog="python -m tools.operation_table", description="按来源取列, 出 产品成本 / 产品重量 / Listing 三张表")
-    parser.add_argument("-d", "--dir", default=str(Path(r"D:\待整理\7") / INPUT_FOLDER), help="运营表文件夹")
+    parser = ArgumentParser(
+        prog="python -m tools.operation_table",
+        description="按来源取列, 出 产品成本 / 产品重量 / Listing 三张表",
+    )
+    parser.add_argument(
+        "-d", "--dir", default=str(Path(r"D:\待整理\7") / INPUT_FOLDER), help="运营表文件夹"
+    )
     parser.add_argument("-o", "--out", default="", help="产物路径, 默认写回输入文件夹")
     args = parser.parse_args(argv)
 

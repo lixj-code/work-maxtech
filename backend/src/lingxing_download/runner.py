@@ -274,9 +274,7 @@ def run(
                     # 领星明确拒绝(如数据超过 100 万行): 同样的筛选重来还是被拒, 不重试
                     opened.discard(exporter.page_key)
                     log(f"[建任务] {task.name} 被领星拒绝: {exc}")
-                    build_failed.append(
-                        {"任务": task.name, "说明": f"领星拒绝导出: {exc}"}
-                    )
+                    build_failed.append({"任务": task.name, "说明": f"领星拒绝导出: {exc}"})
                     continue
                 except Exception as exc:
                     # 页面可能没开成, 下个同页面任务重新加载; 单个站点出错不中断整批
@@ -357,9 +355,7 @@ def run(
                         results, tasks=tasks, start=start, end=end
                     )
                 # 认领不齐当场重建成, 不把「少一条」留到下次点下载才处理
-                missing_tasks = [
-                    task for task in submitted if not _has_id(results, task.name)
-                ]
+                missing_tasks = [task for task in submitted if not _has_id(results, task.name)]
                 if missing_tasks and not manual:
                     log(
                         f"[重建] {len(missing_tasks)} 条没进导出中心, 本批内重建: "
@@ -434,8 +430,10 @@ def run(
                         timeout_s=timeout_s,
                         interval_s=interval_s,
                     )
-                log("全部生成成功, 任务编号: "
-                    + ", ".join(f"{row.task_id}({row.name})" for row in rows))
+                log(
+                    "全部生成成功, 任务编号: "
+                    + ", ".join(f"{row.task_id}({row.name})" for row in rows)
+                )
                 _stage("download", f"下载 {len(rows)} 个文件")
                 with timing.timed("下载"):
                     results, manifest = export_center.download_all(
@@ -470,9 +468,13 @@ def run(
     for item in ok:
         print(f"[OK] {item['任务']} 编号={item['编号']} {item['报告名称']}\n     -> {item['文件']}")
     for item in pending:
-        print(f"[未生成] {item['任务']} 编号={item['编号']} {item['报告名称']}\n         {item['说明']}")
+        print(
+            f"[未生成] {item['任务']} 编号={item['编号']} {item['报告名称']}\n         {item['说明']}"
+        )
     for item in bad:
-        print(f"[FAIL] {item['任务']} 编号={item['编号']} {item['报告名称']}\n       {item['说明']}")
+        print(
+            f"[FAIL] {item['任务']} 编号={item['编号']} {item['报告名称']}\n       {item['说明']}"
+        )
     for item in skipped:
         print(f"[SKIP] {item['任务']} {item['说明']}")
     for item in build_failed:
@@ -485,10 +487,7 @@ def run(
     )
     if pending:
         ids = ", ".join(f"{item['任务']}={item['编号']}" for item in pending if item["编号"])
-        log(
-            "未生成的任务已建在导出中心, 等它生成完可以直接下(不用重新建): "
-            f'--download-ids "{ids}"'
-        )
+        log(f'未生成的任务已建在导出中心, 等它生成完可以直接下(不用重新建): --download-ids "{ids}"')
     log(f"总耗时 {timing.elapsed(batch_start)}")
     print(timing.summary())
     return 0 if not bad and not build_failed and not pending else 1

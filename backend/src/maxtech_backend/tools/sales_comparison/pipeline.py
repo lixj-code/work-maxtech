@@ -160,9 +160,7 @@ def run(ctx: Any, *, profile: SalesProfile = DEFAULT_PROFILE) -> None:
             }
         )
 
-    rows, matched = reader.load(
-        relation_df, want_dump=dump, on_file=on_file
-    )
+    rows, matched = reader.load(relation_df, want_dump=dump, on_file=on_file)
     stage.done(f"{len(rows):,} 行进入对比")
 
     # 4) 对比计算
@@ -297,8 +295,7 @@ def preflight(
             "input_dir",
             ok=dir_ok,
             message=(
-                f"数据文件夹已就绪 · 找到 {len(all_items)} 个相关文件" if dir_ok
-                else relation_error
+                f"数据文件夹已就绪 · 找到 {len(all_items)} 个相关文件" if dir_ok else relation_error
             ),
             matched_files=all_items,
             missing_patterns=[] if dir_ok else [RELATION_PATTERN, profile.pattern],
@@ -378,5 +375,3 @@ def preflight(
         file_count=summary["file_count"],
         estimated_rows=summary["estimated_rows"],
     )
-
-

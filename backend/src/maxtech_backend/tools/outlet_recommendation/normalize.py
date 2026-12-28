@@ -18,7 +18,6 @@ import pandas as pd
 
 from maxtech_backend.tools.outlet_recommendation.constants import (
     ALIASES,
-    DERIVED_COLS,
     FILTER_COL,
     FILTER_VALUE,
     KEY_COLS,
@@ -119,7 +118,9 @@ class Normalized:
         return [col for col in SOURCE_COLS if col not in self.mapping]
 
 
-def normalize_frame(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, str], list[str], dict[str, list[str]]]:
+def normalize_frame(
+    frame: pd.DataFrame,
+) -> tuple[pd.DataFrame, dict[str, str], list[str], dict[str, list[str]]]:
     """原表 -> ``OUTPUT_COLS`` 列的统一表(不筛行)。返回 ``(表, 映射, 未识别列, 重复命中)``。
 
     :raises ValueError: 缺 ``文件名`` / ``snapshot-date`` / ``sku`` 或 ``recommended-action``
@@ -145,7 +146,9 @@ def normalize_frame(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, str], 
         )
 
     chosen = [mapping[col] for col in SOURCE_COLS if col in mapping]
-    out = frame.loc[:, chosen].rename(columns={raw: col for col, raw in mapping.items() if col in SOURCE_COLS})
+    out = frame.loc[:, chosen].rename(
+        columns={raw: col for col, raw in mapping.items() if col in SOURCE_COLS}
+    )
     out = out.reindex(columns=SOURCE_COLS)
     return add_derived(out), mapping, unmapped, duplicated
 

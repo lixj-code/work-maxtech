@@ -166,7 +166,9 @@ def rows() -> list[SalesRow]:
     ):
         for period, qty, amount, ads, profit, rank in data:
             rows.append(
-                make_row(period, spu, group, qty=qty, amount=amount, ads=ads, profit=profit, rank=rank)
+                make_row(
+                    period, spu, group, qty=qty, amount=amount, ads=ads, profit=profit, rank=rank
+                )
             )
     return rows
 
@@ -239,9 +241,15 @@ def test_amount_with_no_qty_keeps_price_finite() -> None:
     这是唯一能挡住「整份销量对比任务失败」的用例: inf 不是 NaN, 老的 fillna(0) 清不掉,
     一路带到 xlsxwriter 会抛 TypeError, 任务报 E_INTERNAL 且没有任何产物。
     """
-    rows = [make_row(p, "SPU-Z", "深圳", qty=0, amount=100.0, ads=10.0, profit=5.0, rank=10) for p in PERIODS]
+    rows = [
+        make_row(p, "SPU-Z", "深圳", qty=0, amount=100.0, ads=10.0, profit=5.0, rank=10)
+        for p in PERIODS
+    ]
     # 对比层要求「其他」组也非空, 否则该组直接抛 ValueError
-    rows += [make_row(p, "SPU-Y", "其他", qty=1, amount=10.0, ads=1.0, profit=1.0, rank=20) for p in PERIODS]
+    rows += [
+        make_row(p, "SPU-Y", "其他", qty=1, amount=10.0, ads=1.0, profit=1.0, rank=20)
+        for p in PERIODS
+    ]
     aux = compare(rows)["深圳-辅助表"].set_index("SPU_")
     z = aux.loc["SPU-Z"]
 

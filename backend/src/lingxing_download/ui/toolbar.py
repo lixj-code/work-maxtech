@@ -242,4 +242,3 @@ def pause_for_manual(page: Page, name: str) -> None:
     page.bring_to_front()
     print(f"\n[手动确认] {name}: 页面设置已自动完成, 请在浏览器里核对(可手动修正)。")
     input("           确认无误后回到终端按回车继续导出...")
-

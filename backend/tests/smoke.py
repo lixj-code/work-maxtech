@@ -49,7 +49,7 @@ def main() -> int:
     if not pre.get("ok"):
         raise SystemExit("预检不通过,停止")
 
-    print(f"[2/4] 创建任务")
+    print("[2/4] 创建任务")
     run = call("POST", "/runs", {"app_id": app_id, "inputs": inputs})
     run_id = run["run_id"]
     print(f"      run_id={run_id} status={run['status']} output={run['output_dir']}")

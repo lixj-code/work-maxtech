@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import openpyxl
+from conftest import stub_app
 from openpyxl.comments import Comment
 from openpyxl.styles import PatternFill
 
-from conftest import stub_app
 from maxtech_backend.execution import RunContext
 from maxtech_backend.tools.inventory_summary.constants import output_name
 from maxtech_backend.tools.inventory_summary.pipeline import run
@@ -17,8 +17,17 @@ from maxtech_backend.tools.inventory_summary.reader import read_table, site_from
 APP = stub_app("inventory_summary", ("read", "write"))
 
 _COLUMNS = [
-    "品类", "(Child)ASIN", "产品编码", "SKU", "MSKU", "fulfillable",
-    "30d销量", "7d日均销量", "加权日均销量", "1d日销量", "运营",
+    "品类",
+    "(Child)ASIN",
+    "产品编码",
+    "SKU",
+    "MSKU",
+    "fulfillable",
+    "30d销量",
+    "7d日均销量",
+    "加权日均销量",
+    "1d日销量",
+    "运营",
 ]
 _YELLOW = PatternFill("solid", start_color="FFFFFF00", end_color="FFFFFF00")
 _BLUE = PatternFill("solid", start_color="FFDAF7FA", end_color="FFDAF7FA")
@@ -50,7 +59,19 @@ def _write_book(path: Path, *, alias: bool = False, rows: list[list] | None = No
 
 
 def _row(msku: str, operator: str, sales: int = 100) -> list:
-    return ["3C03-保护膜", f"B0{msku}", "Procase-X", "SKU-1", msku, 10, sales, 3.5, 3.2, 2, operator]
+    return [
+        "3C03-保护膜",
+        f"B0{msku}",
+        "Procase-X",
+        "SKU-1",
+        msku,
+        10,
+        sales,
+        3.5,
+        3.2,
+        2,
+        operator,
+    ]
 
 
 def test_site_from_filename() -> None:
@@ -85,7 +106,14 @@ def test_fast_reader_matches_openpyxl(tmp_path) -> None:
     from maxtech_backend.tools.inventory_summary import reader as slow
 
     path = tmp_path / "AE库存-1.1.xlsx"
-    _write_book(path, rows=[_row("MSKU-1", "唐雪", 10), _row("MSKU-NEW", "唐雪", 20), _row("MSKU-2", "毛烨程", 30)])
+    _write_book(
+        path,
+        rows=[
+            _row("MSKU-1", "唐雪", 10),
+            _row("MSKU-NEW", "唐雪", 20),
+            _row("MSKU-2", "毛烨程", 30),
+        ],
+    )
     fast = read_table(path)
     indexes, headers, _missing, kept, skipped_empty, skipped_operator = slow._read_values(
         path, sheet="库存监测", exclude_operators=slow.EXCLUDE_OPERATORS
@@ -136,15 +164,34 @@ def test_run_writes_sheets_in_reference_order(tmp_path) -> None:
     merged = workbook["合并"]
     assert merged.auto_filter.ref == "A1:L4"
     assert [cell.value for cell in merged[1]] == [
-        "站点", "ASIN", "品类", "产品编码", "SKU", "MSKU", "fulfillable",
-        "30d销量", "7d日均销量", "加权日均销量", "1d日销量", "运营",
+        "站点",
+        "ASIN",
+        "品类",
+        "产品编码",
+        "SKU",
+        "MSKU",
+        "fulfillable",
+        "30d销量",
+        "7d日均销量",
+        "加权日均销量",
+        "1d日销量",
+        "运营",
     ]
     assert [merged.cell(row, 1).value for row in range(2, 5)] == ["US", "JP", "MX"]
     assert merged.cell(2, 6).fill.fgColor.rgb == "FFFFFF00"  # 合并表也带颜色
     assert merged.cell(2, 6).comment.text == "3个月内新品"
     assert [cell.value for cell in workbook["US"][1]] == [
-        "(Child)ASIN", "品类", "产品编码", "SKU", "MSKU", "fulfillable",
-        "30d销量", "7d日均销量", "加权日均销量", "1d日销量", "运营",
+        "(Child)ASIN",
+        "品类",
+        "产品编码",
+        "SKU",
+        "MSKU",
+        "fulfillable",
+        "30d销量",
+        "7d日均销量",
+        "加权日均销量",
+        "1d日销量",
+        "运营",
     ]
     assert workbook["US"].cell(2, 5).value == "MSKU-NEW"
     assert workbook["US"].cell(2, 5).fill.fgColor.rgb == "FFFFFF00"  # 颜色带过来了
@@ -152,4 +199,3 @@ def test_run_writes_sheets_in_reference_order(tmp_path) -> None:
     assert workbook["US"].cell(1, 1).font.b is True
     assert workbook["JP"][1][2].value == "产品编号"  # 表头取源表原文
     workbook.close()
-

@@ -19,7 +19,9 @@ from maxtech_backend.tools.relation_table.constants import (
 )
 from maxtech_backend.tools.relation_table.detail import build_detail
 from maxtech_backend.tools.relation_table.sources.common import Source, to_target
-from maxtech_backend.tools.relation_table.sources.inventory_health import _prepare as prepare_inventory_health
+from maxtech_backend.tools.relation_table.sources.inventory_health import (
+    _prepare as prepare_inventory_health,
+)
 from maxtech_backend.tools.relation_table.summary import build_summary
 
 
@@ -167,7 +169,16 @@ def test_summary_outputs_pair_columns_and_eight_data_columns() -> None:
 
     assert list(summary.columns) == list(SUMMARY_OUT_COLS)
     assert list(summary.columns) == [
-        "店铺&MSKU", "站点&MSKU", "店铺", "站点", "ASIN", "MSKU", "SKU", "SPU", "品类", "品牌",
+        "店铺&MSKU",
+        "站点&MSKU",
+        "店铺",
+        "站点",
+        "ASIN",
+        "MSKU",
+        "SKU",
+        "SPU",
+        "品类",
+        "品牌",
     ]
     assert summary.iloc[0]["店铺&MSKU"] == "T-US|m1"
     assert summary.iloc[0]["站点&MSKU"] == "US|m1"
@@ -211,11 +222,22 @@ def test_summary_takes_whole_row_from_first_complete_group() -> None:
     all_df = _detail(
         [
             {
-                "店铺": "T-US", "站点": "US", "MSKU": "m1", "ASIN": "A1", "SKU": "S-L",
-                "SPU": "P-L", "品类": "C-L", "品牌": "B-L", "分组": "Listing",
+                "店铺": "T-US",
+                "站点": "US",
+                "MSKU": "m1",
+                "ASIN": "A1",
+                "SKU": "S-L",
+                "SPU": "P-L",
+                "品类": "C-L",
+                "品牌": "B-L",
+                "分组": "Listing",
             },
             {
-                "店铺": "T-US", "站点": "US", "MSKU": "m1", "ASIN": "A2", "SKU": "S-P",
+                "店铺": "T-US",
+                "站点": "US",
+                "MSKU": "m1",
+                "ASIN": "A2",
+                "SKU": "S-P",
                 "分组": "产品表现",
             },
         ]
@@ -294,8 +316,22 @@ def test_summary_looks_up_sku_by_site_and_msku() -> None:
 def test_summary_looks_up_spu_by_sku() -> None:
     all_df = _detail(
         [
-            {"店铺": "T-US", "站点": "US", "MSKU": "m1", "ASIN": "A1", "SKU": "S1", "分组": "Listing"},
-            {"店铺": "T-US", "站点": "JP", "MSKU": "m2", "SKU": "S1", "SPU": "P1", "分组": "产品表现"},
+            {
+                "店铺": "T-US",
+                "站点": "US",
+                "MSKU": "m1",
+                "ASIN": "A1",
+                "SKU": "S1",
+                "分组": "Listing",
+            },
+            {
+                "店铺": "T-US",
+                "站点": "JP",
+                "MSKU": "m2",
+                "SKU": "S1",
+                "SPU": "P1",
+                "分组": "产品表现",
+            },
         ]
     )
     summary, _ = build_summary(all_df)
@@ -307,9 +343,33 @@ def test_summary_looks_up_category_and_brand_by_sku_before_spu() -> None:
     """品类/品牌 先按 SKU 回查, 再按 SPU。"""
     all_df = _detail(
         [
-            {"店铺": "T-US", "站点": "US", "MSKU": "m1", "ASIN": "A1", "SKU": "S1", "SPU": "P9", "分组": "Listing"},
-            {"店铺": "T-US", "站点": "JP", "MSKU": "m2", "SKU": "S1", "品类": "C-SKU", "品牌": "B-SKU", "分组": "产品表现"},
-            {"店铺": "T-US", "站点": "CA", "MSKU": "m3", "SPU": "P9", "品类": "C-SPU", "品牌": "B-SPU", "分组": "产品表现"},
+            {
+                "店铺": "T-US",
+                "站点": "US",
+                "MSKU": "m1",
+                "ASIN": "A1",
+                "SKU": "S1",
+                "SPU": "P9",
+                "分组": "Listing",
+            },
+            {
+                "店铺": "T-US",
+                "站点": "JP",
+                "MSKU": "m2",
+                "SKU": "S1",
+                "品类": "C-SKU",
+                "品牌": "B-SKU",
+                "分组": "产品表现",
+            },
+            {
+                "店铺": "T-US",
+                "站点": "CA",
+                "MSKU": "m3",
+                "SPU": "P9",
+                "品类": "C-SPU",
+                "品牌": "B-SPU",
+                "分组": "产品表现",
+            },
         ]
     )
     summary, _ = build_summary(all_df)
@@ -322,7 +382,14 @@ def test_summary_does_not_lookup_through_empty_key() -> None:
     all_df = _detail(
         [
             {"店铺": "", "站点": "", "MSKU": "m1", "ASIN": "", "SKU": "", "分组": "库存状况报告"},
-            {"店铺": "T-US", "站点": "US", "MSKU": "m2", "ASIN": "A9", "SKU": "", "分组": "Listing"},
+            {
+                "店铺": "T-US",
+                "站点": "US",
+                "MSKU": "m2",
+                "ASIN": "A9",
+                "SKU": "",
+                "分组": "Listing",
+            },
         ]
     )
     summary, _ = build_summary(all_df)

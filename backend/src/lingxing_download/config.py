@@ -169,7 +169,7 @@ class Task:
         # ("US") 在 Python 里就是字符串 "US", 会被逐字符遍历成 U/S, 单个站点必须写 ("US",)
         if isinstance(self.countries, str) and self.countries != ALL:
             raise TypeError(
-                f"任务 {self.name!r}: countries 必须是元组, 单个站点也要写 (\"{self.countries}\",); "
+                f'任务 {self.name!r}: countries 必须是元组, 单个站点也要写 ("{self.countries}",); '
                 f'写成 ("{self.countries}") 会退化成字符串, 被逐字符遍历。全选请用 ALL'
             )
 
@@ -192,11 +192,7 @@ class Task:
         start = self.start or start
         end = self.end or end
         sites = "+".join(self.countries) if isinstance(self.countries, tuple) else "全站"
-        span = (
-            f"{start:%Y.%m.%d}-{end:%Y.%m.%d}"
-            if self.use_date_range and start and end
-            else ""
-        )
+        span = f"{start:%Y.%m.%d}-{end:%Y.%m.%d}" if self.use_date_range and start and end else ""
         if self.page == "sales_stat":
             head = f"销量统计-{self.dim or 'MSKU'}-{self.display or '分列显示'}"
             parts = [head, self.granularity or "按天", span, sites]

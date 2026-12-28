@@ -28,9 +28,7 @@ def _mapping(source) -> dict[str, str | None]:
     return {column.name: column.src for column in source.columns}
 
 
-def _preflight(
-    inputs: dict, shared_dirs: tuple[str, ...] = ()
-) -> dict:
+def _preflight(inputs: dict, shared_dirs: tuple[str, ...] = ()) -> dict:
     """包装底层 preflight: 三组源文件至少找到一组即可运行, 缺组降级为 warning。
 
     底层 run 支持「缺哪组就少出哪张 sheet, 只告警不失败」, 但 pipeline.preflight
@@ -105,9 +103,21 @@ APP = AppSpec(
     input_example={
         "slot_values": {"input_dir": r"D:\待整理\7\运营表"},
         "files": [
-            {"name": "导出产品-按SKU-2130603787162095618.xlsx", "source": "领星 / 导出产品-按SKU", "note": "读 sheet「产品」，取 *SKU + 采购成本(CNY)"},
-            {"name": "2026年12月份仓库物料库存明细-12.7.xlsx", "source": "仓库 / 仓库物料库存明细", "note": "读 sheet「库存报表」，表头在第 4 行，取 SKU + 产品重量(KG)"},
-            {"name": "Listing US.xlsx / Listing JP.xlsx / ...", "source": "领星 / Listing", "note": "一站一个文件，全部合并；取 国家 MSKU ASIN 父ASIN 店铺 运费 价格 优惠价 评分"},
+            {
+                "name": "导出产品-按SKU-2130603787162095618.xlsx",
+                "source": "领星 / 导出产品-按SKU",
+                "note": "读 sheet「产品」，取 *SKU + 采购成本(CNY)",
+            },
+            {
+                "name": "2026年12月份仓库物料库存明细-12.7.xlsx",
+                "source": "仓库 / 仓库物料库存明细",
+                "note": "读 sheet「库存报表」，表头在第 4 行，取 SKU + 产品重量(KG)",
+            },
+            {
+                "name": "Listing US.xlsx / Listing JP.xlsx / ...",
+                "source": "领星 / Listing",
+                "note": "一站一个文件，全部合并；取 国家 MSKU ASIN 父ASIN 店铺 运费 价格 优惠价 评分",
+            },
         ],
         "note": "前两组只用最新一个文件，Listing 合并全部站点文件；缺哪组就少出那张 sheet，不报错",
     },
@@ -131,8 +141,30 @@ APP = AppSpec(
                     },
                     {
                         "name": "Listing",
-                        "columns": ["国家", "MSKU", "ASIN", "父ASIN", "店铺", "运费", "价格", "优惠价", "评分"],
-                        "sample_rows": [["美国", "Procase-IPAD10TH-2Glass", "B0BDKJFRX4", "B0GKFMWZYX", "T-US", 0, 6.99, 6.99, 4.7]],
+                        "columns": [
+                            "国家",
+                            "MSKU",
+                            "ASIN",
+                            "父ASIN",
+                            "店铺",
+                            "运费",
+                            "价格",
+                            "优惠价",
+                            "评分",
+                        ],
+                        "sample_rows": [
+                            [
+                                "美国",
+                                "Procase-IPAD10TH-2Glass",
+                                "B0BDKJFRX4",
+                                "B0GKFMWZYX",
+                                "T-US",
+                                0,
+                                6.99,
+                                6.99,
+                                4.7,
+                            ]
+                        ],
                         "note": "全站合并；主键 店铺+国家+MSKU 去重，运费/价格/优惠价/评分转数值",
                     },
                 ],

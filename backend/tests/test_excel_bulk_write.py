@@ -45,6 +45,8 @@ def test_bulk_write_roundtrip():
 
 def test_small_write_still_works():
     frame = pd.DataFrame({"文本": ["甲", "乙"], "数值": [1, 2.5]})
-    back = pd.read_excel(BytesIO(ExcelTool.write({"小表": frame})), sheet_name="小表", engine="calamine")
+    back = pd.read_excel(
+        BytesIO(ExcelTool.write({"小表": frame})), sheet_name="小表", engine="calamine"
+    )
     assert list(back["文本"]) == ["甲", "乙"]
     assert list(back["数值"]) == [1, 2.5]

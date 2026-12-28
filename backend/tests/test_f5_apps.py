@@ -49,9 +49,7 @@ def test_relation_table_end_to_end(tmp_path: Path) -> None:
             }
         ]
     )
-    (input_dir / "Listing20261123-1.xlsx").write_bytes(
-        ExcelTool.write({"Listing": listing})
-    )
+    (input_dir / "Listing20261123-1.xlsx").write_bytes(ExcelTool.write({"Listing": listing}))
 
     output_dir = _run(relation_table.APP, tmp_path, {"input_dir": str(input_dir)})
     result = next(output_dir.glob("relation_table-*.xlsx"))
@@ -131,9 +129,7 @@ def _sales_inputs(tmp_path: Path, source: str) -> dict:
             },
         ]
     )
-    (input_dir / "关系表-测试.xlsx").write_bytes(
-        ExcelTool.write({"关系表": relation})
-    )
+    (input_dir / "关系表-测试.xlsx").write_bytes(ExcelTool.write({"关系表": relation}))
 
     periods = [
         "2026-10-01",

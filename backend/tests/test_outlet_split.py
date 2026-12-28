@@ -7,10 +7,10 @@ from pathlib import Path
 
 import openpyxl
 import pytest
+from conftest import stub_app
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 
-from conftest import stub_app
 from maxtech_backend.execution import RunContext
 from maxtech_backend.tools.outlet_split import pipeline
 from maxtech_backend.tools.outlet_split.constants import GROUP_HEADER, SHEET_NAME
@@ -23,6 +23,7 @@ from maxtech_backend.tools.outlet_split.split import (
     read_sheet1,
     split_group_key,
 )
+
 APP = stub_app("outlet_split", ("scan", "split"))
 
 SRC_NAME = "奥特莱推荐--2026.12.08.xlsx"
@@ -160,15 +161,16 @@ def test_run_splits_and_keeps_values_and_colors(source_dir: Path, tmp_path: Path
     sheet = book[SHEET_NAME]
     assert sheet.max_row == 3 and sheet.max_column == 5  # 表头 + 2 行, 分组列不在产物里
     assert [sheet.cell(1, column).value for column in range(1, 6)] == [
-        "配送费", "判断", "备注", "数量", "金额",
+        "配送费",
+        "判断",
+        "备注",
+        "数量",
+        "金额",
     ]
     assert sheet.cell(2, 4).value == 2 and sheet.cell(2, 5).value == 3.25
 
     formulas = [
-        cell.coordinate
-        for row in sheet.iter_rows()
-        for cell in row
-        if cell.data_type == "f"
+        cell.coordinate for row in sheet.iter_rows() for cell in row if cell.data_type == "f"
     ]
     assert formulas == []
 

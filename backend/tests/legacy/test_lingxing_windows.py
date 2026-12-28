@@ -169,9 +169,7 @@ def test_ops_table_job_follows_the_picked_sites_only():
 
 
 def test_sales_stat_job_is_one_task_per_site_on_a_five_day_window():
-    items = web_task._plan(
-        web_task.JOB_SALES_STAT, SITES, TODAY, ("US", "DE", "AU")
-    )
+    items = web_task._plan(web_task.JOB_SALES_STAT, SITES, TODAY, ("US", "DE", "AU"))
 
     assert len(items) == 3
     assert [item.label for item in items] == ["US", "DE", "AU"]
@@ -186,10 +184,7 @@ def test_sales_stat_job_is_one_task_per_site_on_a_five_day_window():
     assert [item.task.start for item in items] == [dt.date(2026, 11, 28)] * 3
     assert [item.task.end for item in items] == [dt.date(2026, 12, 2)] * 3
     assert len({item.task.name for item in items}) == 3
-    assert (
-        items[0].task.file_stem()
-        == "销量统计-MSKU-分列显示 按天 2026.11.28-2026.12.02 US"
-    )
+    assert items[0].task.file_stem() == "销量统计-MSKU-分列显示 按天 2026.11.28-2026.12.02 US"
 
 
 def test_sales_stat_file_stem_keeps_the_relation_table_prefix():
@@ -256,9 +251,7 @@ def test_preview_lists_every_group_with_file_names():
 
 
 def test_preview_can_include_sales_stat_with_its_own_sites():
-    preview = web_task.plan_preview(
-        {"jobs": "销量统计", "sales_sites": "US,DE,AU", "sites": "US"}
-    )
+    preview = web_task.plan_preview({"jobs": "销量统计", "sales_sites": "US,DE,AU", "sites": "US"})
 
     assert preview["total"] == 3
     assert preview["sales_sites"] == ["US", "DE", "AU"]

@@ -90,9 +90,7 @@ def _active_download_keys(store: Any) -> set[str]:
     from lingxing_download import web_task
 
     keys: set[str] = set()
-    _total, active = store.list(
-        status=["pending", "running"], app_id="lingxing_download", limit=50
-    )
+    _total, active = store.list(status=["pending", "running"], app_id="lingxing_download", limit=50)
     for item in active:
         detail = store.get(item["run_id"]) or item
         inputs = detail.get("inputs") or {}
@@ -125,11 +123,7 @@ def run_actions_for(
     app = registry.all_apps().get(str(run.get("app_id") or ""))
     if app is None:
         return []
-    actions = [
-        action.to_dict()
-        for action in app.run_actions
-        if action.inputs_for(run) is not None
-    ]
+    actions = [action.to_dict() for action in app.run_actions if action.inputs_for(run) is not None]
     if not hide_busy or not actions or app.id != "lingxing_download":
         return actions
     keys = active_download_keys
@@ -156,9 +150,7 @@ def preview_app(app_id: str, payload: dict[str, Any] | None = None) -> dict[str,
         workspace_root=config_mod.workspace_root(runtime.config.workspace),
     )
     try:
-        return app.preview(
-            resolved, shared_dirs=tuple(runtime.config.shared_dirs)
-        )
+        return app.preview(resolved, shared_dirs=tuple(runtime.config.shared_dirs))
     except (ValueError, KeyError) as exc:
         raise ApiError("E_INVALID_BODY", f"预览参数无效: {exc}") from exc
 
@@ -209,9 +201,7 @@ def preflight(payload: dict[str, Any]) -> dict[str, Any]:
     if app.preflight is None:
         result: dict[str, Any] = {"ok": True, "checks": [], "warnings": []}
     else:
-        result = dict(
-            app.preflight(resolved, shared_dirs=tuple(runtime.config.shared_dirs))
-        )
+        result = dict(app.preflight(resolved, shared_dirs=tuple(runtime.config.shared_dirs)))
     estimate = dict(result.get("estimate") or {})
     if not estimate.get("file_count"):
         estimate["file_count"] = _count_files(resolved)
@@ -228,9 +218,7 @@ def create_run(payload: dict[str, Any]) -> JSONResponse:
     raw_inputs = _dict_field(payload, "inputs")
     options = _dict_field(payload, "options")
     workspace = config_mod.workspace_root(runtime.config.workspace)
-    resolved, origin, _ = inputs_mod.resolve_inputs(
-        app, raw_inputs, workspace_root=workspace
-    )
+    resolved, origin, _ = inputs_mod.resolve_inputs(app, raw_inputs, workspace_root=workspace)
     run_id = uuid.uuid4().hex[:8]
     output_dir = config_mod.workspace_output_dir(workspace, app.output_label)
     try:
@@ -274,9 +262,7 @@ def create_run(payload: dict[str, Any]) -> JSONResponse:
         )
         runtime.store.prune()
         runtime.runner.submit(run_id)
-    return JSONResponse(
-        jsonable_encoder(runtime.store.get(run_id) or run), status_code=201
-    )
+    return JSONResponse(jsonable_encoder(runtime.store.get(run_id) or run), status_code=201)
 
 
 @router.get("/runs")
@@ -294,9 +280,7 @@ def list_runs(
     active_keys = _active_download_keys(store)
     for item in runs:
         detail = store.get(item["run_id"]) or item
-        item["actions"] = run_actions_for(
-            detail, hide_busy=True, active_download_keys=active_keys
-        )
+        item["actions"] = run_actions_for(detail, hide_busy=True, active_download_keys=active_keys)
     return {"runs": runs, "total": total, "limit": limit, "offset": offset}
 
 
@@ -353,9 +337,7 @@ def cancel_run(run_id: str) -> dict[str, Any]:
     if run is None:
         raise ApiError("E_RUN_NOT_FOUND", "找不到这个任务", run_id, run_id=run_id)
     if run["status"] not in ("pending", "running"):
-        raise ApiError(
-            "E_RUN_NOT_ACTIVE", "任务已经结束,不能取消", run_id, run_id=run_id
-        )
+        raise ApiError("E_RUN_NOT_ACTIVE", "任务已经结束,不能取消", run_id, run_id=run_id)
     cancelled = runtime.runner.cancel(run_id)
     return {"cancelled": bool(cancelled)}
 

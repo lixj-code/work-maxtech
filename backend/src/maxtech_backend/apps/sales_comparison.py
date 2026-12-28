@@ -93,9 +93,7 @@ def _run(ctx: Any) -> None:
     pipeline.run(ctx, profile=_profile(ctx.inputs))
 
 
-def _preflight(
-    inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()
-) -> dict[str, Any]:
+def _preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict[str, Any]:
     return pipeline.preflight(inputs, shared_dirs, profile=_profile(inputs))
 
 
@@ -221,9 +219,7 @@ APP = AppSpec(
                             "判断_销额下降重点关注",
                             "销量_环比数值变化",
                         ],
-                        "sample_rows": [
-                            ["手机壳", "SPU-IP15", "US", "张三", "重点关注", -320]
-                        ],
+                        "sample_rows": [["手机壳", "SPU-IP15", "US", "张三", "重点关注", -320]],
                         "note": "销额下降且降幅超过站点均值的行标「重点关注」",
                     },
                     {

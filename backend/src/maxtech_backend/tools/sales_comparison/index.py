@@ -50,9 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_PROFILE.key,
         help="数据源: jijia=销售表现(默认), lingxing=产品表现",
     )
-    parser.add_argument(
-        "--input-dir", default=str(INPUT_DIR), help="源文件目录(默认 %(default)s)"
-    )
+    parser.add_argument("--input-dir", default=str(INPUT_DIR), help="源文件目录(默认 %(default)s)")
     parser.add_argument(
         "--relation",
         default=None,
@@ -140,4 +138,3 @@ def cli(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(cli())
-

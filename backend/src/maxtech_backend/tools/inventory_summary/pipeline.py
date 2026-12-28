@@ -21,7 +21,13 @@ from maxtech_backend.tools.inventory_summary.constants import (
 from maxtech_backend.tools.inventory_summary.reader import Table, read_table, site_from_filename
 from maxtech_backend.tools.inventory_summary.writer import ReportWriter
 from maxtech_backend.utils.files import glob_any
-from maxtech_backend.utils.preflight import file_item_from_path, report, slot_check, source_row, summarize_items
+from maxtech_backend.utils.preflight import (
+    file_item_from_path,
+    report,
+    slot_check,
+    source_row,
+    summarize_items,
+)
 
 SOURCE = "站点库存表/库存监测"
 
@@ -91,7 +97,9 @@ def run(ctx: Any) -> None:
     paths = _file_site_order(locate_files(folder))
     if not paths:
         raise ValueError(f"{folder} 下没有找到「*库存-*.xlsx」文件")
-    ctx.log(f"待汇总文件数: {len(paths)} · 站点: {', '.join(order_sites(site_from_filename(p) for p in paths))}")
+    ctx.log(
+        f"待汇总文件数: {len(paths)} · 站点: {', '.join(order_sites(site_from_filename(p) for p in paths))}"
+    )
 
     operators = parse_operators(ctx.inputs.get("exclude_ops"))
     if operators:
@@ -137,7 +145,11 @@ def run(ctx: Any) -> None:
     stage.done(f"汇总 {total_kept:,} 行 · {len(writer.row_counts)} 个站点")
 
     stage = ctx.stage("write")
-    missing = [f"{table.site}: {', '.join(table.missing_fields)}" for table in tables if table.missing_fields]
+    missing = [
+        f"{table.site}: {', '.join(table.missing_fields)}"
+        for table in tables
+        if table.missing_fields
+    ]
     for line in missing:
         ctx.warn(f"源表缺列, 已留空: {line}")
     ctx.add_artifact(
@@ -179,7 +191,9 @@ def preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict
 
     warnings: list[str] = []
     duplicates = {
-        site_from_filename(path): [p.name for p in paths if site_from_filename(p) == site_from_filename(path)]
+        site_from_filename(path): [
+            p.name for p in paths if site_from_filename(p) == site_from_filename(path)
+        ]
         for path in paths
     }
     for site, names in duplicates.items():
@@ -201,7 +215,15 @@ def preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict
     return report(
         ok=level == "ok",
         checks=checks,
-        sources=[source_row(channel="各站点库存表", name="库存监测", patterns=[PATTERN], sheet=SHEET_NAME, files=items)],
+        sources=[
+            source_row(
+                channel="各站点库存表",
+                name="库存监测",
+                patterns=[PATTERN],
+                sheet=SHEET_NAME,
+                files=items,
+            )
+        ],
         warnings=warnings,
         file_count=summary["file_count"],
         estimated_rows=summary["estimated_rows"],

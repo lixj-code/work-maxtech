@@ -13,15 +13,11 @@ from typing import Any
 
 from maxtech_backend.utils.files import estimate_rows
 
-XLS_ROWS_WARNING = (
-    "xls 单表上限 65,536 行，超限数据会被 Excel 拆成多张 sheet，工具只读指定的那一张"
-)
+XLS_ROWS_WARNING = "xls 单表上限 65,536 行，超限数据会被 Excel 拆成多张 sheet，工具只读指定的那一张"
 CSV_SHEET_WARNING = "csv 只会读入唯一一张工作表，请求的 sheet 名不生效"
 
 
-def file_item_from_path(
-    path: Path, *, source: str, origin: str = "project"
-) -> dict[str, Any]:
+def file_item_from_path(path: Path, *, source: str, origin: str = "project") -> dict[str, Any]:
     """「一个输入文件一行」的标准写法: 估行数 + 组装文件项。
 
     各工具原先各写一遍同样的三行(``estimate_rows`` + ``file_item``); 估不到行数的
@@ -141,9 +137,7 @@ def summarize_items(items: Iterable[dict[str, Any]]) -> dict[str, Any]:
     """
     listed = list(items)
     known = [
-        int(item["estimated_rows"])
-        for item in listed
-        if item.get("estimated_rows") is not None
+        int(item["estimated_rows"]) for item in listed if item.get("estimated_rows") is not None
     ]
     formats = {str(item.get("format") or "") for item in listed}
     return {
@@ -170,9 +164,7 @@ def report(
     """
     rows = list(sources)
     total_files = (
-        file_count
-        if file_count is not None
-        else sum(int(row["file_count"]) for row in rows)
+        file_count if file_count is not None else sum(int(row["file_count"]) for row in rows)
     )
     return {
         "ok": bool(ok),

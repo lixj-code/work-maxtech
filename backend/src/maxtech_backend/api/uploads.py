@@ -8,7 +8,6 @@ from typing import Any
 
 from fastapi import APIRouter, File, UploadFile
 
-from maxtech_backend import config as config_mod
 from maxtech_backend import inputs as inputs_mod
 from maxtech_backend.api.deps import get_runtime
 from maxtech_backend.errors import ApiError
@@ -73,9 +72,7 @@ async def upload_files(files: list[UploadFile] = File(...)) -> dict[str, Any]:
                     "id": upload_id,
                     "name": name,
                     "size": size,
-                    "expires_at": time.strftime(
-                        "%Y-%m-%dT%H:%M:%S%z", time.localtime(expires)
-                    ),
+                    "expires_at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(expires)),
                 }
             )
         inputs_mod.mark_upload_ready(
@@ -98,9 +95,7 @@ async def upload_files(files: list[UploadFile] = File(...)) -> dict[str, Any]:
 @router.delete("/uploads/{upload_id}")
 def delete_upload(upload_id: str) -> dict[str, Any]:
     if inputs_mod.upload_info(upload_id) is None:
-        raise ApiError(
-            "E_UPLOAD_NOT_FOUND", "找不到这个上传,可能已过期", upload_id, status=404
-        )
+        raise ApiError("E_UPLOAD_NOT_FOUND", "找不到这个上传,可能已过期", upload_id, status=404)
     if _in_use(upload_id):
         raise ApiError("E_UPLOAD_IN_USE", "上传文件正被任务使用,不能删除", upload_id)
     inputs_mod.cleanup_upload(upload_id)

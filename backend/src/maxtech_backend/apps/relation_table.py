@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from maxtech_backend.tools.relation_table import pipeline
-from maxtech_backend.tools.relation_table.sources import REGISTRY as _REGISTRY
 from maxtech_backend.apps._catalog import relation_sources
 from maxtech_backend.specs import AppSpec, OutputSpec, SlotSpec, StageSpec
+from maxtech_backend.tools.relation_table import pipeline
+from maxtech_backend.tools.relation_table.sources import REGISTRY as _REGISTRY
 
 _TIDY_PATTERNS = tuple(
     dict.fromkeys(pattern for source in _REGISTRY for pattern in source.patterns)
@@ -60,10 +60,22 @@ APP = AppSpec(
     input_example={
         "slot_values": {"input_dir": r"D:\待整理\7"},
         "files": [
-            {"name": "Listing20261123-*.xlsx", "source": "领星 / Listing", "note": "多文件全读,字段最全"},
-            {"name": "*销量统计-MSKU*.xlsx", "source": "领星 / 销量统计", "note": "分表 / 分列两种"},
+            {
+                "name": "Listing20261123-*.xlsx",
+                "source": "领星 / Listing",
+                "note": "多文件全读,字段最全",
+            },
+            {
+                "name": "*销量统计-MSKU*.xlsx",
+                "source": "领星 / 销量统计",
+                "note": "分表 / 分列两种",
+            },
             {"name": "产品表现MSKU*.xlsx", "source": "领星 / 产品表现", "note": "含 SPU"},
-            {"name": "fba_inventory*.xlsx", "source": "领星 / 库存状况报告", "note": "库存状况报告应用产物,手动放入"},
+            {
+                "name": "fba_inventory*.xlsx",
+                "source": "领星 / 库存状况报告",
+                "note": "库存状况报告应用产物,手动放入",
+            },
         ],
         "note": f"{_KINDS} 类来源都可选;缺哪个跳过哪个。同目录混入的无关文件不会被读",
     },
@@ -75,17 +87,63 @@ APP = AppSpec(
                 "sheets": [
                     {
                         "name": "MSKU汇总",
-                        "columns": ["店铺&MSKU", "站点&MSKU", "店铺", "站点", "ASIN", "MSKU", "SKU", "SPU", "品类", "品牌"],
+                        "columns": [
+                            "店铺&MSKU",
+                            "站点&MSKU",
+                            "店铺",
+                            "站点",
+                            "ASIN",
+                            "MSKU",
+                            "SKU",
+                            "SPU",
+                            "品类",
+                            "品牌",
+                        ],
                         "sample_rows": [
-                            ["ProCase-US|PC-IP15-BK", "US|PC-IP15-BK", "ProCase-US", "US", "B0CXXXX1", "PC-IP15-BK", "PC-IP15-BK", "SPU-IP15", "手机壳", "ProCase"]
+                            [
+                                "ProCase-US|PC-IP15-BK",
+                                "US|PC-IP15-BK",
+                                "ProCase-US",
+                                "US",
+                                "B0CXXXX1",
+                                "PC-IP15-BK",
+                                "PC-IP15-BK",
+                                "SPU-IP15",
+                                "手机壳",
+                                "ProCase",
+                            ]
                         ],
                         "note": "主键 = 店铺+站点+MSKU,一个 MSKU 一行;完整行(店铺/站点/ASIN/MSKU 齐全)整行优先,其余列按优先级逐列补 + 按 MSKU/SKU/SPU 回查",
                     },
                     {
                         "name": "Listing",
-                        "columns": ["店铺&MSKU", "站点&MSKU", "来源", "店铺", "站点", "ASIN", "MSKU", "SKU", "SPU", "品类", "品牌"],
+                        "columns": [
+                            "店铺&MSKU",
+                            "站点&MSKU",
+                            "来源",
+                            "店铺",
+                            "站点",
+                            "ASIN",
+                            "MSKU",
+                            "SKU",
+                            "SPU",
+                            "品类",
+                            "品牌",
+                        ],
                         "sample_rows": [
-                            ["ProCase-US|PC-IP15-BK", "US|PC-IP15-BK", "Listing20261123-212474.xlsx", "ProCase-US", "US", "B0CXXXX1", "PC-IP15-BK", "PC-IP15-BK", "SPU-IP15", "手机壳", "ProCase"]
+                            [
+                                "ProCase-US|PC-IP15-BK",
+                                "US|PC-IP15-BK",
+                                "Listing20261123-212474.xlsx",
+                                "ProCase-US",
+                                "US",
+                                "B0CXXXX1",
+                                "PC-IP15-BK",
+                                "PC-IP15-BK",
+                                "SPU-IP15",
+                                "手机壳",
+                                "ProCase",
+                            ]
                         ],
                         "note": "sheet 名即分组;前两列是 `|` 拼接的组合键(任一为空则留空),分组内按 8 个数据列去重,「来源」记首条文件名",
                     },

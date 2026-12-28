@@ -71,9 +71,7 @@ def open_workspace(payload: dict[str, Any]) -> dict[str, Any]:
     try:
         config_mod.open_in_explorer(path)
     except OSError as exc:
-        raise ApiError(
-            "E_NOT_OPENABLE", f"无法自动打开,请手动访问: {path}", str(path)
-        ) from exc
+        raise ApiError("E_NOT_OPENABLE", f"无法自动打开,请手动访问: {path}", str(path)) from exc
     return {"ok": True, "path": str(path)}
 
 

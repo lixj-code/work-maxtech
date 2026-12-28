@@ -13,6 +13,7 @@ _PATTERN = "亚马逊物流库存-自定义导出-*.xlsx"
 _MAPPING: dict[str, str | None] = {name: name for name in [*ATTR_COLS, *AGE_COLS]}
 _MAPPING["合计"] = None  # 计算列，与导出表原有的「合计」列无关
 
+
 class _ExtractAsResultCtx:
     """merge=False 时没有合并总表，逐文件结果即最终交付物，改以 kind=result 上报。"""
 
@@ -21,6 +22,7 @@ class _ExtractAsResultCtx:
 
     def __getattr__(self, name: str) -> Any:
         if name == "write_artifact":
+
             def write_artifact(sheets: Any, **kwargs: Any) -> Any:
                 if kwargs.get("kind") == "intermediate":
                     kwargs["kind"] = "result"
@@ -37,9 +39,7 @@ def _run(ctx: Any) -> None:
         pipeline.run(_ExtractAsResultCtx(ctx))
 
 
-def _preflight(
-    inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()
-) -> dict[str, Any]:
+def _preflight(inputs: dict[str, Any], shared_dirs: tuple[str, ...] = ()) -> dict[str, Any]:
     # 未显式传 merge 时按槽位默认值 True 计算超表上限告警
     return pipeline.preflight({"merge": True, **inputs}, shared_dirs)
 
@@ -102,8 +102,16 @@ APP = AppSpec(
     input_example={
         "slot_values": {"input_dir": r"D:\Download"},
         "files": [
-            {"name": "亚马逊物流库存-自定义导出-2025.11.01.xlsx", "source": "库存导出", "note": "导出原表约 103 列，工具只取 18 列"},
-            {"name": "亚马逊物流库存-自定义导出-2025.11.15.xlsx", "source": "库存导出", "note": "多个文件会被合并"},
+            {
+                "name": "亚马逊物流库存-自定义导出-2025.11.01.xlsx",
+                "source": "库存导出",
+                "note": "导出原表约 103 列，工具只取 18 列",
+            },
+            {
+                "name": "亚马逊物流库存-自定义导出-2025.11.15.xlsx",
+                "source": "库存导出",
+                "note": "多个文件会被合并",
+            },
         ],
         "note": "默认取工作目录\\库存库龄；填 D:\\Download 可沿用 CLI 的目录习惯",
     },
@@ -118,9 +126,26 @@ APP = AppSpec(
                         "columns": [*ATTR_COLS, *AGE_COLS, "合计"],
                         "sample_rows": [
                             [
-                                "2025-11-01 09:00", "2025-11-01", "US01", "US",
-                                "SKU-001", "MSKU-001", "FNSKU-001",
-                                120, 0, 80, 40, 0, 0, 0, 0, 0, 0, 0, 0, 240,
+                                "2025-11-01 09:00",
+                                "2025-11-01",
+                                "US01",
+                                "US",
+                                "SKU-001",
+                                "MSKU-001",
+                                "FNSKU-001",
+                                120,
+                                0,
+                                80,
+                                40,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                240,
                             ]
                         ],
                         "note": "按文件整块贪心分组；实测 218.9 万行拆 3 个 sheet",

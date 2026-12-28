@@ -36,8 +36,10 @@ def clean(frame: pd.DataFrame) -> pd.DataFrame:
     # 1. 站点: 先去除首尾空白,再删掉括号及其中的内容(US(美) -> US),
     #    最后把含「未匹配」的脏值统一置为空串,便于后续按站点归并
     #    末尾再 strip 一次: 括号内容被删后可能残留空格(如 "US (美)" -> "US ")
-    site = out["站点"].astype(str).str.strip().str.replace(BRACKET_PATTERN, "", regex=True).str.strip()
-    
+    site = (
+        out["站点"].astype(str).str.strip().str.replace(BRACKET_PATTERN, "", regex=True).str.strip()
+    )
+
     # mask: 条件为真处替换为 "",即「含未匹配」-> 空;na=False 让缺失值不参与匹配
     out["站点"] = site.mask(site.str.contains(UNMATCHED, na=False), "")
 

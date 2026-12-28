@@ -65,7 +65,9 @@ def bootstrap_profile(profile_dir: Path = PROFILE_DIR) -> None:
     if not src.exists():
         raise SystemExit(f"没找到本机 Chrome 用户目录: {src}")
     if chrome_running():
-        raise SystemExit("复制 profile 前请先完全退出 Chrome(含后台进程), 再重试 --bootstrap-profile")
+        raise SystemExit(
+            "复制 profile 前请先完全退出 Chrome(含后台进程), 再重试 --bootstrap-profile"
+        )
 
     profile_dir.mkdir(parents=True, exist_ok=True)
     local_state = src / "Local State"  # cookie / 密码解密密钥在这里, 少它登录态就没了
@@ -73,8 +75,15 @@ def bootstrap_profile(profile_dir: Path = PROFILE_DIR) -> None:
         shutil.copy2(local_state, profile_dir / "Local State")
 
     ignore = shutil.ignore_patterns(
-        "Cache", "Code Cache", "GPUCache", "DawnCache", "ShaderCache",
-        "Service Worker", "GrShaderCache", "GraphiteDawnCache", "*.log",
+        "Cache",
+        "Code Cache",
+        "GPUCache",
+        "DawnCache",
+        "ShaderCache",
+        "Service Worker",
+        "GrShaderCache",
+        "GraphiteDawnCache",
+        "*.log",
     )
     shutil.copytree(src / "Default", profile_dir / "Default", dirs_exist_ok=True, ignore=ignore)
     print(f"[profile] 已从本机 Chrome 复制到 {profile_dir}")

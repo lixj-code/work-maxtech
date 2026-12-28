@@ -202,9 +202,7 @@ def test_download_button_follows_manifest_pending_state(tmp_path: Path) -> None:
     # 清单全部已下载 -> 不再出现按钮(不会重复重下)
     all_done = {
         **base,
-        "artifacts": [
-            {"filename": "tasks_done.json", "path": str(done_manifest), "kind": "dump"}
-        ],
+        "artifacts": [{"filename": "tasks_done.json", "path": str(done_manifest), "kind": "dump"}],
     }
     assert app_mod._download_inputs(all_done) is None
 
@@ -631,9 +629,7 @@ def test_partial_download_offers_resume_and_hides_while_downloading(
     assert second.json()["inputs"]["manifest"] == str(latest)
 
 
-def test_all_downloaded_manifest_hides_download_action(
-    env: dict[str, Any], tmp_path: Path
-) -> None:
+def test_all_downloaded_manifest_hides_download_action(env: dict[str, Any], tmp_path: Path) -> None:
     client: TestClient = env["client"]
     out_dir = tmp_path / "ws" / "outputs" / "lingxing-test"
     manifest = _write_manifest(
@@ -649,9 +645,7 @@ def test_all_downloaded_manifest_hides_download_action(
         ],
     )
     assert client.get(f"/api/runs/{run_id}").json()["actions"] == []
-    resp = client.post(
-        f"/api/runs/{run_id}/actions/download", json={}, headers={"X-Tool-Web": "1"}
-    )
+    resp = client.post(f"/api/runs/{run_id}/actions/download", json={}, headers={"X-Tool-Web": "1"})
     assert resp.status_code == 409
 
 
@@ -730,9 +724,7 @@ def test_run_download_syncs_manifest_state_and_handles_partial(
     # 原清单被同步为合并后的状态(1 已下载 + 1 未生成), 再点下载不会重复下 a
     synced = json.loads(original.read_text(encoding="utf-8"))["结果"]
     assert [item["状态"] for item in synced] == ["已下载", "未生成"]
-    assert any(
-        ev["type"] == "artifact" and ev["filename"] == "tasks_new.json" for ev in events
-    )
+    assert any(ev["type"] == "artifact" and ev["filename"] == "tasks_new.json" for ev in events)
     assert any(ev["type"] == "log" and "还有 1 个任务未下完" in ev["text"] for ev in events)
 
     # 零落盘且不是全部未生成(有失败) -> 明确失败, 不误判完成
@@ -827,13 +819,16 @@ def test_run_download_all_downloaded_returns_success_without_browser(
     assert any(e["type"] == "artifact" and e["filename"] == manifest.name for e in events)
     assert any(e["type"] == "log" and "都已经下载过" in e["text"] for e in events)
     # 清单已全部下载 -> 卡片不再出现「下载」
-    assert app_mod._download_inputs(
-        {
-            "status": "succeeded",
-            "inputs": {"mode": web_task.MODE_DOWNLOAD},
-            "artifacts": [{"filename": manifest.name, "path": str(manifest)}],
-        }
-    ) is None
+    assert (
+        app_mod._download_inputs(
+            {
+                "status": "succeeded",
+                "inputs": {"mode": web_task.MODE_DOWNLOAD},
+                "artifacts": [{"filename": manifest.name, "path": str(manifest)}],
+            }
+        )
+        is None
+    )
 
 
 def test_manifest_sync_is_path_bound_and_only_on_success(
@@ -1065,9 +1060,10 @@ def test_profile_and_log_dirs_default_and_env_override(
     assert default_profile == lx_config._STATE_ROOT / "profile"
     assert default_logs == lx_config._STATE_ROOT / "logs"
     # 空串当未设置(不能变成当前目录)
-    assert lx_config.resolve_data_dirs(
-        {"LINGXING_PROFILE_DIR": "", "LINGXING_LOG_DIR": "   "}
-    ) == (lx_config._STATE_ROOT / "profile", lx_config._STATE_ROOT / "logs")
+    assert lx_config.resolve_data_dirs({"LINGXING_PROFILE_DIR": "", "LINGXING_LOG_DIR": "   "}) == (
+        lx_config._STATE_ROOT / "profile",
+        lx_config._STATE_ROOT / "logs",
+    )
     # 模块当前值与当前环境解析一致(外部设置了 LINGXING_PROFILE_DIR 也不会误判)
     assert (lx_config.PROFILE_DIR, lx_config.LOG_DIR) == lx_config.resolve_data_dirs()
 

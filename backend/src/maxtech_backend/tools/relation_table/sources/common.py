@@ -85,7 +85,9 @@ def explode_msku(frame: pd.DataFrame, col: str = "MSKU") -> pd.DataFrame:
     return frame.assign(**{col: frame[col].astype(str).str.strip()})
 
 
-def explode_msku_sku(frame: pd.DataFrame, msku_col: str = "MSKU", sku_col: str = "SKU") -> pd.DataFrame:
+def explode_msku_sku(
+    frame: pd.DataFrame, msku_col: str = "MSKU", sku_col: str = "SKU"
+) -> pd.DataFrame:
     """MSKU/SKU 多值按位置配对拆成多行(源表一行对应多 MSKU、多 SKU 时使用)。
 
     等长 → 逐位配对(第 i 个 MSKU ↔ 第 i 个 SKU,导出顺序即对应关系);
