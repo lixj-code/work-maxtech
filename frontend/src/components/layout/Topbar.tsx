@@ -27,7 +27,7 @@ function resolveCrumbs(pathname: string, apps: AppSpec[]): Crumb[] {
     return [
       {
         label: app?.name ?? appMatch.params.id ?? '应用',
-        tagline: app?.tagline,
+        tagline: app?.id === 'sales_comparison' ? undefined : app?.tagline,
       },
     ]
   }
