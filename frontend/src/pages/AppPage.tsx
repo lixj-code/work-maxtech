@@ -27,6 +27,7 @@ import type {
   SlotSpec,
 } from '@/api/types'
 import { DownloadTemplate } from '@/components/DownloadTemplate'
+import { LingxingDownloadWorkbench } from '@/components/lingxing/LingxingDownloadWorkbench'
 import { HintBadge } from '@/components/HintBadge'
 import { MarkdownView } from '@/components/MarkdownView'
 import { MockBadge } from '@/components/MockBadge'
@@ -1500,6 +1501,10 @@ function AppDetail({ id }: { id: string | undefined }) {
         onRetry={() => void appQuery.refetch()}
       />
     )
+  }
+
+  if (appQuery.data.id === 'lingxing_download') {
+    return <LingxingDownloadWorkbench app={appQuery.data} />
   }
 
   return <AppWorkspace app={appQuery.data} />
