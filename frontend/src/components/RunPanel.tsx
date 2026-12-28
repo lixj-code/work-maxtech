@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, CircleCheck, Eye, FolderOpen, LoaderCircle, Square } from 'lucide-react'
 
-import { artifactId, cancelRun, openArtifact, openRunOutput } from '@/api'
-import type { Artifact, Run } from '@/api/types'
+import { artifactId, cancelRun, openArtifact, openRunOutput, runAction } from '@/api'
+import type { Artifact, Run, RunActionSpec } from '@/api/types'
 import { RunStatusBadge } from '@/components/RunStatusBadge'
 import { Button } from '@/components/ui/button'
 import { fmtBytes, fmtDur } from '@/lib/format'
@@ -20,7 +20,12 @@ import {
   stageStatusLabel,
 } from '@/lib/run'
 
-type BusyAction = 'cancel' | 'output' | `artifact-${string}-open` | `artifact-${string}-reveal`
+type BusyAction =
+  | 'cancel'
+  | 'output'
+  | `artifact-${string}-open`
+  | `artifact-${string}-reveal`
+  | `action-${string}`
 
 interface Feedback {
   tone: 'ok' | 'danger'
@@ -30,6 +35,8 @@ interface Feedback {
 export interface RunPanelProps {
   run: Run
   className?: string
+  /** run_actions 触发新任务后的回调(页面用来把当前 run_id 切到新任务流) */
+  onActionRun?: (run: Run) => void
 }
 
 function errorText(error: unknown, fallback: string): string {
@@ -52,11 +59,12 @@ function artifactSheets(artifact: Artifact): string[] {
   })
 }
 
-export function RunPanel({ run, className }: RunPanelProps) {
+export function RunPanel({ run, className, onActionRun }: RunPanelProps) {
   const queryClient = useQueryClient()
   const [busy, setBusy] = useState<BusyAction | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const logEndRef = useRef<HTMLDivElement>(null)
+  const actions = run.actions ?? []
 
   const artifacts = run.artifacts ?? []
   const logs = run.logs ?? run.recent_logs ?? []
@@ -107,6 +115,22 @@ export function RunPanel({ run, className }: RunPanelProps) {
     }
   }
 
+  const handleRunAction = async (action: RunActionSpec) => {
+    setBusy(`action-${action.id}`)
+    setFeedback(null)
+    try {
+      const nextRun = await runAction(run.run_id, action.id)
+      await refreshQueries(run.run_id)
+      void queryClient.invalidateQueries({ queryKey: ['run', nextRun.run_id] })
+      setFeedback({ tone: 'ok', text: `已启动「${action.label}」任务 (${nextRun.run_id})` })
+      onActionRun?.(nextRun)
+    } catch (cause) {
+      setFeedback({ tone: 'danger', text: errorText(cause, `${action.label}启动失败`) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const handleArtifact = async (artifact: Artifact, action: 'open' | 'reveal') => {
     const id = artifactId(artifact)
     const actionKey: BusyAction = `artifact-${id}-${action}`
@@ -135,6 +159,21 @@ export function RunPanel({ run, className }: RunPanelProps) {
         <span className="mono text-2xs text-ink-3">{run.run_id}</span>
         <span className="text-2xs text-ink-3">耗时 {fmtDur(run.elapsed_sec)}</span>
         <div className="ml-auto flex items-center gap-2">
+          {actions.map((action) => (
+            <Button
+              key={action.id}
+              type="button"
+              size="sm"
+              disabled={busy !== null}
+              title={action.hint || action.label}
+              onClick={() => void handleRunAction(action)}
+            >
+              {busy === `action-${action.id}` ? (
+                <LoaderCircle className="animate-spin" />
+              ) : null}
+              {busy === `action-${action.id}` ? `${action.label}中…` : action.label}
+            </Button>
+          ))}
           {active && (
             <Button
               type="button"

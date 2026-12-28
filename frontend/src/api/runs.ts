@@ -12,8 +12,14 @@ import {
   mockStartRun,
 } from './mock'
 import { isMockForced, setResourceSource } from './source'
-import { PreflightSchema, RunSchema, RunsResponseSchema, StartRunResponseSchema } from './types'
-import type { Artifact, Preflight, Run, RunStatus } from './types'
+import {
+  PreflightSchema,
+  PreviewResultSchema,
+  RunSchema,
+  RunsResponseSchema,
+  StartRunResponseSchema,
+} from './types'
+import type { Artifact, Preflight, PreviewResult, Run, RunStatus } from './types'
 
 export interface RunFilters {
   app_id?: string
@@ -84,6 +90,26 @@ export async function startRun(
     setResourceSource('runs', 'mock')
     return mockStartRun(appId, inputs, options)
   }
+}
+
+export async function previewApp(
+  appId: string,
+  inputs: Record<string, unknown>,
+): Promise<PreviewResult> {
+  if (isMockForced()) return { groups: [], total: 0 }
+  const data = await api.post<unknown>(
+    `/apps/${encodeURIComponent(appId)}/preview`,
+    { inputs },
+  )
+  return PreviewResultSchema.parse(data)
+}
+
+export async function runAction(id: string, actionId: string): Promise<Run> {
+  const data = await api.post<unknown>(
+    `/runs/${encodeURIComponent(id)}/actions/${encodeURIComponent(actionId)}`,
+    {},
+  )
+  return parseRun(data)
 }
 
 export async function getRun(id: string): Promise<Run> {

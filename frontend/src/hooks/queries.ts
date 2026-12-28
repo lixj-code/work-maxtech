@@ -89,7 +89,7 @@ function mergeEvent(run: Run, streamEvent: RunStreamEvent): Run {
   const { event, data } = streamEvent
   if (typeof data === 'object' && data !== null && 'run_id' in data) {
     const parsed = RunSchema.safeParse(data)
-    if (parsed.success) return parsed.data
+    if (parsed.success) return { ...parsed.data, actions: parsed.data.actions ?? run.actions }
   }
   if (event === 'progress' && typeof data === 'object' && data !== null) {
     return { ...run, progress: { ...run.progress, ...(data as Run['progress']) } }

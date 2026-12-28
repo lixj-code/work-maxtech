@@ -1,0 +1,4 @@
+.chrome-profile/
+logs/
+probe_*.txt
+*.xlsx

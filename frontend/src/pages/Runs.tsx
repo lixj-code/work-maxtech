@@ -3,8 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { CircleAlert, ExternalLink, History, LoaderCircle, RefreshCw, Trash2 } from 'lucide-react'
 
-import { clearRuns, listRuns } from '@/api'
-import type { Run } from '@/api/types'
+import { clearRuns, listRuns, runAction } from '@/api'
+import type { Run, RunActionSpec } from '@/api/types'
 import { MockBadge } from '@/components/MockBadge'
 import { RunPanel } from '@/components/RunPanel'
 import { RunStatusBadge } from '@/components/RunStatusBadge'
@@ -46,6 +46,22 @@ export default function Runs() {
   const [clearing, setClearing] = useState(false)
   const [clearError, setClearError] = useState<string | null>(null)
   const [clearMessage, setClearMessage] = useState<string | null>(null)
+  const [actionBusy, setActionBusy] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  const handleRunAction = async (runId: string, action: RunActionSpec) => {
+    setActionBusy(`${runId}:${action.id}`)
+    setActionError(null)
+    try {
+      const nextRun = await runAction(runId, action.id)
+      await queryClient.invalidateQueries({ queryKey: ['runs'] })
+      selectRun(nextRun.run_id)
+    } catch (cause) {
+      setActionError(errorText(cause, `${action.label}启动失败`))
+    } finally {
+      setActionBusy(null)
+    }
+  }
 
   const runsQuery = useQuery({
     queryKey: ['runs'],
@@ -256,6 +272,11 @@ export default function Runs() {
       {!runsQuery.isPending && !runsQuery.isError && runs.length > 0 && (
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
           <section className="surface-card overflow-hidden" aria-label="运行列表">
+            {actionError && (
+              <div className="border-b border-danger/20 bg-danger-soft/50 px-4 py-2 text-xs text-danger">
+                {actionError}
+              </div>
+            )}
             {filteredRuns.length === 0 ? (
               <div className="px-5 py-12 text-center text-sm text-ink-3">当前筛选下没有任务</div>
             ) : (
@@ -286,6 +307,21 @@ export default function Runs() {
                           </div>
                           <div className="mono mt-1 truncate text-2xs text-ink-3">{run.run_id}</div>
                         </button>
+                        {(run.actions ?? []).map((action) => (
+                          <Button
+                            key={action.id}
+                            type="button"
+                            size="xs"
+                            disabled={actionBusy !== null}
+                            title={action.hint || action.label}
+                            onClick={() => void handleRunAction(run.run_id, action)}
+                          >
+                            {actionBusy === `${run.run_id}:${action.id}` ? (
+                              <LoaderCircle className="animate-spin" />
+                            ) : null}
+                            {action.label}
+                          </Button>
+                        ))}
                         {run.app_id && (
                           <Link
                             to={`/apps/${encodeURIComponent(run.app_id)}`}
@@ -341,7 +377,7 @@ export default function Runs() {
                     </Button>
                   </div>
                 )}
-                {selectedRun && <RunPanel run={selectedRun} />}
+                {selectedRun && <RunPanel run={selectedRun} onActionRun={(r) => selectRun(r.run_id)} />}
               </>
             ) : (
               <div className="py-12 text-center text-sm text-ink-3">选择左侧任务查看详情</div>

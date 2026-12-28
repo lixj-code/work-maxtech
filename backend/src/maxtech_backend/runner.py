@@ -34,12 +34,31 @@ class Runner:
     def _running_count(self) -> int:
         return len(self._procs)
 
+    def _serial_key(self, run_id: str) -> str | None:
+        """同一 ERP 账号 / Chrome profile 的任务串行键; 空表示不受串行约束。
+
+        worker 是 daemon 子进程(不能开进程池), 串行只能由父进程调度器控制:
+        同一 serial_key 同时最多一个任务在 ``_procs`` 里运行。
+        """
+        run = self.store.raw(run_id)
+        if run is None or run.get("app_id") != "lingxing_download":
+            return None
+        return "erp:lingxing:default"
+
     def pump(self) -> None:
-        """并发没满就把队首拉起来;每轮都刷新排队位置。"""
+        """并发没满就把队首拉起来;同一 ERP 账号严格串行;每轮都刷新排队位置。"""
         with self._lock:
             limit = max(1, int(self.config.max_concurrent))
-            while self._pending and self._running_count() < limit:
-                self._start(self._pending.pop(0))
+            for run_id in list(self._pending):
+                if self._running_count() >= limit:
+                    break
+                key = self._serial_key(run_id)
+                if key is not None and any(
+                    self._serial_key(active_id) == key for active_id in self._procs
+                ):
+                    continue
+                self._pending.remove(run_id)
+                self._start(run_id)
             self._refresh_queue_positions()
 
     def _refresh_queue_positions(self) -> None:

@@ -44,6 +44,75 @@ def _count_files(resolved: dict[str, Any]) -> int:
     return count
 
 
+def run_actions_for(run: dict[str, Any]) -> list[dict[str, Any]]:
+    """这条任务现在能点哪些按钮: 由应用声明的 RunActionSpec 判断(算不出来就不出现)。"""
+    app = registry.all_apps().get(str(run.get("app_id") or ""))
+    if app is None:
+        return []
+    return [
+        action.to_dict()
+        for action in app.run_actions
+        if action.inputs_for(run) is not None
+    ]
+
+
+@router.post("/apps/{app_id}/preview")
+def preview_app(app_id: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    """选项变化的轻量预览(领星: 勾中的分组会下哪些文件)。不建任务、不开浏览器、不碰网络。"""
+    app = _require_app(app_id)
+    if app.preview is None:
+        return {"groups": []}
+    payload = payload or {}
+    raw_inputs = _dict_field(payload, "inputs")
+    runtime = get_runtime()
+    resolved, _origin, _raw = inputs_mod.resolve_inputs(
+        app,
+        raw_inputs,
+        workspace_root=config_mod.workspace_root(runtime.config.workspace),
+    )
+    try:
+        return app.preview(
+            resolved, shared_dirs=tuple(runtime.config.shared_dirs)
+        )
+    except (ValueError, KeyError) as exc:
+        raise ApiError("E_INVALID_BODY", f"预览参数无效: {exc}") from exc
+
+
+def _submit_run(app, raw_inputs: dict[str, Any], output_dir: Path | None = None) -> dict[str, Any]:
+    runtime = get_runtime()
+    workspace = config_mod.workspace_root(runtime.config.workspace)
+    resolved, origin, _ = inputs_mod.resolve_inputs(app, raw_inputs, workspace_root=workspace)
+    if output_dir is None:
+        output_dir = config_mod.workspace_output_dir(workspace, app.output_label)
+    try:
+        output_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise ApiError("E_OUTPUT_ROOT", f"输出目录不可写: {exc}") from exc
+
+    resolved, staging = relocate_uploads(raw_inputs, resolved, output_dir)
+    input_mode = "upload" if staging or "upload" in origin.values() else "path"
+    options = {
+        "shared_dirs": list(runtime.config.shared_dirs),
+        "workspace_root": str(workspace),
+        "input_folder": app.input_folder,
+    }
+    run_id = uuid.uuid4().hex[:8]
+    run = runtime.store.create(
+        run_id=run_id,
+        app=app,
+        inputs=raw_inputs,
+        inputs_resolved=resolved,
+        inputs_origin=origin,
+        input_mode=input_mode,
+        staging=staging,
+        options=options,
+        output_dir=output_dir,
+    )
+    runtime.store.prune()
+    runtime.runner.submit(run_id)
+    return runtime.store.get(run_id) or run
+
+
 @router.post("/runs/preflight")
 def preflight(payload: dict[str, Any]) -> dict[str, Any]:
     runtime = get_runtime()
@@ -121,6 +190,10 @@ def list_runs(
     total, runs = get_runtime().store.list(
         status=statuses, app_id=app_id, limit=limit, offset=offset
     )
+    store = get_runtime().store
+    for item in runs:
+        detail = store.get(item["run_id"]) or item
+        item["actions"] = run_actions_for(detail)
     return {"runs": runs, "total": total, "limit": limit, "offset": offset}
 
 
@@ -134,7 +207,32 @@ def get_run(run_id: str) -> dict[str, Any]:
     run = get_runtime().store.get(run_id)
     if run is None:
         raise ApiError("E_RUN_NOT_FOUND", "找不到这个任务", run_id, run_id=run_id)
+    run["actions"] = run_actions_for(run)
     return run
+
+
+@router.post("/runs/{run_id}/actions/{action_id}")
+def run_action(run_id: str, action_id: str) -> JSONResponse:
+    """任务卡片次要按钮: 用已结束任务当输入, 在同一输出目录起一个新 run。"""
+    runtime = get_runtime()
+    run = runtime.store.get(run_id)
+    if run is None:
+        raise ApiError("E_RUN_NOT_FOUND", "找不到这个任务", run_id, run_id=run_id)
+    app = _require_app(run["app_id"])
+    action = next((item for item in app.run_actions if item.id == action_id), None)
+    if action is None:
+        raise ApiError("E_ACTION_NOT_FOUND", "这个任务没有这个操作", action_id, run_id=run_id)
+    inputs = action.inputs_for(run)
+    if not inputs:
+        raise ApiError(
+            "E_ACTION_UNAVAILABLE",
+            "这条任务现在不能执行该操作(任务没跑完, 或没有可用的清单)",
+            run_id=run_id,
+            status=409,
+        )
+    created = _submit_run(app, inputs, output_dir=Path(run["output_dir"]))
+    created["actions"] = run_actions_for(created)
+    return JSONResponse(jsonable_encoder(created), status_code=201)
 
 
 @router.post("/runs/{run_id}/cancel")

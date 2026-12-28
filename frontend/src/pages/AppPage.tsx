@@ -23,8 +23,10 @@ import type {
   InputScanFile,
   Preflight,
   PreflightCheck,
+  Run,
   SlotSpec,
 } from '@/api/types'
+import { DownloadTemplate } from '@/components/DownloadTemplate'
 import { HintBadge } from '@/components/HintBadge'
 import { MarkdownView } from '@/components/MarkdownView'
 import { MockBadge } from '@/components/MockBadge'
@@ -445,6 +447,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const isSalesComparison = app.id === 'sales_comparison'
+  const isDownloadTemplate = app.template === 'download'
   const [inputs, setInputs] = useState<SlotValues>(() => {
     const initial = buildInitialInputs(app.slots)
     if (app.id === 'sales_comparison') {
@@ -713,6 +716,13 @@ function AppWorkspace({ app }: { app: AppSpec }) {
     }
   }
 
+  const handleActionRun = (run: Run) => {
+    const next = new URLSearchParams(searchParams)
+    next.set('run_id', run.run_id)
+    setSearchParams(next)
+    void queryClient.invalidateQueries({ queryKey: ['runs'] })
+  }
+
   return (
     <div className="space-y-5">
       <section className="surface-card flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
@@ -742,13 +752,29 @@ function AppWorkspace({ app }: { app: AppSpec }) {
 
       <div
         className={
-          showRightColumn
+          showRightColumn && !isDownloadTemplate
             ? 'grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]'
             : 'grid items-start gap-5'
         }
       >
         <div className="min-w-0 space-y-5">
-          {isSalesComparison ? (
+          {isDownloadTemplate ? (
+            <DownloadTemplate
+              app={app}
+              inputs={inputs}
+              errors={errors}
+              onChange={(slotId, value) => updateSlot({ id: slotId } as SlotSpec, value)}
+              onError={(slotId, message) => {
+                setErrors((current) => {
+                  const next = { ...current }
+                  if (message) next[slotId] = message
+                  else delete next[slotId]
+                  return next
+                })
+                setPreflightResult(null)
+              }}
+            />
+          ) : isSalesComparison ? (
             <section className="surface-card overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3">
                 <div className="flex items-center gap-2">
@@ -1260,10 +1286,12 @@ function AppWorkspace({ app }: { app: AppSpec }) {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
-                    02 / 操作
+                    {isDownloadTemplate ? '03 / 建任务' : '02 / 操作'}
                   </div>
                   <div className="mt-0.5 flex items-center gap-1.5">
-                    <h2 className="text-base font-semibold">预检并开始处理</h2>
+                    <h2 className="text-base font-semibold">
+                      {isDownloadTemplate ? '预检并建导出任务' : '预检并开始处理'}
+                    </h2>
                     <HintBadge
                       label="预检与处理说明"
                       content="开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。"
@@ -1285,7 +1313,11 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   </Button>
                   <Button disabled={activeBusy} onClick={() => void handleStart()}>
                     {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
-                    {busy === 'start' ? '正在启动…' : '开始处理'}
+                    {busy === 'start'
+                      ? '正在启动…'
+                      : isDownloadTemplate
+                        ? '创建导出任务'
+                        : '开始处理'}
                   </Button>
                 </div>
               </div>
@@ -1305,7 +1337,9 @@ function AppWorkspace({ app }: { app: AppSpec }) {
               )}
               {!preflightResult && !actionError && (
                 <p className="mt-3 text-xs leading-5 text-ink-3">
-                  开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。
+                  {isDownloadTemplate
+                    ? '默认「只建任务」：建完拿到编号后，在下方任务卡片点「下载」补下载报告。'
+                    : '开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。'}
                 </p>
               )}
             </section>
@@ -1352,12 +1386,12 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   </Button>
                 </div>
               )}
-              {runQuery.data && <RunPanel run={runQuery.data} />}
+              {runQuery.data && <RunPanel run={runQuery.data} onActionRun={handleActionRun} />}
             </section>
           )}
         </div>
 
-        {showRightColumn && (
+        {showRightColumn && !isDownloadTemplate && (
           <div className="min-w-0 space-y-5">
             {!isSalesComparison && (
               <>
