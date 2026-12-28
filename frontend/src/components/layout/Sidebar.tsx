@@ -141,7 +141,7 @@ export function Sidebar({ apps, loading, collapsed, onToggle, health }: SidebarP
                               : 'text-ink-2 hover:bg-black/[0.04] hover:text-ink',
                           )
                         }
-                        title={collapsed ? `${app.name} · ${app.tagline}` : undefined}
+                        title={collapsed ? app.name : undefined}
                       >
                         <span
                           className={cn(
@@ -152,12 +152,7 @@ export function Sidebar({ apps, loading, collapsed, onToggle, health }: SidebarP
                           <AppIcon icon={app.icon} size={collapsed ? 16 : 14} />
                         </span>
                         {!collapsed && (
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate">{app.name}</span>
-                            <span className="block truncate text-2xs font-normal text-ink-3">
-                              {app.tagline}
-                            </span>
-                          </span>
+                          <span className="min-w-0 flex-1 truncate">{app.name}</span>
                         )}
                       </NavLink>
                     ))}
