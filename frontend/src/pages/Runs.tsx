@@ -106,7 +106,6 @@ export default function Runs() {
             </h1>
             <MockBadge />
           </div>
-          <p className="mt-1.5 text-sm text-ink-3">按状态查看任务，进入详情看进度、日志和产物。</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -193,16 +192,16 @@ export default function Runs() {
               onClick={() => setFilter(item.id)}
               className={
                 active
-                  ? 'inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-medium text-white'
-                  : 'inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs text-ink-2 hover:border-brand-line hover:text-brand'
+                  ? 'inline-flex items-center justify-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs leading-4 font-medium text-white'
+                  : 'inline-flex items-center justify-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs leading-4 text-ink-2 hover:border-brand-line hover:text-brand'
               }
             >
               {item.label}
               <span
                 className={
                   active
-                    ? 'rounded-full bg-white/20 px-1.5 text-2xs'
-                    : 'rounded-full bg-canvas px-1.5 text-2xs text-ink-3'
+                    ? 'inline-flex h-4 items-center justify-center rounded-full bg-white/20 px-1.5 text-2xs leading-none'
+                    : 'inline-flex h-4 items-center justify-center rounded-full bg-canvas px-1.5 text-2xs leading-none text-ink-3'
                 }
               >
                 {counts.get(item.id) ?? 0}
