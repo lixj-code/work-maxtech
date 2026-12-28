@@ -12,6 +12,8 @@ export {
   openArtifact,
   openRunOutput,
   preflight,
+  previewApp,
+  runAction,
   startRun,
   subscribeRunEvents,
 } from './runs'

@@ -270,8 +270,35 @@ export const RunSchema = z.looseObject({
   summary: z.unknown().optional(),
   warnings: z.array(z.unknown()).optional(),
   error: z.union([RunErrorSchema, z.string()]).nullable().optional(),
+  /** 这条任务当前可执行的次要按钮(由后端 RunActionSpec.build 判定) */
+  actions: z.array(RunActionSpecSchema).optional(),
 })
 export type Run = z.infer<typeof RunSchema>
+
+export const PreviewFileSchema = z.looseObject({
+  label: z.string().default(''),
+  file: z.string().default(''),
+  kind: z.string().default(''),
+  window: z.string().default(''),
+  sites: z.string().default(''),
+})
+export type PreviewFile = z.infer<typeof PreviewFileSchema>
+
+export const PreviewGroupSchema = z.looseObject({
+  id: z.string(),
+  count: z.number().default(0),
+  files: z.array(PreviewFileSchema).default([]),
+})
+export type PreviewGroup = z.infer<typeof PreviewGroupSchema>
+
+export const PreviewResultSchema = z.looseObject({
+  groups: z.array(PreviewGroupSchema).default([]),
+  total: z.number().optional(),
+  jobs: z.array(z.string()).optional(),
+  sites: z.array(z.string()).optional(),
+  sales_sites: z.array(z.string()).optional(),
+})
+export type PreviewResult = z.infer<typeof PreviewResultSchema>
 
 export const RunsResponseSchema = z.looseObject({
   runs: z.array(RunSchema),
