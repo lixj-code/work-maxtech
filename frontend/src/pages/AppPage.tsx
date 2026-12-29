@@ -1118,7 +1118,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                     )}
                 </div>
               </div>
-              {(actionError || preflightResult) && (
+              {(actionError || (preflightResult && (!isUnifiedLayout || isSalesComparison))) && (
                 <div className="space-y-3 border-b border-hairline px-4 py-3">
                   {actionError && (
                     <div
@@ -1129,7 +1129,9 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                       <span>{actionError}</span>
                     </div>
                   )}
-                  {preflightResult && <PreflightResult result={preflightResult} />}
+                  {preflightResult && (!isUnifiedLayout || isSalesComparison) && (
+                    <PreflightResult result={preflightResult} />
+                  )}
                 </div>
               )}
               {isSalesComparison ? (
@@ -1544,6 +1546,11 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                         onOpen={() => void handleOpenInputDir()}
                         variant={isUnifiedLayout ? 'plain' : 'card'}
                       />
+                    </div>
+                  )}
+                  {isUnifiedLayout && preflightResult && (
+                    <div className="border-t border-hairline px-4 py-3">
+                      <PreflightResult result={preflightResult} />
                     </div>
                   )}
                   {visibleGenericSlots.length > 0 ? (
