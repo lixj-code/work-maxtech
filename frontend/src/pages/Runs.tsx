@@ -10,8 +10,9 @@ import { RunPanel } from '@/components/RunPanel'
 import { RunStatusBadge } from '@/components/RunStatusBadge'
 import { Button } from '@/components/ui/button'
 import { useRunStream } from '@/hooks/queries'
+import { cn } from '@/lib/utils'
 import { fmtDur, fmtTime } from '@/lib/format'
-import { isRunActive, runStatusLabel } from '@/lib/run'
+import { isRunActive } from '@/lib/run'
 
 type StatusFilter = 'all' | 'queued' | 'running' | 'succeeded' | 'failed' | 'canceled'
 
@@ -199,6 +200,8 @@ export default function Runs() {
       <div className="mb-4 flex flex-wrap gap-1.5" role="tablist" aria-label="按状态筛选">
         {STATUS_FILTERS.map((item) => {
           const active = filter === item.id
+          const count = counts.get(item.id) ?? 0
+          const empty = count === 0 && !active
           return (
             <button
               key={item.id}
@@ -209,7 +212,10 @@ export default function Runs() {
               className={
                 active
                   ? 'inline-flex items-center justify-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs leading-4 font-medium text-white'
-                  : 'inline-flex items-center justify-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs leading-4 text-ink-2 hover:border-brand-line hover:text-brand'
+                  : cn(
+                      'inline-flex items-center justify-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-xs leading-4 text-ink-2 hover:border-brand-line hover:text-brand',
+                      empty && 'border-hairline/60 text-ink-3/60 hover:text-ink-2',
+                    )
               }
             >
               {item.label}
@@ -217,10 +223,13 @@ export default function Runs() {
                 className={
                   active
                     ? 'inline-flex h-4 items-center justify-center rounded-full bg-white/20 px-1.5 text-2xs leading-none'
-                    : 'inline-flex h-4 items-center justify-center rounded-full bg-canvas px-1.5 text-2xs leading-none text-ink-3'
+                    : cn(
+                        'inline-flex h-4 items-center justify-center rounded-full bg-canvas px-1.5 text-2xs leading-none text-ink-3',
+                        empty && 'text-ink-3/60',
+                      )
                 }
               >
-                {counts.get(item.id) ?? 0}
+                {count}
               </span>
             </button>
           )
@@ -284,7 +293,7 @@ export default function Runs() {
                   const selected = run.run_id === selectedId
                   return (
                     <li key={run.run_id} className={selected ? 'bg-brand-soft/40' : 'bg-white'}>
-                      <div className="flex items-start gap-2 p-3">
+                      <div className="flex items-center gap-2 p-2.5">
                         <button
                           type="button"
                           onClick={() => selectRun(run.run_id)}
@@ -297,14 +306,13 @@ export default function Runs() {
                             </span>
                             <RunStatusBadge status={run.status} />
                           </div>
-                          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-ink-3">
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-ink-3">
                             <span>{fmtTime(run.created_at ?? '')}</span>
                             <span>耗时 {fmtDur(run.elapsed_sec)}</span>
                             {(run.artifact_count ?? run.artifacts?.length ?? 0) > 0 && (
                               <span>{run.artifact_count ?? run.artifacts?.length} 个产物</span>
                             )}
                           </div>
-                          <div className="mono mt-1 truncate text-2xs text-ink-3">{run.run_id}</div>
                         </button>
                         {(run.actions ?? []).map((action) => (
                           <Button
@@ -326,7 +334,7 @@ export default function Runs() {
                             to={`/apps/${encodeURIComponent(run.app_id)}`}
                             aria-label={`打开应用 ${runTitle(run)}`}
                             title="打开应用"
-                            className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-3 hover:bg-canvas hover:text-brand"
+                            className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-3 hover:bg-canvas hover:text-brand"
                           >
                             <ExternalLink className="size-3.5" />
                           </Link>
@@ -342,7 +350,7 @@ export default function Runs() {
           <section className="surface-card min-w-0 p-4 sm:p-5" aria-label="运行详情">
             {selectedId ? (
               <>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
+                <div className="mb-3 flex items-center justify-between gap-3 border-b border-hairline pb-3">
                   <div className="min-w-0">
                     <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
                       任务详情
@@ -351,9 +359,7 @@ export default function Runs() {
                       {selectedRun ? runTitle(selectedRun) : '加载中…'}
                     </h2>
                   </div>
-                  {selectedRun && (
-                    <span className="text-xs text-ink-3">{runStatusLabel(selectedRun.status)}</span>
-                  )}
+                  {selectedRun && <RunStatusBadge status={selectedRun.status} />}
                 </div>
                 {selectedQuery.isPending && !selectedRun && (
                   <div className="flex items-center gap-2 py-8 text-sm text-ink-3">

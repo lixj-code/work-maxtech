@@ -1453,8 +1453,8 @@ function LingxingTaskTrack({
                   <span
                     className={cn(
                       log.level === 'error' && 'text-red-300',
-                      (log.level === 'warn' || log.level === 'warning') && 'text-warn-soft',
-                      log.level === 'success' && 'text-ok-soft',
+                      (log.level === 'warn' || log.level === 'warning') && 'text-amber-300',
+                      log.level === 'success' && 'text-emerald-300',
                     )}
                   >
                     {log.text}

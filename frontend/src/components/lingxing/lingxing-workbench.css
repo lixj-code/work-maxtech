@@ -44,7 +44,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px 24px;
 }
 
 .lx-hero-copy {
@@ -178,6 +178,17 @@
 @media (min-width: 1080px) {
   .lx-workbench-grid {
     grid-template-columns: minmax(0, 1.28fr) minmax(340px, 0.72fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .lx-hero-metrics {
+    flex-direction: column;
+    justify-content: stretch;
+  }
+
+  .lx-metric {
+    width: 100%;
   }
 }
 

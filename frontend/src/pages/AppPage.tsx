@@ -359,13 +359,13 @@ function AppUnavailable({
         <SearchX size={22} aria-hidden="true" />
       </span>
       <h1 className="mt-4 text-[26px] leading-tight font-semibold tracking-[-0.02em]">
-        无法打开应用
+        该应用不存在，请从左侧选择
       </h1>
       <p className="mt-2 text-sm text-ink-3">
-        {id ? `应用「${id}」不存在，或后端暂不可用且不在内置 Mock 中。` : '缺少应用 ID。'}
+        {id ? `当前路径「${id}」没有对应的应用配置。` : '缺少应用 ID。'}
       </p>
       <details className="mt-2 text-2xs text-ink-3">
-        <summary>技术详情</summary>
+        <summary className="cursor-pointer">技术详情</summary>
         <p className="mono mt-1 break-all">{message}</p>
       </details>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">

@@ -1,4 +1,4 @@
-const TOKEN_PATTERN = /(\*\*[^*]+\*\*|`[^`]+`)/
+const TOKEN_PATTERN = /(\*\*[^*\n]+\*\*|`[^`\n]+`)/
 
 interface InlineTextProps {
   text: string
