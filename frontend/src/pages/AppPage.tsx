@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 
 import { deleteUpload, openWorkspace, preflight, startRun, uploadFiles } from '@/api'
+import { useMockActive } from '@/api/source'
 import type {
   AppSpec,
   InputScan,
@@ -580,6 +581,7 @@ function LocalScanPanel({
 
 function AppWorkspace({ app }: { app: AppSpec }) {
   const queryClient = useQueryClient()
+  const mockActive = useMockActive()
   const [searchParams, setSearchParams] = useSearchParams()
   const isSalesComparison = app.id === 'sales_comparison'
   const isThreeInOne = app.id === 'three_in_one'
@@ -645,7 +647,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   const showDetails = Boolean(
     app.description || app.stages.length > 0 || app.run_actions.length > 0,
   )
-  const showRightColumn = !isSalesComparison || showDetails
+  const showRightColumn = isSalesComparison ? showDetails : !isThreeInOne
   const activeBusy = busy !== null
   const actionsDisabled = activeBusy || uploading || scanning
   const salesFileCheckRows = useMemo(() => buildSalesFileCheckRows(scan), [scan])
@@ -911,18 +913,64 @@ function AppWorkspace({ app }: { app: AppSpec }) {
     void queryClient.invalidateQueries({ queryKey: ['runs'] })
   }
 
+  const preflightHint = (
+    <HintBadge
+      label="预检与处理说明"
+      content="开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。"
+    />
+  )
+
+  const detailsPanel = showDetails ? (
+    <details className="surface-card p-4">
+      <summary className="cursor-pointer text-sm font-medium">说明与处理细节</summary>
+      <div className="mt-3 space-y-3 text-xs leading-5 text-ink-3">
+        {app.description && <p className="whitespace-pre-line">{app.description}</p>}
+        {app.stages.length > 0 && (
+          <div>
+            <div className="font-medium text-ink-2">处理阶段</div>
+            <ol className="mt-1 space-y-1">
+              {app.stages.map((stage, index) => (
+                <li key={stage.id}>
+                  {index + 1}. {stage.label}（{stage.weight}%）
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+        {app.run_actions.length > 0 && (
+          <div>
+            <div className="font-medium text-ink-2">任务动作</div>
+            <ul className="mt-1 space-y-1">
+              {app.run_actions.map((action) => (
+                <li key={action.id}>
+                  {action.label}
+                  {action.hint ? `：${action.hint}` : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {app.typical?.typical_elapsed_sec != null && (
+          <p>参考耗时：{fmtDur(app.typical.typical_elapsed_sec)}</p>
+        )}
+      </div>
+    </details>
+  ) : null
+
   return (
     <div className="space-y-5">
       <section className="surface-card flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            {!isSalesComparison && (
-              <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
-                {app.category || '数据处理'}
-              </span>
-            )}
-            <MockBadge />
-          </div>
+          {(!isThreeInOne || mockActive) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {!isSalesComparison && !isThreeInOne && (
+                <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
+                  {app.category || '数据处理'}
+                </span>
+              )}
+              <MockBadge />
+            </div>
+          )}
           <h1 className="mt-2 text-[26px] leading-tight font-semibold tracking-[-0.02em]">
             {app.name}
           </h1>
@@ -941,14 +989,18 @@ function AppWorkspace({ app }: { app: AppSpec }) {
           </div>
         ) : (
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <HintBadge
-              label="预检与处理说明"
-              content="开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。"
-            />
-            <Button variant="outline" disabled={activeBusy} onClick={() => void handlePreflight()}>
-              {busy === 'preflight' ? <LoaderCircle className="animate-spin" /> : <CircleCheck />}
-              仅预检
-            </Button>
+            {!isThreeInOne && preflightHint}
+            <div className="inline-flex items-center gap-1">
+              <Button
+                variant="outline"
+                disabled={activeBusy}
+                onClick={() => void handlePreflight()}
+              >
+                {busy === 'preflight' ? <LoaderCircle className="animate-spin" /> : <CircleCheck />}
+                仅预检
+              </Button>
+              {isThreeInOne && preflightHint}
+            </div>
             <Button disabled={activeBusy} onClick={() => void handleStart()}>
               {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
               {busy === 'start' ? '正在启动…' : isDownloadTemplate ? '创建导出任务' : '开始处理'}
@@ -1603,6 +1655,9 @@ function AppWorkspace({ app }: { app: AppSpec }) {
               {runQuery.data && <RunPanel run={runQuery.data} onActionRun={handleActionRun} />}
             </section>
           )}
+
+          {isThreeInOne && detailsPanel}
+          {isThreeInOne && <DocsPanel app={app} docsOnly />}
         </div>
 
         {showRightColumn && (
@@ -1651,46 +1706,11 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   </section>
                 )}
 
-                <DocsPanel app={app} docsOnly />
+                {!isThreeInOne && <DocsPanel app={app} docsOnly />}
               </>
             )}
 
-            {showDetails && (
-              <details className="surface-card p-4">
-                <summary className="cursor-pointer text-sm font-medium">说明与处理细节</summary>
-                <div className="mt-3 space-y-3 text-xs leading-5 text-ink-3">
-                  {app.description && <p className="whitespace-pre-line">{app.description}</p>}
-                  {app.stages.length > 0 && (
-                    <div>
-                      <div className="font-medium text-ink-2">处理阶段</div>
-                      <ol className="mt-1 space-y-1">
-                        {app.stages.map((stage, index) => (
-                          <li key={stage.id}>
-                            {index + 1}. {stage.label}（{stage.weight}%）
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  )}
-                  {app.run_actions.length > 0 && (
-                    <div>
-                      <div className="font-medium text-ink-2">任务动作</div>
-                      <ul className="mt-1 space-y-1">
-                        {app.run_actions.map((action) => (
-                          <li key={action.id}>
-                            {action.label}
-                            {action.hint ? `：${action.hint}` : ''}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {app.typical?.typical_elapsed_sec != null && (
-                    <p>参考耗时：{fmtDur(app.typical.typical_elapsed_sec)}</p>
-                  )}
-                </div>
-              </details>
-            )}
+            {!isThreeInOne && detailsPanel}
           </div>
         )}
       </div>
