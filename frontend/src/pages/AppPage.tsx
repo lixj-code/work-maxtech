@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import {
   ArrowLeft,
   BookOpen,
+  Check,
   ChevronRight,
   CircleAlert,
   CircleCheck,
@@ -248,6 +249,88 @@ function checkFailed(check: PreflightCheck): boolean {
   )
 }
 
+/** 处理阶段流程图：序号节点 + 箭头连接，展示阶段名称与权重百分比。 */
+function StageFlow({ stages }: { stages: AppSpec['stages'] }) {
+  return (
+    <ol className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-2">
+      {stages.map((stage, index) => (
+        <li key={stage.id} className="flex items-center gap-x-1">
+          <div
+            title={`${index + 1}. ${stage.label}（${stage.weight}%）`}
+            className="flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-2.5 py-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+          >
+            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-2xs font-semibold text-brand">
+              {index + 1}
+            </span>
+            <span className="text-2xs font-medium whitespace-nowrap text-ink-2">{stage.label}</span>
+            <span className="rounded-full bg-canvas px-1.5 py-0.5 text-2xs leading-none text-ink-3">
+              {stage.weight}%
+            </span>
+          </div>
+          {index < stages.length - 1 && (
+            <ChevronRight className="size-4 shrink-0 text-line" aria-hidden="true" />
+          )}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+interface ScanTableGroup {
+  category: string
+  rows: { file: InputScanFile | null }[]
+}
+
+/** 本地扫描文件按数据源分类分组：已声明的来源即使没匹配到文件也保留一组，用于展示未找到状态。 */
+function buildScanTableGroups(scan: InputScan): ScanTableGroup[] {
+  const fileByName = new Map<string, InputScanFile>()
+  for (const file of scan.files) fileByName.set(file.name, file)
+
+  const groups = new Map<string, ScanTableGroup>()
+  const ensureGroup = (category: string): ScanTableGroup => {
+    let group = groups.get(category)
+    if (!group) {
+      group = { category, rows: [] }
+      groups.set(category, group)
+    }
+    return group
+  }
+
+  for (const source of scan.sources) {
+    const group = ensureGroup(source.name)
+    const files = source.files.map(
+      (name) =>
+        fileByName.get(name) ?? {
+          name,
+          path: '',
+          size_bytes: null,
+          modified_at: null,
+          sources: [source.name],
+        },
+    )
+    if (files.length > 0) group.rows.push(...files.map((file) => ({ file })))
+  }
+
+  // 兜底：未归入任何声明来源的匹配文件按 file.sources 分组展示
+  const categorized = new Set<string>()
+  for (const group of groups.values()) {
+    for (const row of group.rows) {
+      if (row.file) categorized.add(row.file.name)
+    }
+  }
+  for (const file of scan.files) {
+    if (categorized.has(file.name)) continue
+    const group = ensureGroup(file.sources[0] ?? '其他匹配文件')
+    group.rows.push({ file })
+  }
+
+  for (const group of groups.values()) {
+    if (group.rows.length === 0) group.rows.push({ file: null })
+  }
+
+  return [...groups.values()]
+}
+
 function AppPageSkeleton() {
   return (
     <div className="space-y-5" aria-label="正在加载应用信息">
@@ -469,6 +552,9 @@ function LocalScanPanel({
   variant = 'card',
 }: LocalScanPanelProps) {
   const plain = variant === 'plain'
+  // plain 变体放在卡片 p-4 内，自身不再叠加 mt-3，避免上方留白偏大
+  const topGap = plain ? '' : 'mt-3'
+  const scanGroups = plain && scan && scan.exists ? buildScanTableGroups(scan) : []
   return (
     <div className={plain ? undefined : 'rounded-xl border border-hairline bg-canvas/40 p-3.5'}>
       {!plain && (
@@ -517,7 +603,7 @@ function LocalScanPanel({
       {isError && !scan && (
         <div
           role="alert"
-          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/20 bg-danger-soft/50 px-3 py-2 text-xs text-danger"
+          className={`${topGap} flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/20 bg-danger-soft/50 px-3 py-2 text-xs text-danger`}
         >
           <span>{errorMessage}</span>
           <Button type="button" size="xs" variant="outline" disabled={disabled} onClick={onRescan}>
@@ -528,14 +614,16 @@ function LocalScanPanel({
       )}
 
       {!scan && isPending && (
-        <div className="mt-3 flex items-center gap-2 text-xs text-ink-3">
+        <div className={`${topGap} flex items-center gap-2 text-xs text-ink-3`}>
           <LoaderCircle className="size-3.5 animate-spin" />
           正在扫描本地目录…
         </div>
       )}
 
       {scan && !scan.exists && (
-        <div className="mt-3 rounded-lg border border-warn/25 bg-warn-soft/60 px-3 py-2 text-xs leading-5 text-ink-2">
+        <div
+          className={`${topGap} rounded-lg border border-warn/25 bg-warn-soft/60 px-3 py-2 text-xs leading-5 text-ink-2`}
+        >
           <p>
             目录不存在：<span className="mono">{shortPath(scan.path, 2)}</span>
             。请确认设置页的工作目录，或直接在下方填写路径、上传文件。
@@ -550,28 +638,31 @@ function LocalScanPanel({
       )}
 
       {scan && scan.exists && matchedCount === 0 && (
-        <p className="mt-3 rounded-lg border border-hairline bg-white px-3 py-2 text-xs leading-5 text-ink-3">
+        <p
+          className={`${topGap} rounded-lg border border-hairline bg-white px-3 py-2 text-xs leading-5 text-ink-3`}
+        >
           目录里暂未检测到匹配文件（按应用声明的文件名规则匹配）。放入文件后点「重新扫描」，或直接在下方填写路径、上传文件。
         </p>
       )}
 
       {scan && scan.exists && matchedCount > 0 && plain && (
-        <div className="mt-3 overflow-hidden rounded-lg border border-hairline bg-white">
+        <div className={`${topGap} overflow-hidden rounded-lg border border-hairline bg-white`}>
           <div className="max-h-64 overflow-auto">
             <table className="w-full table-fixed border-collapse text-left text-xs">
               <colgroup>
-                <col />
                 <col className="w-[20%]" />
+                <col />
                 <col className="w-[12%]" />
                 <col className="w-[20%]" />
+                <col className="w-[88px]" />
               </colgroup>
               <thead className="sticky top-0 bg-canvas/90 text-2xs font-medium text-ink-3 backdrop-blur">
                 <tr className="border-b border-hairline">
                   <th scope="col" className="px-3 py-2 font-medium">
-                    文件名
+                    数据源分类
                   </th>
                   <th scope="col" className="px-3 py-2 font-medium">
-                    来源
+                    文件名
                   </th>
                   <th scope="col" className="px-3 py-2 text-right font-medium">
                     大小
@@ -579,44 +670,71 @@ function LocalScanPanel({
                   <th scope="col" className="px-3 py-2 font-medium">
                     修改时间
                   </th>
+                  <th scope="col" className="px-3 py-2 text-center font-medium">
+                    状态检查
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
-                {scan.files.map((file) => (
-                  <tr key={file.path || file.name} className="hover:bg-canvas/40">
-                    <td className="px-3 py-2">
-                      <div
-                        className="truncate font-medium text-ink-2"
-                        title={file.path || file.name}
-                      >
-                        {file.name}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2">
-                      {file.sources.length > 0 ? (
-                        <div className="flex flex-wrap items-center gap-1">
-                          {file.sources.map((sourceName) => (
-                            <span
-                              key={sourceName}
-                              title={sourceName}
-                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs leading-4 font-medium ring-1 ring-inset ${sourceBadgeClass(sourceName)}`}
-                            >
-                              {sourceTagLabel(sourceName)}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-2xs text-ink-3">—</span>
+                {scanGroups.map((group) =>
+                  group.rows.map((row, rowIndex) => (
+                    <tr
+                      key={`${group.category}-${row.file?.path || row.file?.name || 'missing'}`}
+                      className="hover:bg-canvas/40"
+                    >
+                      {rowIndex === 0 && (
+                        <td
+                          rowSpan={group.rows.length}
+                          className="border-r border-hairline px-3 py-2 align-top"
+                        >
+                          <span
+                            title={group.category}
+                            className={`inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-2xs leading-4 font-medium ring-1 ring-inset ${sourceBadgeClass(group.category)}`}
+                          >
+                            {sourceTagLabel(group.category)}
+                          </span>
+                        </td>
                       )}
-                    </td>
-                    <td className="px-3 py-2 text-right whitespace-nowrap text-2xs text-ink-3">
-                      {fmtBytes(file.size_bytes)}
-                    </td>
-                    <td className="px-3 py-2 whitespace-nowrap text-2xs text-ink-3">
-                      {file.modified_at ? fmtTime(file.modified_at) : '—'}
-                    </td>
-                  </tr>
-                ))}
+                      <td className="px-3 py-2">
+                        {row.file ? (
+                          <div
+                            className="truncate font-medium text-ink-2"
+                            title={row.file.path || row.file.name}
+                          >
+                            {row.file.name}
+                          </div>
+                        ) : (
+                          <span className="text-2xs text-ink-3">未找到匹配文件</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap text-2xs text-ink-3">
+                        {row.file ? fmtBytes(row.file.size_bytes) : '—'}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap text-2xs text-ink-3">
+                        {row.file?.modified_at ? fmtTime(row.file.modified_at) : '—'}
+                      </td>
+                      <td className="px-3 py-2 text-center">
+                        {row.file ? (
+                          <span
+                            title="已找到匹配文件"
+                            aria-label="已找到匹配文件"
+                            className="inline-flex size-5 items-center justify-center rounded-full bg-ok-soft text-ok"
+                          >
+                            <Check className="size-3.5" aria-hidden="true" />
+                          </span>
+                        ) : (
+                          <span
+                            title="未找到匹配文件"
+                            aria-label="未找到匹配文件"
+                            className="inline-flex size-5 items-center justify-center rounded-full bg-danger-soft text-danger"
+                          >
+                            <X className="size-3.5" aria-hidden="true" />
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  )),
+                )}
               </tbody>
             </table>
           </div>
@@ -667,6 +785,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   })
   const [errors, setErrors] = useState<SlotErrors>({})
   const [preflightResult, setPreflightResult] = useState<Preflight | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(true)
   const [busy, setBusy] = useState<BusyAction>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadedFiles, setUploadedFiles] = useState<string[]>([])
@@ -979,13 +1098,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
       {app.stages.length > 0 && (
         <div>
           <div className="font-medium text-ink-2">处理阶段</div>
-          <ol className="mt-1 space-y-1">
-            {app.stages.map((stage, index) => (
-              <li key={stage.id}>
-                {index + 1}. {stage.label}（{stage.weight}%）
-              </li>
-            ))}
-          </ol>
+          <StageFlow stages={app.stages} />
         </div>
       )}
       {app.run_actions.length > 0 && (
@@ -1009,15 +1122,30 @@ function AppWorkspace({ app }: { app: AppSpec }) {
 
   const detailsPanel = showDetails ? (
     isUnifiedLayout ? (
-      <div className="surface-card overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
-          <div className="flex items-center gap-2">
-            <BookOpen className="size-4 text-brand" />
-            <h2 className="text-sm font-semibold">使用说明</h2>
-          </div>
+      <section className="surface-card overflow-hidden">
+        <div
+          className={`flex items-center justify-between gap-3 px-4 py-3 ${
+            detailsOpen ? 'border-b border-hairline' : ''
+          }`}
+        >
+          <button
+            type="button"
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((value) => !value)}
+            className="-mx-1 flex items-center rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-canvas/60 focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none"
+          >
+            <div className="flex items-center gap-2">
+              <ChevronRight
+                className={`size-4 text-ink-3 transition-transform ${detailsOpen ? 'rotate-90' : ''}`}
+                aria-hidden="true"
+              />
+              <BookOpen className="size-4 text-brand" />
+              <h2 className="text-sm font-semibold">使用说明</h2>
+            </div>
+          </button>
         </div>
-        <div className="p-4">{detailsContent}</div>
-      </div>
+        {detailsOpen && <div className="p-4">{detailsContent}</div>}
+      </section>
     ) : (
       <details className="surface-card p-4">
         <summary className="cursor-pointer text-sm font-medium">说明与处理细节</summary>
@@ -1046,43 +1174,19 @@ function AppWorkspace({ app }: { app: AppSpec }) {
           <p className="mt-1 text-sm text-ink-3">{app.tagline}</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {!isUnifiedLayout && preflightHint}
-          {isUnifiedLayout ? (
-            <div className="flex items-center gap-2">
-              <div className="relative inline-flex">
-                <Button disabled={actionsDisabled} onClick={() => void handleStart()}>
-                  {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
-                  {busy === 'start' ? '正在启动…' : '开始处理'}
-                </Button>
-                <button
-                  type="button"
-                  disabled={actionsDisabled}
-                  title="仅预检：只执行预检，不启动处理"
-                  onClick={() => void handlePreflight()}
-                  className="absolute -top-2 -right-2 inline-flex items-center gap-0.5 rounded-full border border-hairline bg-white px-1.5 py-0.5 text-[11px] leading-none font-medium text-ink-3 shadow-sm transition-colors hover:border-brand-line hover:text-brand focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
-                >
-                  {busy === 'preflight' && <LoaderCircle className="size-2.5 animate-spin" />}
-                  仅预检
-                </button>
-              </div>
-              {preflightHint}
-            </div>
-          ) : (
-            <>
-              <Button
-                variant="outline"
-                disabled={actionsDisabled}
-                onClick={() => void handlePreflight()}
-              >
-                {busy === 'preflight' ? <LoaderCircle className="animate-spin" /> : <CircleCheck />}
-                仅预检
-              </Button>
-              <Button disabled={actionsDisabled} onClick={() => void handleStart()}>
-                {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
-                {busy === 'start' ? '正在启动…' : isDownloadTemplate ? '创建导出任务' : '开始处理'}
-              </Button>
-            </>
-          )}
+          {preflightHint}
+          <Button
+            variant="outline"
+            disabled={actionsDisabled}
+            onClick={() => void handlePreflight()}
+          >
+            {busy === 'preflight' ? <LoaderCircle className="animate-spin" /> : <CircleCheck />}
+            仅预检
+          </Button>
+          <Button disabled={actionsDisabled} onClick={() => void handleStart()}>
+            {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
+            {busy === 'start' ? '正在启动…' : isDownloadTemplate ? '创建导出任务' : '开始处理'}
+          </Button>
         </div>
       </section>
 
