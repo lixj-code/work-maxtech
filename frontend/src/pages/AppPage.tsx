@@ -471,24 +471,24 @@ function LocalScanPanel({
   const plain = variant === 'plain'
   return (
     <div className={plain ? undefined : 'rounded-xl border border-hairline bg-canvas/40 p-3.5'}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <FolderOpen className="size-4 shrink-0 text-brand" />
-          <h3 className="text-sm font-medium">本地工作目录</h3>
-          {scan && (
-            <span
-              className={
-                scan.exists
-                  ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok'
-                  : 'rounded-full bg-warn-soft px-2 py-0.5 text-2xs text-warn'
-              }
-            >
-              {scan.exists ? '目录正常' : '目录不存在'}
-            </span>
-          )}
-          {!scan && isPending && <span className="text-xs text-ink-3">正在读取工作目录…</span>}
-        </div>
-        {!plain && (
+      {!plain && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <FolderOpen className="size-4 shrink-0 text-brand" />
+            <h3 className="text-sm font-medium">本地工作目录</h3>
+            {scan && (
+              <span
+                className={
+                  scan.exists
+                    ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok'
+                    : 'rounded-full bg-warn-soft px-2 py-0.5 text-2xs text-warn'
+                }
+              >
+                {scan.exists ? '目录正常' : '目录不存在'}
+              </span>
+            )}
+            {!scan && isPending && <span className="text-xs text-ink-3">正在读取工作目录…</span>}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -511,8 +511,8 @@ function LocalScanPanel({
               {openingDir ? '正在打开…' : '打开输入目录'}
             </Button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {isError && !scan && (
         <div
@@ -656,7 +656,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const isSalesComparison = app.id.startsWith('sales_comparison')
   const isDownloadTemplate = app.template === 'download'
-  // 「数据处理」分类统一采用单栏布局：数据准备 → 处理进度 → 说明与处理细节 → 说明文档
+  // 「数据处理」分类统一采用单栏布局：数据准备 → 处理进度 → 使用说明 → 说明文档
   const isUnifiedLayout = app.category.trim() === '数据处理'
   const [inputs, setInputs] = useState<SlotValues>(() => {
     const initial = buildInitialInputs(app.slots)
@@ -973,41 +973,57 @@ function AppWorkspace({ app }: { app: AppSpec }) {
     />
   )
 
+  const detailsContent = (
+    <div className="space-y-3 text-xs leading-5 text-ink-3">
+      {app.description && <p className="whitespace-pre-line">{app.description}</p>}
+      {app.stages.length > 0 && (
+        <div>
+          <div className="font-medium text-ink-2">处理阶段</div>
+          <ol className="mt-1 space-y-1">
+            {app.stages.map((stage, index) => (
+              <li key={stage.id}>
+                {index + 1}. {stage.label}（{stage.weight}%）
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {app.run_actions.length > 0 && (
+        <div>
+          <div className="font-medium text-ink-2">任务动作</div>
+          <ul className="mt-1 space-y-1">
+            {app.run_actions.map((action) => (
+              <li key={action.id}>
+                {action.label}
+                {action.hint ? `：${action.hint}` : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {app.typical?.typical_elapsed_sec != null && (
+        <p>参考耗时：{fmtDur(app.typical.typical_elapsed_sec)}</p>
+      )}
+    </div>
+  )
+
   const detailsPanel = showDetails ? (
-    <details className="surface-card p-4">
-      <summary className="cursor-pointer text-sm font-medium">说明与处理细节</summary>
-      <div className="mt-3 space-y-3 text-xs leading-5 text-ink-3">
-        {app.description && <p className="whitespace-pre-line">{app.description}</p>}
-        {app.stages.length > 0 && (
-          <div>
-            <div className="font-medium text-ink-2">处理阶段</div>
-            <ol className="mt-1 space-y-1">
-              {app.stages.map((stage, index) => (
-                <li key={stage.id}>
-                  {index + 1}. {stage.label}（{stage.weight}%）
-                </li>
-              ))}
-            </ol>
+    isUnifiedLayout ? (
+      <div className="surface-card overflow-hidden">
+        <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+          <div className="flex items-center gap-2">
+            <BookOpen className="size-4 text-brand" />
+            <h2 className="text-sm font-semibold">使用说明</h2>
           </div>
-        )}
-        {app.run_actions.length > 0 && (
-          <div>
-            <div className="font-medium text-ink-2">任务动作</div>
-            <ul className="mt-1 space-y-1">
-              {app.run_actions.map((action) => (
-                <li key={action.id}>
-                  {action.label}
-                  {action.hint ? `：${action.hint}` : ''}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {app.typical?.typical_elapsed_sec != null && (
-          <p>参考耗时：{fmtDur(app.typical.typical_elapsed_sec)}</p>
-        )}
+        </div>
+        <div className="p-4">{detailsContent}</div>
       </div>
-    </details>
+    ) : (
+      <details className="surface-card p-4">
+        <summary className="cursor-pointer text-sm font-medium">说明与处理细节</summary>
+        <div className="mt-3">{detailsContent}</div>
+      </details>
+    )
   ) : null
 
   return (
@@ -1117,6 +1133,34 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                       </span>
                     )}
                 </div>
+                {isUnifiedLayout && !isSalesComparison && showLocalScan && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={activeBusy || uploading}
+                      onClick={handleRescan}
+                    >
+                      {scanQuery.isFetching ? (
+                        <LoaderCircle className="animate-spin" />
+                      ) : (
+                        <RefreshCw />
+                      )}
+                      {scanQuery.isFetching ? '正在扫描…' : '重新扫描'}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={activeBusy || uploading || openingDir || !scan?.exists}
+                      onClick={() => void handleOpenInputDir()}
+                    >
+                      {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
+                      {openingDir ? '正在打开…' : '打开输入目录'}
+                    </Button>
+                  </div>
+                )}
               </div>
               {(actionError || preflightResult) && (
                 <div className="space-y-3 border-b border-hairline px-4 py-3">
@@ -1578,34 +1622,6 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   ) : app.slots.length === 0 ? (
                     <p className="p-5 text-sm text-ink-3">该应用没有输入项，可直接处理。</p>
                   ) : null}
-                  {isUnifiedLayout && showLocalScan && (
-                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline px-4 py-3">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={activeBusy || uploading}
-                        onClick={handleRescan}
-                      >
-                        {scanQuery.isFetching ? (
-                          <LoaderCircle className="animate-spin" />
-                        ) : (
-                          <RefreshCw />
-                        )}
-                        {scanQuery.isFetching ? '正在扫描…' : '重新扫描'}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={activeBusy || uploading || openingDir || !scan?.exists}
-                        onClick={() => void handleOpenInputDir()}
-                      >
-                        {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
-                        {openingDir ? '正在打开…' : '打开输入目录'}
-                      </Button>
-                    </div>
-                  )}
                 </>
               )}
             </section>
