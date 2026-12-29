@@ -117,7 +117,7 @@ export default function Runs() {
       <section className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.02em] text-ink">
+            <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-ink">
               运行记录
             </h1>
             <MockBadge />
@@ -144,7 +144,7 @@ export default function Runs() {
               setClearError(null)
               setClearMessage(null)
             }}
-            className="text-danger hover:border-danger/40 hover:text-danger"
+            className="text-danger hover:bg-danger-soft hover:border-danger/25"
           >
             <Trash2 />
             清空
@@ -186,7 +186,7 @@ export default function Runs() {
                 size="xs"
                 disabled={clearing}
                 onClick={() => void handleClear()}
-                className="bg-danger text-white hover:bg-danger/85"
+                className="bg-danger text-white hover:bg-danger/90"
               >
                 {clearing ? <LoaderCircle className="animate-spin" /> : <Trash2 />}
                 确认清空

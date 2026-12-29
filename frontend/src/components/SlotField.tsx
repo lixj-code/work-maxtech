@@ -135,7 +135,7 @@ export function SlotField({ appId, slot, value, error, onChange, onError }: Slot
         )}
       </div>
       {slot.alternatives.length > 0 && (
-        <span className="shrink-0 rounded bg-canvas px-1.5 py-0.5 text-2xs text-ink-3">
+        <span className="shrink-0 rounded-lg bg-canvas px-1.5 py-0.5 text-2xs text-ink-3">
           可替代 {slot.alternatives.join(' / ')}
         </span>
       )}
@@ -220,7 +220,7 @@ export function SlotField({ appId, slot, value, error, onChange, onError }: Slot
                   key={item}
                   type="button"
                   onClick={() => changeMode(item)}
-                  className={`rounded-md px-2.5 py-1 text-2xs ${mode === item ? 'bg-white font-medium text-ink shadow-sm' : 'text-ink-3'}`}
+                  className={`rounded-md px-2.5 py-1 text-2xs ${mode === item ? 'bg-white font-medium text-ink' : 'text-ink-3'}`}
                 >
                   {modeLabel(item)}
                 </button>

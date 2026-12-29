@@ -126,7 +126,7 @@ export default function Settings() {
       <section className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.02em] text-ink">
+            <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-ink">
               设置
             </h1>
             <MockBadge />
@@ -150,7 +150,7 @@ export default function Settings() {
       </section>
 
       {loadError && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 bg-danger-soft/50 px-3 py-2 text-sm text-danger">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 bg-danger-soft px-3 py-2.5 text-sm text-danger">
           <span className="flex items-center gap-2">
             <CircleAlert className="size-4 shrink-0" />
             {errorText(loadError, '设置读取失败')}
@@ -172,7 +172,7 @@ export default function Settings() {
           <section className="surface-card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3">
               <div className="flex items-center gap-2">
-                <span className="flex size-8 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                <span className="flex size-8 items-center justify-center rounded-[10px] bg-brand-soft text-brand">
                   <HardDrive className="size-4" />
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -229,12 +229,12 @@ export default function Settings() {
                   <Button
                     type="button"
                     variant="outline"
-                    size="icon-sm"
+                    size="icon"
                     title="浏览选择文件夹（仅填入路径）"
                     aria-label="浏览选择文件夹"
                     disabled={wsSwitching}
                     onClick={() => setBrowserOpen(true)}
-                    className="h-8 w-8"
+                    className="size-9"
                   >
                     <FolderOpen />
                   </Button>
@@ -242,7 +242,7 @@ export default function Settings() {
                     type="button"
                     disabled={wsSwitching || !dirty || !effectiveDraft.trim()}
                     onClick={() => void handleSwitchWorkspace(effectiveDraft)}
-                    className="h-8 shrink-0 bg-brand px-3.5 text-xs text-white hover:bg-brand/90"
+                    className="h-9 shrink-0 bg-brand px-4 text-sm text-white hover:bg-brand/90"
                   >
                     {wsSwitching && <LoaderCircle className="animate-spin" />}
                     {wsSwitching ? '切换中' : '切换'}
@@ -286,7 +286,7 @@ export default function Settings() {
                         >
                           <span className="truncate font-mono">{root}</span>
                           {isCurrent && (
-                            <span className="shrink-0 rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] leading-none text-brand">
+                            <span className="shrink-0 rounded-full bg-white/80 px-1.5 py-0.5 text-2xs leading-none text-brand">
                               当前生效
                             </span>
                           )}
@@ -302,7 +302,7 @@ export default function Settings() {
           </section>
           <section className="surface-card p-4">
             <div className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <span className="flex size-8 items-center justify-center rounded-[10px] bg-brand-soft text-brand">
                 <Gauge className="size-4" />
               </span>
               <div className="flex items-center gap-1.5">
@@ -310,7 +310,7 @@ export default function Settings() {
                 <HintBadge label="并发数说明" content="同时运行的任务数，范围 1–4" />
               </div>
             </div>
-            <div className="mt-4 grid grid-cols-4 gap-2">
+            <div className="mt-4 inline-flex rounded-lg border border-hairline bg-canvas p-0.5">
               {CONCURRENCY_OPTIONS.map((option) => {
                 const active = currentConcurrency === option
                 const busy = concurrencyBusy === option
@@ -323,8 +323,8 @@ export default function Settings() {
                     onClick={() => void handleConcurrency(option)}
                     className={
                       active
-                        ? 'flex h-12 items-center justify-center rounded-xl border border-brand bg-brand text-base font-semibold text-white'
-                        : 'flex h-12 items-center justify-center rounded-xl border border-hairline bg-white text-base font-semibold text-ink-2 hover:border-brand-line hover:text-brand disabled:opacity-50'
+                        ? 'flex h-8 w-14 items-center justify-center rounded-lg border border-brand-line bg-white text-sm font-medium text-brand tabular-nums'
+                        : 'flex h-8 w-14 items-center justify-center rounded-lg border border-transparent text-sm text-ink-2 hover:text-ink disabled:opacity-50 tabular-nums'
                     }
                   >
                     {busy ? <LoaderCircle className="size-4 animate-spin" /> : option}

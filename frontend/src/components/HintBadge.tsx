@@ -18,7 +18,7 @@ export function HintBadge({ content, label = '查看说明', className }: HintBa
           type="button"
           aria-label={label}
           className={cn(
-            'inline-flex size-4 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:text-brand focus-visible:text-brand focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none',
+            'inline-flex size-6 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors duration-150 ease-out hover:bg-canvas hover:text-brand focus-visible:bg-canvas focus-visible:text-brand focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none',
             className,
           )}
         >

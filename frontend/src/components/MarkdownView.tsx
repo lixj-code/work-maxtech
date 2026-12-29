@@ -159,7 +159,7 @@ export function MarkdownView({ markdown, className }: MarkdownViewProps) {
         }
         if (block.type === 'paragraph') {
           return (
-            <p key={index} className="my-2 text-sm leading-7 whitespace-pre-line text-ink-2">
+            <p key={index} className="my-2 text-sm leading-6 whitespace-pre-line text-ink-2">
               <InlineText text={block.text} />
             </p>
           )
@@ -169,7 +169,7 @@ export function MarkdownView({ markdown, className }: MarkdownViewProps) {
           return (
             <ListTag
               key={index}
-              className={`my-2 space-y-1 pl-5 text-sm leading-7 text-ink-2 ${block.ordered ? 'list-decimal' : 'list-disc'}`}
+              className={`my-2 space-y-1 pl-5 text-sm leading-6 text-ink-2 ${block.ordered ? 'list-decimal' : 'list-disc'}`}
             >
               {block.items.map((item, itemIndex) => (
                 <li key={itemIndex}>
@@ -193,7 +193,7 @@ export function MarkdownView({ markdown, className }: MarkdownViewProps) {
           return (
             <blockquote
               key={index}
-              className="my-3 border-l-2 border-brand-line bg-brand-soft/40 py-1.5 pr-3 pl-3 text-sm leading-7 whitespace-pre-line text-ink-2"
+              className="my-3 border-l-2 border-brand-line py-1.5 pr-3 pl-3 text-sm leading-6 whitespace-pre-line text-ink-2"
             >
               <InlineText text={block.text} />
             </blockquote>
@@ -203,7 +203,7 @@ export function MarkdownView({ markdown, className }: MarkdownViewProps) {
           return (
             <div key={index} className="my-3 overflow-x-auto rounded-xl border border-hairline">
               <table className="w-full border-collapse text-left text-sm">
-                <thead className="bg-canvas text-2xs text-ink-3">
+                <thead className="bg-canvas text-xs text-ink-3">
                   <tr>
                     {block.header.map((cell, cellIndex) => (
                       <th

@@ -19,7 +19,6 @@ import {
 } from 'lucide-react'
 
 import { deleteUpload, openWorkspace, preflight, startRun, uploadFiles } from '@/api'
-import { useMockActive } from '@/api/source'
 import type {
   AppSpec,
   InputScan,
@@ -133,24 +132,11 @@ function sourceTagLabel(name: string): string {
   return name
 }
 
-const SOURCE_BADGE_PALETTES = [
-  'bg-sky-50 text-sky-700 ring-sky-600/20',
-  'bg-amber-50 text-amber-700 ring-amber-600/25',
-  'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
-  'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-  'bg-violet-50 text-violet-700 ring-violet-600/20',
-  'bg-rose-50 text-rose-700 ring-rose-600/20',
-]
+/** 数据源分类徽标统一中性样式，语义色只表达状态（DESIGN.md §2.2 / §5.3）。 */
+const SOURCE_BADGE_CLASS = 'border border-hairline bg-canvas text-ink-2'
 
-function sourceBadgeClass(name: string): string {
-  if (name.includes('关系表')) return SOURCE_BADGE_PALETTES[3]
-  if (name.includes('销售表现')) return SOURCE_BADGE_PALETTES[1]
-  if (name.includes('产品表现')) return SOURCE_BADGE_PALETTES[2]
-  let hash = 0
-  for (let i = 0; i < name.length; i += 1) {
-    hash = (hash * 31 + name.charCodeAt(i)) >>> 0
-  }
-  return SOURCE_BADGE_PALETTES[hash % SOURCE_BADGE_PALETTES.length]
+function sourceBadgeClass(): string {
+  return SOURCE_BADGE_CLASS
 }
 
 type FileCheckTone = 'ok' | 'warn' | 'danger'
@@ -253,20 +239,18 @@ function checkFailed(check: PreflightCheck): boolean {
 /** 处理阶段流程图：序号节点 + 箭头连接，展示阶段名称与权重百分比。 */
 function StageFlow({ stages }: { stages: AppSpec['stages'] }) {
   return (
-    <ol className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-2">
+    <ol className="mt-2 flex flex-wrap items-center gap-1.5">
       {stages.map((stage, index) => (
-        <li key={stage.id} className="flex items-center gap-x-1">
+        <li key={stage.id} className="flex items-center gap-1.5">
           <div
             title={`${index + 1}. ${stage.label}（${stage.weight}%）`}
-            className="flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-2.5 py-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+            className="flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-2.5 py-1.5"
           >
-            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-2xs font-semibold text-brand">
+            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-2xs font-semibold text-brand tabular-nums">
               {index + 1}
             </span>
             <span className="text-2xs font-medium whitespace-nowrap text-ink-2">{stage.label}</span>
-            <span className="rounded-full bg-canvas px-1.5 py-0.5 text-2xs leading-none text-ink-3">
-              {stage.weight}%
-            </span>
+            <span className="text-2xs text-ink-3 tabular-nums">{stage.weight}%</span>
           </div>
           {index < stages.length - 1 && (
             <ChevronRight className="size-4 shrink-0 text-line" aria-hidden="true" />
@@ -335,10 +319,26 @@ function buildScanTableGroups(scan: InputScan): ScanTableGroup[] {
 function AppPageSkeleton() {
   return (
     <div className="space-y-5" aria-label="正在加载应用信息">
-      <div className="surface-card h-28 animate-pulse bg-white/60" />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">
-        <div className="surface-card h-[420px] animate-pulse bg-white/60" />
-        <div className="surface-card h-[320px] animate-pulse bg-white/60" />
+      <div className="surface-card animate-pulse p-5">
+        <div className="h-6 w-48 rounded-lg bg-canvas" />
+        <div className="mt-3 h-4 w-80 max-w-full rounded-lg bg-canvas" />
+      </div>
+      <div className="surface-card animate-pulse p-5">
+        <div className="h-5 w-32 rounded-lg bg-canvas" />
+        <div className="mt-4 space-y-3">
+          {[0, 1, 2, 3, 4].map((row) => (
+            <div key={row} className="h-10 rounded-lg bg-canvas" />
+          ))}
+        </div>
+      </div>
+      <div className="surface-card animate-pulse p-5">
+        <div className="h-5 w-28 rounded-lg bg-canvas" />
+        <div className="mt-4 h-4 w-3/4 rounded-lg bg-canvas" />
+        <div className="mt-2 h-4 w-1/2 rounded-lg bg-canvas" />
+      </div>
+      <div className="surface-card animate-pulse p-5">
+        <div className="h-5 w-28 rounded-lg bg-canvas" />
+        <div className="mt-4 h-4 w-2/3 rounded-lg bg-canvas" />
       </div>
     </div>
   )
@@ -358,11 +358,16 @@ function AppUnavailable({
       <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-warn-soft text-warn">
         <SearchX size={22} aria-hidden="true" />
       </span>
-      <h1 className="mt-4 text-lg font-semibold">无法打开应用</h1>
+      <h1 className="mt-4 text-[26px] leading-tight font-semibold tracking-[-0.02em]">
+        无法打开应用
+      </h1>
       <p className="mt-2 text-sm text-ink-3">
         {id ? `应用「${id}」不存在，或后端暂不可用且不在内置 Mock 中。` : '缺少应用 ID。'}
       </p>
-      <p className="mono mt-2 break-all text-2xs text-ink-3">{message}</p>
+      <details className="mt-2 text-2xs text-ink-3">
+        <summary>技术详情</summary>
+        <p className="mono mt-1 break-all">{message}</p>
+      </details>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
         <Button variant="outline" onClick={onRetry}>
           <RefreshCw />
@@ -463,7 +468,7 @@ function DocsPanel({
         />
       )}
       <BookOpen className="size-4 text-brand" />
-      <h2 className="text-sm font-semibold">说明文档</h2>
+      <h2 className="text-base font-semibold">说明文档</h2>
     </div>
   )
 
@@ -698,17 +703,17 @@ function LocalScanPanel({
                       {rowIndex === 0 && (
                         <td
                           rowSpan={group.rows.length}
-                          className="border-r border-hairline px-3 py-2 align-top"
+                          className="border-r border-hairline px-3 py-2.5 align-top"
                         >
                           <span
                             title={group.category}
-                            className={`inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-2xs leading-4 font-medium ring-1 ring-inset ${sourceBadgeClass(group.category)}`}
+                            className={`inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-2xs leading-4 font-medium ${sourceBadgeClass()}`}
                           >
                             {sourceTagLabel(group.category)}
                           </span>
                         </td>
                       )}
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2.5">
                         {row.file ? (
                           <div
                             className="truncate font-medium text-ink-2"
@@ -720,18 +725,18 @@ function LocalScanPanel({
                           <span className="text-2xs text-ink-3">未找到匹配文件</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right whitespace-nowrap text-2xs text-ink-3">
+                      <td className="mono px-3 py-2.5 text-right whitespace-nowrap text-2xs text-ink-3 tabular-nums">
                         {row.file ? fmtBytes(row.file.size_bytes) : '—'}
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-2xs text-ink-3">
+                      <td className="mono px-3 py-2.5 whitespace-nowrap text-2xs text-ink-3 tabular-nums">
                         {row.file?.modified_at ? fmtTime(row.file.modified_at) : '—'}
                       </td>
-                      <td className="px-3 py-2 text-center">
+                      <td className="px-3 py-2.5 text-center">
                         {row.file ? (
                           <span
                             title="已找到匹配文件"
                             aria-label="已找到匹配文件"
-                            className="inline-flex size-5 items-center justify-center rounded-full bg-ok-soft text-ok"
+                            className="text-ok/70"
                           >
                             <Check className="size-3.5" aria-hidden="true" />
                           </span>
@@ -739,9 +744,10 @@ function LocalScanPanel({
                           <span
                             title="未找到匹配文件"
                             aria-label="未找到匹配文件"
-                            className="inline-flex size-5 items-center justify-center rounded-full bg-danger-soft text-danger"
+                            className="inline-flex items-center rounded-full border border-danger/25 bg-danger-soft px-2 py-0.5 text-2xs font-medium text-danger"
                           >
-                            <X className="size-3.5" aria-hidden="true" />
+                            <X className="size-3" aria-hidden="true" />
+                            缺失
                           </span>
                         )}
                       </td>
@@ -783,14 +789,13 @@ function LocalScanPanel({
 
 function AppWorkspace({ app }: { app: AppSpec }) {
   const queryClient = useQueryClient()
-  const mockActive = useMockActive()
   const [searchParams, setSearchParams] = useSearchParams()
   const isSalesComparison = app.id.startsWith('sales_comparison')
   const isDownloadTemplate = app.template === 'download'
   // 第四轮设计反馈仅针对关系表页：隐藏页头提示与副标题、放大说明区高度
   const isRelationTable = app.id === 'relation_table'
   // 「数据处理」分类统一采用单栏布局：数据准备 → 处理进度 → 使用说明 → 说明文档
-  const isUnifiedLayout = app.category.trim() === '数据处理'
+  const isUnifiedLayout = true // DESIGN.md §1 / §7.8：所有应用页统一单栏纵向流
   const [inputs, setInputs] = useState<SlotValues>(() => {
     const initial = buildInitialInputs(app.slots)
     if (app.id.startsWith('sales_comparison')) {
@@ -1159,7 +1164,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                 aria-hidden="true"
               />
               <BookOpen className="size-4 text-brand" />
-              <h2 className="text-sm font-semibold">使用说明</h2>
+              <h2 className="text-base font-semibold">使用说明</h2>
             </div>
           </button>
         </div>
@@ -1167,7 +1172,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
       </section>
     ) : (
       <details className="surface-card p-4">
-        <summary className="cursor-pointer text-sm font-medium">说明与处理细节</summary>
+        <summary className="cursor-pointer text-base font-semibold">说明与处理细节</summary>
         <div className="mt-3">{detailsContent}</div>
       </details>
     )
@@ -1175,22 +1180,10 @@ function AppWorkspace({ app }: { app: AppSpec }) {
 
   return (
     <div className="space-y-5">
-      <section className="surface-card flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
-        <div className="min-w-0 flex-1">
-          {(!isUnifiedLayout || mockActive) && (
-            <div className="flex flex-wrap items-center gap-2">
-              {!isUnifiedLayout && (
-                <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
-                  {app.category || '数据处理'}
-                </span>
-              )}
-              <MockBadge />
-            </div>
-          )}
-          <h1 className="mt-2 text-[26px] leading-tight font-semibold tracking-[-0.02em]">
-            {app.name}
-          </h1>
-          {!isRelationTable && <p className="mt-1 text-sm text-ink-3">{app.tagline}</p>}
+      <section className="surface-card flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.02em]">{app.name}</h1>
+          <MockBadge />
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {!isRelationTable && preflightHint}
@@ -1209,714 +1202,690 @@ function AppWorkspace({ app }: { app: AppSpec }) {
         </div>
       </section>
 
-      <div
-        className={
-          isUnifiedLayout
-            ? 'grid items-start gap-5'
-            : 'grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]'
-        }
-      >
-        <div className="min-w-0 space-y-5">
-          {isDownloadTemplate ? (
-            <DownloadTemplate
-              app={app}
-              inputs={inputs}
-              errors={errors}
-              onChange={(slotId, value) => updateSlot({ id: slotId } as SlotSpec, value)}
-              onError={(slotId, message) => {
-                setErrors((current) => {
-                  const next = { ...current }
-                  if (message) next[slotId] = message
-                  else delete next[slotId]
-                  return next
-                })
-                setPreflightResult(null)
-              }}
-            />
-          ) : (
-            <section className="surface-card overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-semibold">数据准备</h2>
-                  {isSalesComparison && (
-                    <span className="rounded-full bg-canvas px-2.5 py-1 text-2xs text-ink-3">
-                      {sourceDefs.length > 1 ? '自动识别数据源' : '固定数据来源'}
+      <div className="min-w-0 space-y-5">
+        {isDownloadTemplate ? (
+          <DownloadTemplate
+            app={app}
+            inputs={inputs}
+            errors={errors}
+            onChange={(slotId, value) => updateSlot({ id: slotId } as SlotSpec, value)}
+            onError={(slotId, message) => {
+              setErrors((current) => {
+                const next = { ...current }
+                if (message) next[slotId] = message
+                else delete next[slotId]
+                return next
+              })
+              setPreflightResult(null)
+            }}
+          />
+        ) : (
+          <section className="surface-card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-semibold">数据准备</h2>
+                {isSalesComparison && (
+                  <span className="rounded-full bg-canvas px-2.5 py-1 text-2xs text-ink-3">
+                    {sourceDefs.length > 1 ? '自动识别数据源' : '固定数据来源'}
+                  </span>
+                )}
+                {isUnifiedLayout &&
+                  !isSalesComparison &&
+                  showLocalScan &&
+                  scan?.exists &&
+                  scan.files.length > 0 && (
+                    <span className="inline-flex items-baseline gap-1.5 rounded-lg bg-brand-soft px-2.5 py-1 text-brand">
+                      <span className="text-base leading-none font-semibold">
+                        {scan.files.length}
+                      </span>
+                      <span className="text-2xs">个匹配文件</span>
                     </span>
                   )}
-                  {isUnifiedLayout &&
-                    !isSalesComparison &&
-                    showLocalScan &&
-                    scan?.exists &&
-                    scan.files.length > 0 && (
-                      <span className="inline-flex items-baseline gap-1.5 rounded-lg bg-brand-soft px-2.5 py-1 text-brand">
-                        <span className="text-base leading-none font-semibold">
-                          {scan.files.length}
-                        </span>
-                        <span className="text-2xs">个匹配文件</span>
-                      </span>
-                    )}
-                </div>
-                {isUnifiedLayout && !isSalesComparison && showLocalScan && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={activeBusy || uploading}
-                      onClick={handleRescan}
-                    >
-                      {scanQuery.isFetching ? (
-                        <LoaderCircle className="animate-spin" />
-                      ) : (
-                        <RefreshCw />
-                      )}
-                      {scanQuery.isFetching ? '正在扫描…' : '重新扫描'}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={activeBusy || uploading || openingDir || !scan?.exists}
-                      onClick={() => void handleOpenInputDir()}
-                    >
-                      {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
-                      {openingDir ? '正在打开…' : '打开输入目录'}
-                    </Button>
-                  </div>
-                )}
               </div>
-              {(actionError || (preflightResult && (!isUnifiedLayout || isSalesComparison))) && (
-                <div className="space-y-3 border-b border-hairline px-4 py-3">
-                  {actionError && (
-                    <div
-                      role="alert"
-                      className="flex items-start gap-2 rounded-xl border border-danger/20 bg-danger-soft/50 px-3 py-2 text-sm text-danger"
-                    >
-                      <CircleAlert className="mt-0.5 size-4 shrink-0" />
-                      <span>{actionError}</span>
-                    </div>
-                  )}
-                  {preflightResult && (!isUnifiedLayout || isSalesComparison) && (
-                    <PreflightResult result={preflightResult} />
-                  )}
+              {isUnifiedLayout && !isSalesComparison && showLocalScan && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={activeBusy || uploading}
+                    onClick={handleRescan}
+                  >
+                    {scanQuery.isFetching ? (
+                      <LoaderCircle className="animate-spin" />
+                    ) : (
+                      <RefreshCw />
+                    )}
+                    {scanQuery.isFetching ? '正在扫描…' : '重新扫描'}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={activeBusy || uploading || openingDir || !scan?.exists}
+                    onClick={() => void handleOpenInputDir()}
+                  >
+                    {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
+                    {openingDir ? '正在打开…' : '打开输入目录'}
+                  </Button>
                 </div>
               )}
-              {isSalesComparison ? (
-                <div className="space-y-5 p-4 sm:p-5">
-                  <div className="rounded-xl border border-hairline bg-canvas/40 p-3.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <FolderOpen className="size-4 shrink-0 text-brand" />
-                        <h3 className="text-sm font-medium">本地工作目录</h3>
-                        {activeMode === 'local' && scan && scan.exists && (
-                          <span className="rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok">
-                            当前读取
-                          </span>
-                        )}
-                        {scan && (
-                          <span
-                            className={
-                              scan.exists
-                                ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok'
-                                : 'rounded-full bg-warn-soft px-2 py-0.5 text-2xs text-warn'
-                            }
-                          >
-                            {scan.exists ? '目录正常' : '目录不存在'}
-                          </span>
-                        )}
-                        {!scan && scanQuery.isPending && (
-                          <span className="text-xs text-ink-3">正在读取工作目录…</span>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={actionsDisabled}
-                          onClick={handleRescan}
+            </div>
+            {(actionError || (preflightResult && (!isUnifiedLayout || isSalesComparison))) && (
+              <div className="space-y-3 border-b border-hairline px-4 py-3">
+                {actionError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-danger/20 bg-danger-soft/50 px-3 py-2 text-sm text-danger"
+                  >
+                    <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                    <span>{actionError}</span>
+                  </div>
+                )}
+                {preflightResult && (!isUnifiedLayout || isSalesComparison) && (
+                  <PreflightResult result={preflightResult} />
+                )}
+              </div>
+            )}
+            {isSalesComparison ? (
+              <div className="space-y-5 p-4 sm:p-5">
+                <div className="rounded-xl border border-hairline bg-canvas/40 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <FolderOpen className="size-4 shrink-0 text-brand" />
+                      <h3 className="text-sm font-medium">本地工作目录</h3>
+                      {scan && (
+                        <span
+                          className={
+                            scan.exists
+                              ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs font-medium text-ok'
+                              : 'rounded-full bg-warn-soft px-2 py-0.5 text-2xs font-medium text-warn'
+                          }
                         >
-                          {scanQuery.isFetching ? (
-                            <LoaderCircle className="animate-spin" />
-                          ) : (
-                            <RefreshCw />
-                          )}
-                          {scanQuery.isFetching ? '正在扫描…' : '重新扫描'}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={actionsDisabled || openingDir || !scan?.exists}
-                          onClick={() => void handleOpenInputDir()}
-                        >
-                          {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
-                          {openingDir ? '正在打开…' : '打开输入目录'}
-                        </Button>
-                      </div>
+                          {scan.exists
+                            ? activeMode === 'local'
+                              ? '目录正常 · 当前读取'
+                              : '目录正常'
+                            : '目录不存在'}
+                        </span>
+                      )}
+                      {!scan && scanQuery.isPending && (
+                        <span className="text-xs text-ink-3">正在读取工作目录…</span>
+                      )}
                     </div>
-
-                    {scanQuery.isError && !scan && (
-                      <div
-                        role="alert"
-                        className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/20 bg-danger-soft/50 px-3 py-2 text-xs text-danger"
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={actionsDisabled}
+                        onClick={handleRescan}
                       >
-                        <span>{messageOf(scanQuery.error, '本地目录扫描失败')}</span>
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="outline"
-                          disabled={actionsDisabled}
-                          onClick={handleRescan}
-                        >
+                        {scanQuery.isFetching ? (
+                          <LoaderCircle className="animate-spin" />
+                        ) : (
                           <RefreshCw />
-                          重试
-                        </Button>
-                      </div>
-                    )}
-
-                    {!scan && scanQuery.isPending && (
-                      <div className="mt-3 flex items-center gap-2 text-xs text-ink-3">
-                        <LoaderCircle className="size-3.5 animate-spin" />
-                        正在扫描本地目录…
-                      </div>
-                    )}
-
-                    {scan && !scan.exists && (
-                      <div className="mt-3 rounded-lg border border-warn/25 bg-warn-soft/60 px-3 py-2 text-xs leading-5 text-ink-2">
-                        <p>
-                          目录不存在：<span className="mono">{shortPath(scan.path, 2)}</span>
-                          。请确认设置页的工作目录，或直接上传文件。
-                        </p>
-                        <Link
-                          to="/settings"
-                          className="mt-1 inline-flex text-xs font-medium text-brand hover:underline"
-                        >
-                          去设置页配置工作目录
-                        </Link>
-                      </div>
-                    )}
-
-                    {scan && scan.exists && scan.files.length === 0 && (
-                      <p className="mt-3 rounded-lg border border-hairline bg-white px-3 py-2 text-xs leading-5 text-ink-3">
-                        目录里暂未检测到匹配的表格文件（需匹配 {relationPatternList.join('、')} 与{' '}
-                        {sourceDefs.map((def) => def.title).join(' / ')}
-                        ）。放入文件后点「重新扫描」，或直接上传文件。
-                      </p>
-                    )}
-
-                    {scan && scan.exists && scan.files.length > 0 && (
-                      <div className="mt-3 overflow-hidden rounded-lg border border-hairline bg-white">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-3 py-2 text-2xs text-ink-3">
-                          <span>检测到 {scan.files.length} 个匹配文件</span>
-                          <HintBadge
-                            label="检查状态说明"
-                            content="检查项与检查状态按本地扫描结果和后端预检规则判定：关系表需恰好 1 份；积加「销售表现」/领星「产品表现」通常需 4 个周期文件，数量不符标为周期数异常（预检警告）。"
-                          />
-                        </div>
-                        <div className="max-h-64 overflow-auto">
-                          <table className="w-full table-fixed border-collapse text-left text-xs">
-                            <colgroup>
-                              <col className="w-[27%]" />
-                              <col />
-                              <col className="w-[20%]" />
-                              <col className="w-[16%]" />
-                            </colgroup>
-                            <thead className="sticky top-0 bg-canvas/90 text-2xs font-medium text-ink-3 backdrop-blur">
-                              <tr className="border-b border-hairline">
-                                <th scope="col" className="px-3 py-2 font-medium">
-                                  检查项
-                                </th>
-                                <th scope="col" className="px-3 py-2 font-medium">
-                                  检查到的文件名
-                                </th>
-                                <th scope="col" className="px-3 py-2 font-medium">
-                                  来源 / 类型
-                                </th>
-                                <th scope="col" className="px-3 py-2 font-medium">
-                                  检查状态
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-hairline">
-                              {salesFileCheckRows.map((row) => (
-                                <tr
-                                  key={row.file.path || row.file.name}
-                                  className="hover:bg-canvas/40"
-                                >
-                                  <td
-                                    className="truncate px-3 py-2 text-ink-2"
-                                    title={row.checkItem}
-                                  >
-                                    {row.checkItem}
-                                  </td>
-                                  <td className="px-3 py-2">
-                                    <div
-                                      className="truncate font-medium text-ink-2"
-                                      title={row.file.path || row.file.name}
-                                    >
-                                      {row.file.name}
-                                    </div>
-                                    <div className="text-2xs text-ink-3">
-                                      {fmtBytes(row.file.size_bytes)}
-                                    </div>
-                                  </td>
-                                  <td className="px-3 py-2">
-                                    <div className="flex flex-wrap items-center gap-1">
-                                      {row.sources.map((sourceName) => (
-                                        <span
-                                          key={sourceName}
-                                          title={sourceName}
-                                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs leading-4 font-medium ring-1 ring-inset ${sourceBadgeClass(sourceName)}`}
-                                        >
-                                          {sourceTagLabel(sourceName)}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  </td>
-                                  <td className="px-3 py-2">
-                                    <span
-                                      title={row.statusHint}
-                                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium whitespace-nowrap ${FILE_STATUS_CLASS[row.statusTone]}`}
-                                    >
-                                      {row.statusLabel}
-                                    </span>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    )}
+                        )}
+                        {scanQuery.isFetching ? '正在扫描…' : '重新扫描'}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={actionsDisabled || openingDir || !scan?.exists}
+                        onClick={() => void handleOpenInputDir()}
+                      >
+                        {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
+                        {openingDir ? '正在打开…' : '打开输入目录'}
+                      </Button>
+                    </div>
                   </div>
 
-                  <div>
-                    <input
-                      ref={salesFileInputRef}
-                      type="file"
-                      multiple
-                      accept=".xlsx,.xls,.csv"
-                      className="hidden"
-                      onChange={(event) => void handleSalesFiles(event.target.files)}
-                    />
-                    {activeMode === 'upload' && uploadedFiles.length > 0 ? (
-                      <div className="rounded-xl border border-brand-line bg-brand-soft/40 p-3.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                            当前读取：上传文件（临时）
-                            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-2xs text-brand">
-                              共 {uploadedFiles.length} 个
-                            </span>
-                          </span>
-                          <div className="flex flex-wrap items-center gap-2">
-                            {hasLocalSalesFiles && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={actionsDisabled}
-                                onClick={clearSalesFiles}
+                  {scanQuery.isError && !scan && (
+                    <div
+                      role="alert"
+                      className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/20 bg-danger-soft/50 px-3 py-2 text-xs text-danger"
+                    >
+                      <span>{messageOf(scanQuery.error, '本地目录扫描失败')}</span>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        disabled={actionsDisabled}
+                        onClick={handleRescan}
+                      >
+                        <RefreshCw />
+                        重试
+                      </Button>
+                    </div>
+                  )}
+
+                  {!scan && scanQuery.isPending && (
+                    <div className="mt-3 flex items-center gap-2 text-xs text-ink-3">
+                      <LoaderCircle className="size-3.5 animate-spin" />
+                      正在扫描本地目录…
+                    </div>
+                  )}
+
+                  {scan && !scan.exists && (
+                    <div className="mt-3 rounded-lg border border-warn/25 bg-warn-soft/60 px-3 py-2 text-xs leading-5 text-ink-2">
+                      <p>
+                        目录不存在：<span className="mono">{shortPath(scan.path, 2)}</span>
+                        。请确认设置页的工作目录，或直接上传文件。
+                      </p>
+                      <Link
+                        to="/settings"
+                        className="mt-1 inline-flex text-xs font-medium text-brand hover:underline"
+                      >
+                        去设置页配置工作目录
+                      </Link>
+                    </div>
+                  )}
+
+                  {scan && scan.exists && scan.files.length === 0 && (
+                    <p className="mt-3 rounded-lg border border-hairline bg-white px-3 py-2 text-xs leading-5 text-ink-3">
+                      目录里暂未检测到匹配的表格文件（需匹配 {relationPatternList.join('、')} 与{' '}
+                      {sourceDefs.map((def) => def.title).join(' / ')}
+                      ）。放入文件后点「重新扫描」，或直接上传文件。
+                    </p>
+                  )}
+
+                  {scan && scan.exists && scan.files.length > 0 && (
+                    <div className="mt-3 overflow-hidden rounded-lg border border-hairline bg-white">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-3 py-2 text-2xs text-ink-3">
+                        <span>检测到 {scan.files.length} 个匹配文件</span>
+                        <HintBadge
+                          label="检查状态说明"
+                          content="检查项与检查状态按本地扫描结果和后端预检规则判定：关系表需恰好 1 份；积加「销售表现」/领星「产品表现」通常需 4 个周期文件，数量不符标为周期数异常（预检警告）。"
+                        />
+                      </div>
+                      <div className="max-h-64 overflow-auto">
+                        <table className="w-full table-fixed border-collapse text-left text-xs">
+                          <colgroup>
+                            <col className="w-[27%]" />
+                            <col />
+                            <col className="w-[20%]" />
+                            <col className="w-[16%]" />
+                          </colgroup>
+                          <thead className="sticky top-0 bg-canvas/90 text-2xs font-medium text-ink-3 backdrop-blur">
+                            <tr className="border-b border-hairline">
+                              <th scope="col" className="px-3 py-2 font-medium">
+                                检查项
+                              </th>
+                              <th scope="col" className="px-3 py-2 font-medium">
+                                检查到的文件名
+                              </th>
+                              <th scope="col" className="px-3 py-2 font-medium">
+                                来源 / 类型
+                              </th>
+                              <th scope="col" className="px-3 py-2 font-medium">
+                                检查状态
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-hairline">
+                            {salesFileCheckRows.map((row) => (
+                              <tr
+                                key={row.file.path || row.file.name}
+                                className="hover:bg-canvas/40"
                               >
-                                <FolderOpen />
-                                改用本地目录文件
-                              </Button>
-                            )}
+                                <td
+                                  className="truncate px-3 py-2.5 text-ink-2"
+                                  title={row.checkItem}
+                                >
+                                  {row.checkItem}
+                                </td>
+                                <td className="px-3 py-2.5">
+                                  <div
+                                    className="truncate font-medium text-ink-2"
+                                    title={row.file.path || row.file.name}
+                                  >
+                                    {row.file.name}
+                                  </div>
+                                  <div className="mono text-2xs text-ink-3 tabular-nums">
+                                    {fmtBytes(row.file.size_bytes)}
+                                  </div>
+                                </td>
+                                <td className="px-3 py-2.5">
+                                  <div className="flex flex-wrap items-center gap-1">
+                                    {row.sources.map((sourceName) => (
+                                      <span
+                                        key={sourceName}
+                                        title={sourceName}
+                                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs leading-4 font-medium ${sourceBadgeClass()}`}
+                                      >
+                                        {sourceTagLabel(sourceName)}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </td>
+                                <td className="px-3 py-2">
+                                  <span
+                                    title={row.statusHint}
+                                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium whitespace-nowrap ${FILE_STATUS_CLASS[row.statusTone]}`}
+                                  >
+                                    {row.statusLabel}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <input
+                    ref={salesFileInputRef}
+                    type="file"
+                    multiple
+                    accept=".xlsx,.xls,.csv"
+                    className="hidden"
+                    onChange={(event) => void handleSalesFiles(event.target.files)}
+                  />
+                  {activeMode === 'upload' && uploadedFiles.length > 0 ? (
+                    <div className="rounded-xl border border-brand-line bg-brand-soft/40 p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                          当前读取：上传文件（临时）
+                          <span className="rounded-full bg-brand-soft px-2 py-0.5 text-2xs text-brand">
+                            共 {uploadedFiles.length} 个
+                          </span>
+                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {hasLocalSalesFiles && (
                             <Button
                               size="sm"
                               variant="outline"
                               disabled={actionsDisabled}
-                              onClick={() => salesFileInputRef.current?.click()}
-                            >
-                              {uploading ? (
-                                <LoaderCircle className="animate-spin" />
-                              ) : (
-                                <RefreshCw />
-                              )}
-                              {uploading ? '正在上传…' : '重新选择文件'}
-                            </Button>
-                            <button
-                              type="button"
-                              aria-label="移除已上传文件"
-                              disabled={actionsDisabled}
                               onClick={clearSalesFiles}
-                              className="rounded-lg p-1.5 text-ink-3 hover:bg-danger-soft hover:text-danger disabled:opacity-50"
                             >
-                              <X className="size-4" />
-                            </button>
-                          </div>
-                        </div>
-                        <p className="mt-2 break-all text-xs leading-5 text-ink-3">
-                          {uploadedFiles.length <= 3
-                            ? uploadedFiles.join('、')
-                            : `${uploadedFiles.slice(0, 3).join('、')} 等 ${uploadedFiles.length} 个文件`}
-                        </p>
-                      </div>
-                    ) : !hasLocalSalesFiles ? (
-                      <div className="rounded-xl border border-dashed border-hairline bg-canvas/60 p-5 text-center">
-                        <p className="text-sm text-ink-2">
-                          选择数据文件，系统会根据文件名自动识别数据源。
-                        </p>
-                        {scan && scan.exists && (
-                          <p className="mt-1 text-xs text-ink-3">
-                            本地目录「{shortPath(scan.path, 2)}
-                            」暂未检测到可用数据源文件，可直接上传文件。
-                          </p>
-                        )}
-                        <Button
-                          className="mt-3"
-                          variant="outline"
-                          disabled={actionsDisabled}
-                          onClick={() => salesFileInputRef.current?.click()}
-                        >
-                          {uploading ? <LoaderCircle className="animate-spin" /> : <FileUp />}
-                          {uploading ? '正在上传…' : '选择并上传文件（可多选）'}
-                        </Button>
-                      </div>
-                    ) : null}
-                  </div>
-
-                  <div>
-                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-medium">数据源检测</h3>
-                      <span className="text-xs text-ink-3">
-                        {activeMode === 'local' ? '来源：本地工作目录' : '来源：已上传文件'}
-                      </span>
-                    </div>
-                    {detectedKeys.length > 1 && (
-                      <p className="mb-2 text-xs text-ink-3">
-                        检测到多个数据源，请选择本次要处理的数据源。
-                      </p>
-                    )}
-                    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-canvas/40 px-3.5 py-2.5 text-xs">
-                      <span className="font-medium text-ink-2">关系表</span>
-                      <span
-                        className={
-                          activeRelationFiles.length > 0
-                            ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok'
-                            : 'rounded-full bg-danger-soft px-2 py-0.5 text-2xs text-danger'
-                        }
-                      >
-                        {activeRelationFiles.length > 0 ? '已就绪' : '缺失'}
-                      </span>
-                      <span
-                        className="min-w-0 flex-1 truncate text-ink-3"
-                        title={
-                          activeRelationFiles.length > 0
-                            ? activeRelationFiles.join('、')
-                            : relationPatternList.join('、')
-                        }
-                      >
-                        {activeRelationFiles.length > 0
-                          ? activeRelationFiles.length <= 2
-                            ? activeRelationFiles.join('、')
-                            : `${activeRelationFiles.slice(0, 2).join('、')} 等 ${activeRelationFiles.length} 个`
-                          : `需匹配：${relationPatternList.join('、')}`}
-                      </span>
-                    </div>
-                    <div
-                      role="radiogroup"
-                      aria-label="数据源检测"
-                      className="grid gap-3 sm:grid-cols-2"
-                    >
-                      {sourceDefs.map((def) => {
-                        const matchedFiles = matchedSourceFiles(def)
-                        const recognized = matchedFiles.length > 0
-                        const statusLabel = recognized ? '已就绪' : '缺失'
-                        const selected = selectedSource === def.key
-                        return (
-                          <button
-                            key={def.key}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            disabled={!recognized || actionsDisabled}
-                            onClick={() => {
-                              setInputs((current) => ({ ...current, source: def.key }))
-                              setPreflightResult(null)
-                              setActionError('')
-                            }}
-                            className={
-                              selected
-                                ? 'rounded-xl border border-brand bg-brand-soft/50 p-3.5 text-left transition-colors disabled:opacity-80'
-                                : 'rounded-xl border border-hairline bg-white p-3.5 text-left transition-colors enabled:hover:border-brand/40 disabled:cursor-not-allowed disabled:opacity-80'
-                            }
+                              <FolderOpen />
+                              改用本地目录文件
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={actionsDisabled}
+                            onClick={() => salesFileInputRef.current?.click()}
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-sm font-medium">{def.title}</span>
-                              <span
-                                className={
-                                  recognized
-                                    ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok'
-                                    : 'rounded-full bg-danger-soft px-2 py-0.5 text-2xs text-danger'
-                                }
-                              >
-                                {statusLabel}
-                              </span>
-                            </div>
-                            {recognized ? (
-                              <p className="mt-2 text-xs leading-5 text-ink-3">
-                                匹配 {matchedFiles.length} 个文件：
-                                {matchedFiles.length <= 2
-                                  ? matchedFiles.join('、')
-                                  : `${matchedFiles.slice(0, 2).join('、')} 等`}
-                              </p>
-                            ) : (
-                              <p className="mt-2 text-xs leading-5 text-ink-3">
-                                需匹配：{def.patterns.join('、')}
-                              </p>
-                            )}
+                            {uploading ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
+                            {uploading ? '正在上传…' : '重新选择文件'}
+                          </Button>
+                          <button
+                            type="button"
+                            aria-label="移除已上传文件"
+                            disabled={actionsDisabled}
+                            onClick={clearSalesFiles}
+                            className="rounded-lg p-1.5 text-ink-3 hover:bg-danger-soft hover:text-danger disabled:opacity-50"
+                          >
+                            <X className="size-4" />
                           </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-
-                  {visibleSlots.length > 0 && (
-                    <div className="divide-y divide-hairline rounded-xl border border-hairline">
-                      {visibleSlots.map((slot) => (
-                        <div key={`${app.id}:${slot.id}`} className="p-4">
-                          <SlotField
-                            appId={app.id}
-                            slot={slot}
-                            value={inputs[slot.id]}
-                            error={errors[slot.id]}
-                            onChange={(value) => updateSlot(slot, value)}
-                            onError={(message) => {
-                              setErrors((current) => {
-                                const next = { ...current }
-                                if (message) next[slot.id] = message
-                                else delete next[slot.id]
-                                return next
-                              })
-                              setPreflightResult(null)
-                            }}
-                          />
                         </div>
-                      ))}
+                      </div>
+                      <p className="mt-2 break-all text-xs leading-5 text-ink-3">
+                        {uploadedFiles.length <= 3
+                          ? uploadedFiles.join('、')
+                          : `${uploadedFiles.slice(0, 3).join('、')} 等 ${uploadedFiles.length} 个文件`}
+                      </p>
                     </div>
-                  )}
+                  ) : !hasLocalSalesFiles ? (
+                    <div className="rounded-xl border border-dashed border-hairline bg-canvas/60 p-5 text-center">
+                      <p className="text-sm text-ink-2">
+                        选择数据文件，系统会根据文件名自动识别数据源。
+                      </p>
+                      {scan && scan.exists && (
+                        <p className="mt-1 text-xs text-ink-3">
+                          本地目录「{shortPath(scan.path, 2)}
+                          」暂未检测到可用数据源文件，可直接上传文件。
+                        </p>
+                      )}
+                      <Button
+                        className="mt-3"
+                        variant="outline"
+                        disabled={actionsDisabled}
+                        onClick={() => salesFileInputRef.current?.click()}
+                      >
+                        {uploading ? <LoaderCircle className="animate-spin" /> : <FileUp />}
+                        {uploading ? '正在上传…' : '选择并上传文件（可多选）'}
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
-              ) : (
-                <>
-                  {showLocalScan && (
-                    <div className={isUnifiedLayout ? 'p-4' : 'border-b border-hairline p-4'}>
-                      <LocalScanPanel
-                        scan={scan}
-                        isPending={scanQuery.isPending}
-                        isError={scanQuery.isError}
-                        errorMessage={messageOf(scanQuery.error, '本地目录扫描失败')}
-                        isFetching={scanQuery.isFetching}
-                        disabled={activeBusy || uploading}
-                        openingDir={openingDir}
-                        matchedCount={scan?.files.length ?? 0}
-                        onRescan={handleRescan}
-                        onOpen={() => void handleOpenInputDir()}
-                        variant={isUnifiedLayout ? 'plain' : 'card'}
-                        tableMaxHeightClass={isRelationTable ? 'max-h-[32rem]' : undefined}
-                      />
-                    </div>
+
+                <div>
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-medium">数据源检测</h3>
+                    <span className="text-xs text-ink-3">
+                      {activeMode === 'local' ? '来源：本地工作目录' : '来源：已上传文件'}
+                    </span>
+                  </div>
+                  {detectedKeys.length > 1 && (
+                    <p className="mb-2 text-xs text-ink-3">
+                      检测到多个数据源，请选择本次要处理的数据源。
+                    </p>
                   )}
-                  {isUnifiedLayout && preflightResult && (
-                    <div className="border-t border-hairline px-4 py-3">
-                      <PreflightResult result={preflightResult} />
-                    </div>
-                  )}
-                  {visibleGenericSlots.length > 0 ? (
-                    <div
+                  <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-canvas/40 px-3.5 py-2.5 text-xs">
+                    <span className="font-medium text-ink-2">关系表</span>
+                    <span
                       className={
-                        isUnifiedLayout
-                          ? 'divide-y divide-hairline border-t border-hairline'
-                          : 'divide-y divide-hairline'
+                        activeRelationFiles.length > 0
+                          ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok'
+                          : 'rounded-full bg-danger-soft px-2 py-0.5 text-2xs text-danger'
                       }
                     >
-                      {visibleGenericSlots.map((slot) => (
-                        <div key={`${app.id}:${slot.id}`} className="p-4">
-                          <SlotField
-                            appId={app.id}
-                            slot={slot}
-                            value={effectiveInputs[slot.id]}
-                            error={errors[slot.id]}
-                            onChange={(value) => updateSlot(slot, value)}
-                            onError={(message) => {
-                              setErrors((current) => {
-                                const next = { ...current }
-                                if (message) next[slot.id] = message
-                                else delete next[slot.id]
-                                return next
-                              })
-                              setPreflightResult(null)
-                            }}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  ) : app.slots.length === 0 ? (
-                    <p className="p-5 text-sm text-ink-3">该应用没有输入项，可直接处理。</p>
-                  ) : null}
-                </>
-              )}
-            </section>
-          )}
-
-          {isDownloadTemplate && (
-            <section className="surface-card p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
-                    03 / 建任务
+                      {activeRelationFiles.length > 0 ? '已就绪' : '缺失'}
+                    </span>
+                    <span
+                      className="min-w-0 flex-1 truncate text-ink-3"
+                      title={
+                        activeRelationFiles.length > 0
+                          ? activeRelationFiles.join('、')
+                          : relationPatternList.join('、')
+                      }
+                    >
+                      {activeRelationFiles.length > 0
+                        ? activeRelationFiles.length <= 2
+                          ? activeRelationFiles.join('、')
+                          : `${activeRelationFiles.slice(0, 2).join('、')} 等 ${activeRelationFiles.length} 个`
+                        : `需匹配：${relationPatternList.join('、')}`}
+                    </span>
                   </div>
-                  <div className="mt-0.5 flex items-center gap-1.5">
-                    <h2 className="text-base font-semibold">预检并建导出任务</h2>
-                    <HintBadge
-                      label="预检与处理说明"
-                      content="开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。"
-                    />
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="outline"
-                    disabled={activeBusy}
-                    onClick={() => void handlePreflight()}
+                  <div
+                    role="radiogroup"
+                    aria-label="数据源检测"
+                    className="grid gap-3 sm:grid-cols-2"
                   >
-                    {busy === 'preflight' ? (
-                      <LoaderCircle className="animate-spin" />
-                    ) : (
-                      <CircleCheck />
-                    )}
-                    仅预检
-                  </Button>
-                  <Button disabled={activeBusy} onClick={() => void handleStart()}>
-                    {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
-                    {busy === 'start' ? '正在启动…' : '创建导出任务'}
-                  </Button>
-                </div>
-              </div>
-              {actionError && (
-                <div
-                  role="alert"
-                  className="mt-3 flex items-start gap-2 rounded-xl border border-danger/20 bg-danger-soft/50 px-3 py-2 text-sm text-danger"
-                >
-                  <CircleAlert className="mt-0.5 size-4 shrink-0" />
-                  <span>{actionError}</span>
-                </div>
-              )}
-              {preflightResult && (
-                <div className="mt-3">
-                  <PreflightResult result={preflightResult} />
-                </div>
-              )}
-              {!preflightResult && !actionError && (
-                <p className="mt-3 text-xs leading-5 text-ink-3">
-                  默认「只建任务」：建完拿到编号后，在下方任务卡片点「下载」补下载报告。
-                </p>
-              )}
-            </section>
-          )}
-
-          {runId && (
-            <section className="surface-card p-4 sm:p-5">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
-                    当前任务
-                  </div>
-                  <h2 className="mt-0.5 text-base font-semibold">处理进度</h2>
-                </div>
-                <button
-                  type="button"
-                  className="text-xs text-ink-3 hover:text-danger"
-                  onClick={() => {
-                    const next = new URLSearchParams(searchParams)
-                    next.delete('run_id')
-                    setSearchParams(next, { replace: true })
-                  }}
-                >
-                  关闭此任务
-                </button>
-              </div>
-              {runQuery.isLoading && (
-                <div className="flex items-center gap-2 py-5 text-sm text-ink-3">
-                  <LoaderCircle className="size-4 animate-spin" />
-                  正在回查任务…
-                </div>
-              )}
-              {runQuery.isError && (
-                <div className="rounded-xl border border-danger/20 bg-danger-soft/50 p-3 text-sm text-danger">
-                  {messageOf(runQuery.error, '任务加载失败')}
-                  <Button
-                    className="mt-2"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void runQuery.refetch()}
-                  >
-                    <RefreshCw />
-                    重试
-                  </Button>
-                </div>
-              )}
-              {runQuery.data && <RunPanel run={runQuery.data} onActionRun={handleActionRun} />}
-            </section>
-          )}
-
-          {isUnifiedLayout && detailsPanel}
-          {isUnifiedLayout && (
-            <DocsPanel
-              app={app}
-              collapsible
-              contentHeightClass={isRelationTable ? 'max-h-[36rem]' : undefined}
-            />
-          )}
-        </div>
-
-        {!isUnifiedLayout && (
-          <div className="min-w-0 space-y-5">
-            {!isDownloadTemplate && (
-              <section className="surface-card overflow-hidden">
-                <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
-                  <div>
-                    <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
-                      03 / 产出表
-                    </div>
-                    <h2 className="mt-0.5 text-base font-semibold">会生成什么</h2>
-                  </div>
-                  <FileOutput className="size-4 text-brand" />
-                </div>
-                {app.outputs.length > 0 ? (
-                  <div className="divide-y divide-hairline">
-                    {app.outputs.map((output) => (
-                      <div key={output.id} className="px-4 py-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <h3 className="text-sm font-medium">{output.label}</h3>
-                            {output.description && (
-                              <p className="mt-1 text-xs leading-5 text-ink-3">
-                                {output.description}
-                              </p>
-                            )}
+                    {sourceDefs.map((def) => {
+                      const matchedFiles = matchedSourceFiles(def)
+                      const recognized = matchedFiles.length > 0
+                      const statusLabel = recognized ? '已就绪' : '缺失'
+                      const selected = selectedSource === def.key
+                      return (
+                        <button
+                          key={def.key}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          disabled={!recognized || actionsDisabled}
+                          onClick={() => {
+                            setInputs((current) => ({ ...current, source: def.key }))
+                            setPreflightResult(null)
+                            setActionError('')
+                          }}
+                          className={
+                            selected
+                              ? 'rounded-xl border border-brand bg-brand-soft/50 p-3.5 text-left transition-colors disabled:opacity-80'
+                              : 'rounded-xl border border-hairline bg-white p-3.5 text-left transition-colors enabled:hover:border-brand/40 disabled:cursor-not-allowed disabled:opacity-80'
+                          }
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-medium">{def.title}</span>
+                            <span
+                              className={
+                                recognized
+                                  ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok'
+                                  : 'rounded-full bg-danger-soft px-2 py-0.5 text-2xs text-danger'
+                              }
+                            >
+                              {statusLabel}
+                            </span>
                           </div>
-                          <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
-                            {output.kind || 'result'}
-                          </span>
-                        </div>
-                        {output.filename_pattern && (
-                          <code className="mono mt-2 block truncate rounded-lg bg-canvas px-2 py-1.5 text-2xs text-ink-2">
-                            {output.filename_pattern}
-                          </code>
-                        )}
+                          {recognized ? (
+                            <p className="mt-2 text-xs leading-5 text-ink-3">
+                              匹配 {matchedFiles.length} 个文件：
+                              {matchedFiles.length <= 2
+                                ? matchedFiles.join('、')
+                                : `${matchedFiles.slice(0, 2).join('、')} 等`}
+                            </p>
+                          ) : (
+                            <p className="mt-2 text-xs leading-5 text-ink-3">
+                              需匹配：{def.patterns.join('、')}
+                            </p>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {visibleSlots.length > 0 && (
+                  <div className="divide-y divide-hairline rounded-xl border border-hairline">
+                    {visibleSlots.map((slot) => (
+                      <div key={`${app.id}:${slot.id}`} className="p-4">
+                        <SlotField
+                          appId={app.id}
+                          slot={slot}
+                          value={inputs[slot.id]}
+                          error={errors[slot.id]}
+                          onChange={(value) => updateSlot(slot, value)}
+                          onError={(message) => {
+                            setErrors((current) => {
+                              const next = { ...current }
+                              if (message) next[slot.id] = message
+                              else delete next[slot.id]
+                              return next
+                            })
+                            setPreflightResult(null)
+                          }}
+                        />
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <p className="p-4 text-sm text-ink-3">该应用未声明产出。</p>
                 )}
-              </section>
+              </div>
+            ) : (
+              <>
+                {showLocalScan && (
+                  <div className={isUnifiedLayout ? 'p-4' : 'border-b border-hairline p-4'}>
+                    <LocalScanPanel
+                      scan={scan}
+                      isPending={scanQuery.isPending}
+                      isError={scanQuery.isError}
+                      errorMessage={messageOf(scanQuery.error, '本地目录扫描失败')}
+                      isFetching={scanQuery.isFetching}
+                      disabled={activeBusy || uploading}
+                      openingDir={openingDir}
+                      matchedCount={scan?.files.length ?? 0}
+                      onRescan={handleRescan}
+                      onOpen={() => void handleOpenInputDir()}
+                      variant={isUnifiedLayout ? 'plain' : 'card'}
+                      tableMaxHeightClass={isRelationTable ? 'max-h-[32rem]' : undefined}
+                    />
+                  </div>
+                )}
+                {isUnifiedLayout && preflightResult && (
+                  <div className="border-t border-hairline px-4 py-3">
+                    <PreflightResult result={preflightResult} />
+                  </div>
+                )}
+                {visibleGenericSlots.length > 0 ? (
+                  <div
+                    className={
+                      isUnifiedLayout
+                        ? 'divide-y divide-hairline border-t border-hairline'
+                        : 'divide-y divide-hairline'
+                    }
+                  >
+                    {visibleGenericSlots.map((slot) => (
+                      <div key={`${app.id}:${slot.id}`} className="p-4">
+                        <SlotField
+                          appId={app.id}
+                          slot={slot}
+                          value={effectiveInputs[slot.id]}
+                          error={errors[slot.id]}
+                          onChange={(value) => updateSlot(slot, value)}
+                          onError={(message) => {
+                            setErrors((current) => {
+                              const next = { ...current }
+                              if (message) next[slot.id] = message
+                              else delete next[slot.id]
+                              return next
+                            })
+                            setPreflightResult(null)
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : app.slots.length === 0 ? (
+                  <p className="p-5 text-sm text-ink-3">该应用没有输入项，可直接处理。</p>
+                ) : null}
+              </>
             )}
-
-            <DocsPanel app={app} />
-            {detailsPanel}
-          </div>
+          </section>
         )}
+
+        {isDownloadTemplate && (
+          <section className="surface-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
+                  03 / 建任务
+                </div>
+                <div className="mt-0.5 flex items-center gap-1.5">
+                  <h2 className="text-base font-semibold">预检并建导出任务</h2>
+                  <HintBadge
+                    label="预检与处理说明"
+                    content="开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  disabled={activeBusy}
+                  onClick={() => void handlePreflight()}
+                >
+                  {busy === 'preflight' ? (
+                    <LoaderCircle className="animate-spin" />
+                  ) : (
+                    <CircleCheck />
+                  )}
+                  仅预检
+                </Button>
+                <Button disabled={activeBusy} onClick={() => void handleStart()}>
+                  {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
+                  {busy === 'start' ? '正在启动…' : '创建导出任务'}
+                </Button>
+              </div>
+            </div>
+            {actionError && (
+              <div
+                role="alert"
+                className="mt-3 flex items-start gap-2 rounded-xl border border-danger/20 bg-danger-soft/50 px-3 py-2 text-sm text-danger"
+              >
+                <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                <span>{actionError}</span>
+              </div>
+            )}
+            {preflightResult && (
+              <div className="mt-3">
+                <PreflightResult result={preflightResult} />
+              </div>
+            )}
+            {!preflightResult && !actionError && (
+              <p className="mt-3 text-xs leading-5 text-ink-3">
+                默认「只建任务」：建完拿到编号后，在下方任务卡片点「下载」补下载报告。
+              </p>
+            )}
+          </section>
+        )}
+
+        {runId && (
+          <section className="surface-card p-4 sm:p-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
+                  当前任务
+                </div>
+                <h2 className="mt-0.5 text-base font-semibold">处理进度</h2>
+              </div>
+              <button
+                type="button"
+                className="text-xs text-ink-3 hover:text-danger"
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams)
+                  next.delete('run_id')
+                  setSearchParams(next, { replace: true })
+                }}
+              >
+                关闭此任务
+              </button>
+            </div>
+            {runQuery.isLoading && (
+              <div className="flex items-center gap-2 py-5 text-sm text-ink-3">
+                <LoaderCircle className="size-4 animate-spin" />
+                正在回查任务…
+              </div>
+            )}
+            {runQuery.isError && (
+              <div className="rounded-xl border border-danger/20 bg-danger-soft/50 p-3 text-sm text-danger">
+                {messageOf(runQuery.error, '任务加载失败')}
+                <Button
+                  className="mt-2"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void runQuery.refetch()}
+                >
+                  <RefreshCw />
+                  重试
+                </Button>
+              </div>
+            )}
+            {runQuery.data && <RunPanel run={runQuery.data} onActionRun={handleActionRun} />}
+          </section>
+        )}
+
+        {!isDownloadTemplate && (
+          <section className="surface-card overflow-hidden">
+            <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+              <div>
+                <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
+                  03 / 产出表
+                </div>
+                <h2 className="mt-0.5 text-base font-semibold">会生成什么</h2>
+              </div>
+              <FileOutput className="size-4 text-brand" />
+            </div>
+            {app.outputs.length > 0 ? (
+              <div className="divide-y divide-hairline">
+                {app.outputs.map((output) => (
+                  <div key={output.id} className="px-4 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-medium">{output.label}</h3>
+                        {output.description && (
+                          <p className="mt-1 text-xs leading-5 text-ink-3">{output.description}</p>
+                        )}
+                      </div>
+                      <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
+                        {output.kind || 'result'}
+                      </span>
+                    </div>
+                    {output.filename_pattern && (
+                      <code className="mono mt-2 block truncate rounded-lg bg-canvas px-2 py-1.5 text-2xs text-ink-2">
+                        {output.filename_pattern}
+                      </code>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="p-4 text-sm text-ink-3">该应用未声明产出。</p>
+            )}
+          </section>
+        )}
+
+        {detailsPanel}
+        <DocsPanel
+          app={app}
+          collapsible
+          contentHeightClass={isRelationTable ? 'max-h-[36rem]' : undefined}
+        />
       </div>
     </div>
   )

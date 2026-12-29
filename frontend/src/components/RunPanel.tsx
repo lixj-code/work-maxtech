@@ -304,7 +304,7 @@ export function RunPanel({ run, className, onActionRun }: RunPanelProps) {
           <h3 className="text-xs font-medium text-ink-2">日志</h3>
           <span className="text-2xs text-ink-3">{logs.length} 条</span>
         </div>
-        <div className="max-h-72 overflow-auto rounded-xl border border-hairline bg-[#0f1720] p-3 text-[11px] leading-relaxed text-slate-200">
+        <div className="max-h-72 overflow-auto rounded-xl border border-hairline bg-[#1d1d1f] p-3 text-xs leading-relaxed text-white/90">
           {logs.length === 0 ? (
             <p className="text-slate-400">暂无日志</p>
           ) : (
