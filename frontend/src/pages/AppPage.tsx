@@ -656,7 +656,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   const showDetails = Boolean(
     app.description || app.stages.length > 0 || app.run_actions.length > 0,
   )
-  const showRightColumn = !isSalesComparison || showDetails
+  const showRightColumn = isSalesComparison ? showDetails : !isThreeInOne
   const activeBusy = busy !== null
   const actionsDisabled = activeBusy || uploading || scanning
   const salesFileCheckRows = useMemo(() => buildSalesFileCheckRows(scan), [scan])
@@ -928,6 +928,43 @@ function AppWorkspace({ app }: { app: AppSpec }) {
       content="开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。"
     />
   )
+
+  const detailsPanel = showDetails ? (
+    <details className="surface-card p-4">
+      <summary className="cursor-pointer text-sm font-medium">说明与处理细节</summary>
+      <div className="mt-3 space-y-3 text-xs leading-5 text-ink-3">
+        {app.description && <p className="whitespace-pre-line">{app.description}</p>}
+        {app.stages.length > 0 && (
+          <div>
+            <div className="font-medium text-ink-2">处理阶段</div>
+            <ol className="mt-1 space-y-1">
+              {app.stages.map((stage, index) => (
+                <li key={stage.id}>
+                  {index + 1}. {stage.label}（{stage.weight}%）
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+        {app.run_actions.length > 0 && (
+          <div>
+            <div className="font-medium text-ink-2">任务动作</div>
+            <ul className="mt-1 space-y-1">
+              {app.run_actions.map((action) => (
+                <li key={action.id}>
+                  {action.label}
+                  {action.hint ? `：${action.hint}` : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {app.typical?.typical_elapsed_sec != null && (
+          <p>参考耗时：{fmtDur(app.typical.typical_elapsed_sec)}</p>
+        )}
+      </div>
+    </details>
+  ) : null
 
   return (
     <div className="space-y-5">
@@ -1628,6 +1665,9 @@ function AppWorkspace({ app }: { app: AppSpec }) {
               {runQuery.data && <RunPanel run={runQuery.data} onActionRun={handleActionRun} />}
             </section>
           )}
+
+          {isThreeInOne && detailsPanel}
+          {isThreeInOne && <DocsPanel app={app} docsOnly />}
         </div>
 
         {showRightColumn && (
@@ -1676,46 +1716,11 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   </section>
                 )}
 
-                <DocsPanel app={app} docsOnly />
+                {!isThreeInOne && <DocsPanel app={app} docsOnly />}
               </>
             )}
 
-            {showDetails && (
-              <details className="surface-card p-4">
-                <summary className="cursor-pointer text-sm font-medium">说明与处理细节</summary>
-                <div className="mt-3 space-y-3 text-xs leading-5 text-ink-3">
-                  {app.description && <p className="whitespace-pre-line">{app.description}</p>}
-                  {app.stages.length > 0 && (
-                    <div>
-                      <div className="font-medium text-ink-2">处理阶段</div>
-                      <ol className="mt-1 space-y-1">
-                        {app.stages.map((stage, index) => (
-                          <li key={stage.id}>
-                            {index + 1}. {stage.label}（{stage.weight}%）
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  )}
-                  {app.run_actions.length > 0 && (
-                    <div>
-                      <div className="font-medium text-ink-2">任务动作</div>
-                      <ul className="mt-1 space-y-1">
-                        {app.run_actions.map((action) => (
-                          <li key={action.id}>
-                            {action.label}
-                            {action.hint ? `：${action.hint}` : ''}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {app.typical?.typical_elapsed_sec != null && (
-                    <p>参考耗时：{fmtDur(app.typical.typical_elapsed_sec)}</p>
-                  )}
-                </div>
-              </details>
-            )}
+            {!isThreeInOne && detailsPanel}
           </div>
         )}
       </div>
