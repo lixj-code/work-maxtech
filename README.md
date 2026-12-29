@@ -8,6 +8,18 @@
 
 ## 1. 从零启动（联调三件套）
 
+### 一键启动（推荐，Windows）
+
+Windows 下直接双击仓库根目录的 `start-dev.bat` 即可；Git Bash 用户也可以执行 `./start-dev.sh`（逻辑相同）。脚本会：
+
+- 分别用新窗口启动后端（`cd backend` → `uv run uvicorn maxtech_backend.main:app --port 8000`）和前端（`cd frontend`，若 `node_modules` 不存在先 `pnpm install`，再 `pnpm dev`）；
+- 启动前检测 `8000` / `5173` 端口是否已被占用：已占用时提示「端口已被占用，可能已在运行」并跳过对应窗口，不会重复起进程；
+- 等待约 5 秒后自动打开浏览器 <http://localhost:5173> 。
+
+停止服务：关闭新开的两个命令行窗口，或在各自窗口内按 `Ctrl+C`（`start-dev.sh` 在同一个终端按 `Ctrl+C` 即可）。
+
+> 以下手动步骤保留，便于单独调试前后端或排查问题。
+
 前置环境：
 
 - **uv**（Python 包管理器；`backend` 要求 Python `>=3.13,<3.14`，uv 会自动找/装合适的解释器）
