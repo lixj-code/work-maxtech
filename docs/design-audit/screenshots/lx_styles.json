@@ -1,0 +1,65 @@
+{
+ ".lx-hero": {
+  "fs": "14.5px",
+  "fw": "400",
+  "br": "22px",
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(245, 249, 255)",
+  "shadow": "rgba(6, 28, 62, 0.65) 0px 20px 48px -26px",
+  "text": "LINGXING ERP · 导出工作台领星 ERP 导出勾要下的分组,展开先看会下哪些文件;一次浏览器会话按顺序建完只"
+ },
+ ".lx-panel": {
+  "fs": "14.5px",
+  "fw": "400",
+  "br": "18px",
+  "bg": "rgb(255, 255, 255)",
+  "color": "rgb(29, 29, 31)",
+  "shadow": "rgba(15, 42, 82, 0.04) 0px 1px 2px 0px, rgba(15, 42, 82, 0.28) 0px 12px 32px -24px",
+  "text": "选择要导出的分组可多选 · 一次登录按顺序建完 · 同一账号自动排队串行已选 1 / 5 组·共 4 个文件全选重置销量"
+ },
+ ".lx-group-card": {
+  "fs": "14.5px",
+  "fw": "400",
+  "br": "14px",
+  "bg": "rgb(255, 255, 255)",
+  "color": "rgb(29, 29, 31)",
+  "shadow": "rgba(0, 113, 227, 0.333) 0px 0px 0px 1px, rgb(0, 113, 227) 0px 10px 28px -20px",
+  "text": "销量对比-周4×7 天 · 全站 · CNY4 个文件收起当前 / 环比 / 去年同期 / 去年环比,结束日 T-2当前"
+ },
+ ".lx-hero-title": {
+  "fs": "36px",
+  "fw": "680",
+  "br": "0px",
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(245, 249, 255)",
+  "shadow": "none",
+  "text": "领星 ERP 导出"
+ },
+ ".lx-metric-value": {
+  "fs": "25px",
+  "fw": "700",
+  "br": "0px",
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(245, 249, 255)",
+  "shadow": "none",
+  "text": "1/ 5 组"
+ },
+ ".lx-group-name": {
+  "fs": "14.5px",
+  "fw": "650",
+  "br": "0px",
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(22, 38, 64)",
+  "shadow": "none",
+  "text": "销量对比-周"
+ },
+ ".lx-file-label": {
+  "fs": "11.5px",
+  "fw": "600",
+  "br": "0px",
+  "bg": "rgba(0, 0, 0, 0)",
+  "color": "rgb(22, 38, 64)",
+  "shadow": "none",
+  "text": "当前 7 天"
+ }
+}
