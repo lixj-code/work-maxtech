@@ -36,7 +36,7 @@ import { SlotField } from '@/components/SlotField'
 import { Button } from '@/components/ui/button'
 import relationTableUsage from '@/content/relation_table-usage.md?raw'
 import { useApp, useDoc, useInputScan, useRunStream } from '@/hooks/queries'
-import { fmtBytes, fmtDur, fmtTime, shortPath } from '@/lib/format'
+import { fmtBytes, fmtDur, shortPath } from '@/lib/format'
 import {
   buildInitialInputs,
   normalizeInputs,
@@ -48,11 +48,44 @@ import {
 
 type BusyAction = 'preflight' | 'start' | null
 
-/** 数据源分类徽标统一中性样式，语义色只表达状态（DESIGN.md §2.2 / §5.3）。 */
-const SOURCE_BADGE_CLASS = 'border border-hairline bg-canvas text-ink-2'
+/** 数据源分类色板（集中一处管理，低饱和且与 ok / warn / danger 状态色区分）。 */
+const SOURCE_CATEGORY_COLORS = {
+  blue: 'border-[#c9e0fb] bg-[#eaf2fd] text-[#0062c4]',
+  violet: 'border-[#e5d6f5] bg-[#f4ecfb] text-[#6b3fa0]',
+  green: 'border-[#cfe3d5] bg-[#ebf5ed] text-[#2f6b45]',
+  amber: 'border-[#f2ddc6] bg-[#fdf3e8] text-[#93571c]',
+  slate: 'border-[#d5d9e3] bg-[#eef0f5] text-[#4a5266]',
+} as const
 
-function sourceBadgeClass(): string {
-  return SOURCE_BADGE_CLASS
+/** 已知分类集中配色，同页不同分类不撞色；未知分类按名称稳定哈希兜底。 */
+const SOURCE_CATEGORY_COLOR_MAP: Record<string, keyof typeof SOURCE_CATEGORY_COLORS> = {
+  关系表: 'blue',
+  销售表现: 'violet',
+  产品表现: 'green',
+  其他匹配文件: 'slate',
+}
+
+const SOURCE_CATEGORY_COLOR_KEYS = Object.keys(SOURCE_CATEGORY_COLORS) as Array<
+  keyof typeof SOURCE_CATEGORY_COLORS
+>
+
+/** 按应用 + 来源分类集中配置展示名，避免影响其他页面的同名/近似来源。 */
+const SOURCE_CATEGORY_LABELS: Record<string, Record<string, string>> = {
+  sales_comparison_jijia: { 销售表现: '销售表现-MSKU' },
+}
+
+function sourceCategoryLabel(appId: string, category: string): string {
+  return SOURCE_CATEGORY_LABELS[appId]?.[category] ?? category
+}
+
+function sourceBadgeClass(category: string): string {
+  const known = SOURCE_CATEGORY_COLOR_MAP[category]
+  if (known) return SOURCE_CATEGORY_COLORS[known]
+  let hash = 0
+  for (const char of category) hash = (hash * 31 + char.codePointAt(0)!) | 0
+  return SOURCE_CATEGORY_COLORS[
+    SOURCE_CATEGORY_COLOR_KEYS[Math.abs(hash) % SOURCE_CATEGORY_COLOR_KEYS.length]
+  ]
 }
 
 function messageOf(error: unknown, fallback: string): string {
@@ -79,21 +112,27 @@ function checkFailed(check: PreflightCheck): boolean {
 /** 处理阶段流程图：序号节点 + 箭头连接，展示阶段名称与权重百分比。 */
 function StageFlow({ stages }: { stages: AppSpec['stages'] }) {
   return (
-    <ol className="mt-2 flex flex-wrap items-center gap-1.5">
+    <ol className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2">
       {stages.map((stage, index) => (
-        <li key={stage.id} className="flex items-center gap-1.5">
+        <li key={stage.id} className="flex items-center gap-2">
           <div
             title={`${index + 1}. ${stage.label}（${stage.weight}%）`}
-            className="flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-2.5 py-1.5"
+            className="flex items-center gap-2 rounded-lg border border-hairline bg-white px-3 py-2"
           >
             <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-2xs font-semibold text-brand tabular-nums">
               {index + 1}
             </span>
             <span className="text-2xs font-medium whitespace-nowrap text-ink-2">{stage.label}</span>
-            <span className="text-2xs text-ink-3 tabular-nums">{stage.weight}%</span>
+            <span className="rounded-md bg-canvas px-1.5 py-0.5 text-2xs font-semibold whitespace-nowrap text-ink-2 tabular-nums">
+              {stage.weight}%
+            </span>
           </div>
           {index < stages.length - 1 && (
-            <ChevronRight className="size-4 shrink-0 text-line" aria-hidden="true" />
+            <ChevronRight
+              className="size-4 shrink-0 text-line"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           )}
         </li>
       ))}
@@ -379,6 +418,7 @@ function DocsPanel({
 }
 
 interface LocalScanPanelProps {
+  appId: string
   scan: InputScan | undefined
   isPending: boolean
   isError: boolean
@@ -397,6 +437,7 @@ interface LocalScanPanelProps {
 
 /** 通用应用页的本地工作目录扫描块：显示目录状态与检测到的文件数，可回填到主输入槽。 */
 function LocalScanPanel({
+  appId,
   scan,
   isPending,
   isError,
@@ -509,10 +550,9 @@ function LocalScanPanel({
           <div className={`${tableMaxHeightClass} overflow-auto`}>
             <table className="w-full table-fixed border-collapse text-left text-xs">
               <colgroup>
-                <col className="w-[20%]" />
+                <col className="w-[24%]" />
                 <col />
                 <col className="w-[12%]" />
-                <col className="w-[20%]" />
                 <col className="w-[88px]" />
               </colgroup>
               <thead className="sticky top-0 bg-canvas/90 text-2xs font-medium text-ink-3 backdrop-blur">
@@ -525,9 +565,6 @@ function LocalScanPanel({
                   </th>
                   <th scope="col" className="px-3 py-2 text-right font-medium">
                     大小
-                  </th>
-                  <th scope="col" className="px-3 py-2 font-medium">
-                    修改时间
                   </th>
                   <th scope="col" className="px-3 py-2 text-center font-medium">
                     状态检查
@@ -547,10 +584,10 @@ function LocalScanPanel({
                           className="border-r border-hairline px-3 py-2.5 align-top"
                         >
                           <span
-                            title={group.category}
-                            className={`inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-2xs leading-4 font-medium ${sourceBadgeClass()}`}
+                            title={sourceCategoryLabel(appId, group.category)}
+                            className={`inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-2xs leading-4 font-medium ${sourceBadgeClass(group.category)}`}
                           >
-                            {group.category}
+                            {sourceCategoryLabel(appId, group.category)}
                           </span>
                         </td>
                       )}
@@ -568,9 +605,6 @@ function LocalScanPanel({
                       </td>
                       <td className="mono px-3 py-2.5 text-right whitespace-nowrap text-2xs text-ink-3 tabular-nums">
                         {row.file ? fmtBytes(row.file.size_bytes) : '—'}
-                      </td>
-                      <td className="mono px-3 py-2.5 whitespace-nowrap text-2xs text-ink-3 tabular-nums">
-                        {row.file?.modified_at ? fmtTime(row.file.modified_at) : '—'}
                       </td>
                       <td className="px-3 py-2.5 text-center">
                         {row.file ? (
@@ -958,6 +992,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
               {showLocalScan && (
                 <div className="p-4">
                   <LocalScanPanel
+                    appId={app.id}
                     scan={scan}
                     isPending={scanQuery.isPending}
                     isError={scanQuery.isError}
