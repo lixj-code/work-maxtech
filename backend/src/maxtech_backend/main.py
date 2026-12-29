@@ -14,6 +14,7 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -52,6 +53,43 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# 仅本机访问; 同时拦截 DNS rebinding(伪造 Host 绕过 CORS 白名单)
+# testserver 是 Starlette TestClient 默认 Host, 供 pytest 使用
+_ALLOWED_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "testserver"})
+
+
+def _host_allowed(host: str) -> bool:
+    """校验 Host 头: 只放行本机主机名(可带端口)。"""
+    try:
+        parsed = urlsplit(f"//{host}")
+        hostname = parsed.hostname
+        # parsed.port 会校验端口合法性, 非法端口抛 ValueError
+        if parsed.port is not None and not (0 <= parsed.port <= 65535):
+            return False
+    except ValueError:
+        return False
+    if not hostname:
+        return False
+    allowed = set(_ALLOWED_HOSTS)
+    allowed.update(
+        item.strip().lower()
+        for item in os.environ.get("WB_ALLOWED_HOSTS", "").split(",")
+        if item.strip()
+    )
+    return hostname.lower() in allowed
+
+
+@app.middleware("http")
+async def check_host(request: Request, call_next):
+    """拒绝非本机 Host, 防止 DNS rebinding 调用 /api/*。"""
+    if not _host_allowed(request.headers.get("host", "")):
+        return JSONResponse(
+            status_code=400,
+            content=error_body("E_BAD_CLIENT", "请求来源不被接受: 非法 Host"),
+        )
+    return await call_next(request)
 
 
 @app.middleware("http")

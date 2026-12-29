@@ -36,7 +36,8 @@ def relocate_uploads(
     def scan(value: Any) -> None:
         if isinstance(value, str) and value.startswith(inputs_mod.UPLOAD_PREFIX):
             upload_id = value[len(inputs_mod.UPLOAD_PREFIX) :]
-            if upload_id not in upload_ids:
+            # 与 inputs.upload_dir 共用同一 ID 校验, 防止 ../ 穿越搬移上传目录外的文件
+            if inputs_mod.UPLOAD_ID_RE.match(upload_id) and upload_id not in upload_ids:
                 upload_ids.append(upload_id)
         elif isinstance(value, (list, tuple)):
             for item in value:
