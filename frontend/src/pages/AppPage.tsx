@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 
 import { deleteUpload, openWorkspace, preflight, startRun, uploadFiles } from '@/api'
+import { useMockActive } from '@/api/source'
 import type {
   AppSpec,
   InputScan,
@@ -541,6 +542,7 @@ function LocalScanPanel({
 
 function AppWorkspace({ app }: { app: AppSpec }) {
   const queryClient = useQueryClient()
+  const mockActive = useMockActive()
   const [searchParams, setSearchParams] = useSearchParams()
   const isSalesComparison = app.id.startsWith('sales_comparison')
   const isDownloadTemplate = app.template === 'download'
@@ -902,24 +904,35 @@ function AppWorkspace({ app }: { app: AppSpec }) {
     <div className="space-y-5">
       <section className="surface-card flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
-              {app.category || '数据处理'}
-            </span>
-            <MockBadge />
-          </div>
+          {(!isUnifiedLayout || mockActive) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {!isUnifiedLayout && (
+                <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
+                  {app.category || '数据处理'}
+                </span>
+              )}
+              <MockBadge />
+            </div>
+          )}
           <h1 className="mt-2 text-[26px] leading-tight font-semibold tracking-[-0.02em]">
             {app.name}
           </h1>
           <p className="mt-1 text-sm text-ink-3">{app.tagline}</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {preflightHint}
-          <Button variant="outline" disabled={activeBusy} onClick={() => void handlePreflight()}>
-            {busy === 'preflight' ? <LoaderCircle className="animate-spin" /> : <CircleCheck />}
-            仅预检
-          </Button>
-          <Button disabled={activeBusy} onClick={() => void handleStart()}>
+          {!isUnifiedLayout && preflightHint}
+          <div className="inline-flex items-center gap-1">
+            <Button
+              variant="outline"
+              disabled={actionsDisabled}
+              onClick={() => void handlePreflight()}
+            >
+              {busy === 'preflight' ? <LoaderCircle className="animate-spin" /> : <CircleCheck />}
+              仅预检
+            </Button>
+            {isUnifiedLayout && preflightHint}
+          </div>
+          <Button disabled={actionsDisabled} onClick={() => void handleStart()}>
             {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
             {busy === 'start' ? '正在启动…' : isDownloadTemplate ? '创建导出任务' : '开始处理'}
           </Button>
