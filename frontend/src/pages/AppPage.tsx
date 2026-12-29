@@ -763,9 +763,8 @@ function LocalScanPanel({
       {scan && scan.exists && matchedCount > 0 && !plain && (
         <div className="mt-3 overflow-hidden rounded-lg border border-hairline bg-white">
           <div className="border-b border-hairline px-3 py-2.5">
-            <span className="inline-flex items-baseline gap-1.5 rounded-lg bg-brand-soft px-2.5 py-1 text-brand">
-              <span className="text-base leading-none font-semibold">{matchedCount}</span>
-              <span className="text-2xs">个匹配文件</span>
+            <span className="inline-flex size-6 items-center justify-center rounded-full bg-brand-soft text-2xs font-semibold text-brand tabular-nums">
+              {matchedCount}
             </span>
           </div>
           <ul className="max-h-60 divide-y divide-hairline overflow-auto text-xs">
@@ -1234,11 +1233,8 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   showLocalScan &&
                   scan?.exists &&
                   scan.files.length > 0 && (
-                    <span className="inline-flex items-baseline gap-1.5 rounded-lg bg-brand-soft px-2.5 py-1 text-brand">
-                      <span className="text-base leading-none font-semibold">
-                        {scan.files.length}
-                      </span>
-                      <span className="text-2xs">个匹配文件</span>
+                    <span className="inline-flex size-6 items-center justify-center rounded-full bg-brand-soft text-2xs font-semibold text-brand tabular-nums">
+                      {scan.files.length}
                     </span>
                   )}
               </div>
@@ -1393,7 +1389,9 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   {scan && scan.exists && scan.files.length > 0 && (
                     <div className="mt-3 overflow-hidden rounded-lg border border-hairline bg-white">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-3 py-2 text-2xs text-ink-3">
-                        <span>检测到 {scan.files.length} 个匹配文件</span>
+                        <span className="inline-flex size-6 items-center justify-center rounded-full bg-brand-soft text-2xs font-semibold text-brand tabular-nums">
+                          {scan.files.length}
+                        </span>
                         <HintBadge
                           label="检查状态说明"
                           content="检查项与检查状态按本地扫描结果和后端预检规则判定：关系表需恰好 1 份；积加「销售表现」/领星「产品表现」通常需 4 个周期文件，数量不符标为周期数异常（预检警告）。"

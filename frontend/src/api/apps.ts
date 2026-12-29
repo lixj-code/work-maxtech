@@ -15,6 +15,12 @@ function parseAppsResponse(data: unknown): AppSpec[] {
   return AppsResponseSchema.parse(data).apps
 }
 
+const SIDEBAR_HIDDEN_APP_IDS = new Set(['smoke'])
+
+function filterSidebarApps(apps: AppSpec[]): AppSpec[] {
+  return apps.filter((app) => !SIDEBAR_HIDDEN_APP_IDS.has(app.id))
+}
+
 function parseAppResponse(data: unknown): AppSpec {
   if (typeof data === 'object' && data !== null && 'app' in data) {
     return AppSpecSchema.parse((data as { app: unknown }).app)
@@ -34,13 +40,13 @@ export async function getApps(): Promise<AppSpec[]> {
 
   try {
     const data = await api.get<unknown>('/apps')
-    const apps = parseAppsResponse(data)
+    const apps = filterSidebarApps(parseAppsResponse(data))
     setResourceSource('apps', 'api')
     return apps
   } catch (error) {
     if (isAbortError(error)) throw error
     setResourceSource('apps', 'mock')
-    return getMockApps()
+    return filterSidebarApps(await getMockApps())
   }
 }
 
