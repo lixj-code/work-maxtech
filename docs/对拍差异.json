@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-28 11:08:29",
-  "elapsed_sec": 21.95,
+  "generated_at": "2026-12-29 11:06:22",
+  "elapsed_sec": 23.95,
   "full_run": true,
   "summary": {
     "total_cases": 10,
@@ -54,8 +54,8 @@
     },
     {
       "case_id": "sales_comparison_jijia",
-      "app_id": "sales_comparison",
-      "label": "销量对比(积加 source=jijia)",
+      "app_id": "sales_comparison_jijia",
+      "label": "销量对比-积加(老站 sales_comparison 应用)",
       "run_failed": false,
       "verdict": "通过",
       "category": "无差异",
@@ -75,8 +75,8 @@
     },
     {
       "case_id": "sales_comparison_lingxing",
-      "app_id": "sales_comparison",
-      "label": "销量对比(领星 source=lingxing，对应老站 sales_comparison_lingxing 应用)",
+      "app_id": "sales_comparison_lingxing",
+      "label": "销量对比-领星(老站 sales_comparison_lingxing 应用)",
       "run_failed": false,
       "verdict": "通过",
       "category": "无差异",

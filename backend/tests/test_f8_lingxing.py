@@ -422,7 +422,7 @@ def test_lingxing_runs_are_serial_per_erp_account(
     monkeypatch.setattr(r, "_start", fake_start)
 
     app = registry.get_app("lingxing_download")
-    other_app = registry.get_app("sales_comparison")
+    other_app = registry.get_app("sales_comparison_jijia")
 
     def add_run(run_id: str, target_app: Any) -> None:
         store.create(

@@ -90,12 +90,17 @@ def test_apps_list_sorted_by_category_then_order() -> None:
     assert apps, "至少要注册一个应用"
     keys = [(item["category"], item["order"]) for item in apps]
     assert keys == sorted(keys)
-    assert {"relation_table", "three_in_one", "sales_comparison"} <= {item["id"] for item in apps}
+    assert {
+        "relation_table",
+        "three_in_one",
+        "sales_comparison_jijia",
+        "sales_comparison_lingxing",
+    } <= {item["id"] for item in apps}
 
 
 @pytest.mark.parametrize(
     "app_id",
-    ["relation_table", "three_in_one", "sales_comparison"],
+    ["relation_table", "three_in_one", "sales_comparison_jijia", "sales_comparison_lingxing"],
 )
 def test_app_detail_matches_list_item(app_id: str) -> None:
     detail = client.get(f"/api/apps/{app_id}")
@@ -134,13 +139,59 @@ def test_apps_stage_weights_sum_to_100() -> None:
         assert sum(stage["weight"] for stage in stages) == 100, spec["id"]
 
 
-def test_sales_comparison_source_slot_contract() -> None:
-    spec = client.get("/api/apps/sales_comparison").json()
-    slot = next(slot for slot in spec["slots"] if slot["id"] == "source")
-    assert slot["kind"] == "select"
-    assert slot["required"] is True
-    assert slot["default"] == "jijia"
-    assert slot["options"] == ["jijia", "lingxing"]
+@pytest.mark.parametrize(
+    ("app_id", "source_name", "pattern"),
+    [
+        ("sales_comparison_jijia", "销售表现", "*销售表现*MSKU*.xlsx"),
+        ("sales_comparison_lingxing", "产品表现", "产品表现*MSKU*.xlsx"),
+    ],
+)
+def test_sales_comparison_split_app_contract(app_id: str, source_name: str, pattern: str) -> None:
+    spec = client.get(f"/api/apps/{app_id}").json()
+    assert [slot["id"] for slot in spec["slots"]] == ["input_dir"]
+    assert spec["slots"][0]["patterns"] == ["关系表-*.xlsx", pattern]
+    assert spec["input_folder"] == "销量对比"
+    assert spec["output_dir_name"] == "销量对比"
+    assert spec["tidy_patterns"] == ["关系表-*.xlsx", pattern]
+    assert [source["name"] for source in spec["data_sources"]] == ["关系表", source_name]
+    assert spec["data_sources"][1]["patterns"] == [pattern]
+    doc = client.get(f"/api/docs/{app_id}")
+    assert doc.status_code == 200
+    assert doc.json()["id"] == app_id
+
+
+def test_sales_comparison_split_apps_share_template() -> None:
+    jijia = client.get("/api/apps/sales_comparison_jijia").json()
+    lingxing = client.get("/api/apps/sales_comparison_lingxing").json()
+
+    assert jijia["name"] == "销量对比-积加"
+    assert lingxing["name"] == "销量对比-领星"
+    assert jijia["outputs"] == lingxing["outputs"]
+    assert jijia["slots"][0]["label"] == lingxing["slots"][0]["label"]
+    for spec in (jijia, lingxing):
+        assert "关系表-*.xlsx" in spec["slots"][0]["hint"]
+        assert "4 个周期文件" in spec["slots"][0]["hint"]
+    assert [stage["id"] for stage in jijia["stages"]] == [
+        stage["id"] for stage in lingxing["stages"]
+    ]
+    assert [stage["weight"] for stage in jijia["stages"]] == [
+        stage["weight"] for stage in lingxing["stages"]
+    ]
+    assert (
+        jijia["docs"]["output_example"]["artifacts"][0]
+        == (lingxing["docs"]["output_example"]["artifacts"][0])
+    )
+    assert jijia["docs"]["output_example"]["note"] == (lingxing["docs"]["output_example"]["note"])
+    shared_description = (
+        "**关系表必须人工维护**：不是「关系表」应用生成的 relation_table-*.xlsx"
+        "（那个 schema 没有 国家 / 产品类目 / 运营 / 组别，销量对比读不到）。"
+    )
+    assert shared_description in jijia["description"]
+    assert shared_description in lingxing["description"]
+
+
+def test_old_sales_comparison_app_is_removed() -> None:
+    assert client.get("/api/apps/sales_comparison").status_code == 404
 
 
 def test_unknown_app_is_404() -> None:

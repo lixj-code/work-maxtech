@@ -1108,8 +1108,40 @@ export async function mockTidyWorkspace(): Promise<TidyResponse> {
 
 export async function mockInputScan(appId: string): Promise<InputScan> {
   const root = getWorkspaceObject().root
-  const folder = appId === 'sales_comparison' ? '销量对比' : ''
+  const isSalesComparison = appId.startsWith('sales_comparison')
+  const folder = isSalesComparison ? '销量对比' : ''
   const path = joinPath(root, folder)
+  const relationSource = {
+    name: '关系表',
+    channel: '上游人工表',
+    patterns: ['关系表-*.xlsx'],
+    ready: false,
+    count: 0,
+    files: [],
+  }
+  const jijiaSource = {
+    name: '销售表现',
+    channel: '销售表现导出',
+    patterns: ['*销售表现*MSKU*.xlsx'],
+    ready: false,
+    count: 0,
+    files: [],
+  }
+  const lingxingSource = {
+    name: '产品表现',
+    channel: '产品表现导出',
+    patterns: ['产品表现*MSKU*.xlsx'],
+    ready: false,
+    count: 0,
+    files: [],
+  }
+  const sources = !isSalesComparison
+    ? []
+    : appId === 'sales_comparison_lingxing'
+      ? [relationSource, lingxingSource]
+      : appId === 'sales_comparison_jijia'
+        ? [relationSource, jijiaSource]
+        : [relationSource, jijiaSource, lingxingSource]
   return delay({
     app_id: appId,
     folder,
@@ -1117,35 +1149,7 @@ export async function mockInputScan(appId: string): Promise<InputScan> {
     path,
     exists: false,
     files: [],
-    sources:
-      appId === 'sales_comparison'
-        ? [
-            {
-              name: '关系表',
-              channel: '上游人工表',
-              patterns: ['关系表-*.xlsx'],
-              ready: false,
-              count: 0,
-              files: [],
-            },
-            {
-              name: '销售表现',
-              channel: '销售表现导出',
-              patterns: ['*销售表现*MSKU*.xlsx'],
-              ready: false,
-              count: 0,
-              files: [],
-            },
-            {
-              name: '产品表现',
-              channel: '产品表现导出',
-              patterns: ['产品表现*MSKU*.xlsx'],
-              ready: false,
-              count: 0,
-              files: [],
-            },
-          ]
-        : [],
+    sources,
     warnings: [],
   })
 }

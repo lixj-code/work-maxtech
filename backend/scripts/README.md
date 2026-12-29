@@ -2,7 +2,7 @@
 
 本目录存放 F9（迁移收尾）的对拍工具，用于验证「迁移到 React + FastAPI 单仓后的应用，输出是否与老项目工具站完全一致」。
 
-- 覆盖范围：F5（`relation_table`、`three_in_one`、`sales_comparison`）+ F6（`fba_inventory_health_report`、`inventory_summary`、`c_product`）+ F7（`outlet_recommendation`、`outlet_split`、`operation_table`）共 **9 个应用、10 个用例**。
+- 覆盖范围：F5（`relation_table`、`three_in_one`、`sales_comparison_jijia`、`sales_comparison_lingxing`）+ F6（`fba_inventory_health_report`、`inventory_summary`、`c_product`）+ F7（`outlet_recommendation`、`outlet_split`、`operation_table`）共 **10 个入口、10 个用例**（销量对比拆成积加/领星两个入口，共用同一套模板与处理逻辑）。
 - 不含 `lingxing_download`（F8 领星 ERP Playwright 导出，已合入 master）：**不在 run_parity 覆盖范围**，原因：需真实 ERP 登录与网络，无法离线对拍；已用合成数据 + preview 不碰网络测试覆盖（`backend/tests/test_f8_lingxing.py`）。
 - 脚本只读业务代码、不写 `tools/` 任何文件；临时输入输出放系统临时目录（或 `--work-dir` 指定目录），不碰 `D:\待整理\7` 真实业务大目录。
 
@@ -42,8 +42,8 @@ uv run python scripts/run_parity.py --work-dir D:\tmp\f9_parity --keep-work
 
 - 每个用例分别用 `subprocess.run` 启动 `--side old` 与 `--side new` 两个全新 Python 进程，并清掉环境变量 `PYTHONPATH`。
 - `old` 子进程只 `sys.path.insert(0, "D:/lixingjun/maxtexh自动化")`，调用老仓 `web.inputs.resolve_inputs`、老仓 `web.execution.RunContext` 与 `web.apps.<id>.APP.run`。其中：
-  - `sales_comparison` 积加口径对应老仓 `web.apps.sales_comparison.APP`（默认 `source=jijia`）；
-  - 领星口径对应老仓 `web.apps.sales_comparison_lingxing.APP`（老站它是独立应用 `sales_comparison_lingxing`，新站合并为 `sales_comparison` 的 `source=lingxing` 槽位）。
+  - `sales_comparison_jijia` 对应老仓 `web.apps.sales_comparison.APP`（积加「销售表现」）；
+  - `sales_comparison_lingxing` 对应老仓 `web.apps.sales_comparison_lingxing.APP`（领星「产品表现」）。
 - `new` 子进程只 `sys.path.insert(0, "backend/src")`，调用新仓 `maxtech_backend.inputs.resolve_inputs`、新仓 `RunContext` 与注册表中的 `APP.run`。若误 import 到 `maxtech_backend` 会直接进入老侧禁用清理。
 - 两侧各自的 `workspace` 目录分开，避免 `resolve_inputs` / 配置文件读写相互覆盖。
 - 两侧 `out_dir` 也分开，产物文件名如有日期后缀，因两侧同一秒内先后运行，跨午夜极罕见情形下若文件名日期不同会被记为「缺失/多余文件」，重跑即可。

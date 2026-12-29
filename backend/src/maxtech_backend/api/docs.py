@@ -19,12 +19,19 @@ _BACKEND_ROOT = Path(__file__).resolve().parents[3]
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _DOC_DIRS = (_REPO_ROOT / "docs" / "tools", _BACKEND_ROOT / "docs" / "tools")
 
+# 拆成两个入口后共用同一份销量对比操作文档（内容与口径只有一份）。
+_DOC_ALIASES = {
+    "sales_comparison_jijia": "sales_comparison",
+    "sales_comparison_lingxing": "sales_comparison",
+}
+
 
 def _find_doc(app_id: str) -> Path | None:
     # app_id 先过 registry.get_app, 只允许已注册的应用 id, 防目录穿越
+    doc_id = _DOC_ALIASES.get(app_id, app_id)
     for directory in _DOC_DIRS:
         base = directory.resolve()
-        doc = (base / f"{app_id}.md").resolve()
+        doc = (base / f"{doc_id}.md").resolve()
         if doc.parent == base and doc.is_file():
             return doc
     return None
