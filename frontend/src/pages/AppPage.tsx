@@ -456,10 +456,8 @@ interface LocalScanPanelProps {
   disabled: boolean
   openingDir: boolean
   matchedCount: number
-  canUseDirectory: boolean
   onRescan: () => void
   onOpen: () => void
-  onUseDirectory: () => void
 }
 
 /** 通用应用页的本地工作目录扫描块：显示目录状态与检测到的文件数，可回填到主输入槽。 */
@@ -472,10 +470,8 @@ function LocalScanPanel({
   disabled,
   openingDir,
   matchedCount,
-  canUseDirectory,
   onRescan,
   onOpen,
-  onUseDirectory,
 }: LocalScanPanelProps) {
   return (
     <div className="rounded-xl border border-hairline bg-canvas/40 p-3.5">
@@ -494,26 +490,9 @@ function LocalScanPanel({
               {scan.exists ? '目录正常' : '目录不存在'}
             </span>
           )}
-          {scan && scan.exists && matchedCount > 0 && (
-            <span className="rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok">
-              检测到 {matchedCount} 个匹配文件
-            </span>
-          )}
           {!scan && isPending && <span className="text-xs text-ink-3">正在读取工作目录…</span>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {canUseDirectory && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={disabled}
-              onClick={onUseDirectory}
-            >
-              <FolderOpen />
-              使用此目录
-            </Button>
-          )}
           <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={onRescan}>
             {isFetching ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
             {isFetching ? '正在扫描…' : '重新扫描'}
@@ -574,10 +553,10 @@ function LocalScanPanel({
 
       {scan && scan.exists && matchedCount > 0 && (
         <div className="mt-3 overflow-hidden rounded-lg border border-hairline bg-white">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-3 py-2 text-2xs text-ink-3">
-            <span>检测到 {matchedCount} 个匹配文件</span>
-            <span className="mono truncate" title={scan.path}>
-              {shortPath(scan.path, 2)}
+          <div className="border-b border-hairline px-3 py-2.5">
+            <span className="inline-flex items-baseline gap-1.5 rounded-lg bg-brand-soft px-2.5 py-1 text-brand">
+              <span className="text-base leading-none font-semibold">{matchedCount}</span>
+              <span className="text-2xs">个匹配文件</span>
             </span>
           </div>
           <ul className="max-h-60 divide-y divide-hairline overflow-auto text-xs">
@@ -707,19 +686,17 @@ function AppWorkspace({ app }: { app: AppSpec }) {
     return { ...inputs, [slotId]: autoPrimaryPath }
   }, [autoPrimaryPath, primaryFolderSlot, primarySlotTouched, inputs])
 
-  // 手动「使用此目录」：把路径写进输入项，之后交给用户自己掌控
-  const handleUseLocalDir = () => {
-    if (!primaryFolderSlot || !scan?.exists) return
-    setInputs((current) => ({ ...current, [primaryFolderSlot.id]: scan.path }))
-    setErrors((current) => {
-      const next = { ...current }
-      delete next[primaryFolderSlot.id]
-      return next
-    })
-    setPrimarySlotTouched(true)
-    setPreflightResult(null)
-    setActionError('')
-  }
+  // 自动回填是否实际生效（与 effectiveInputs 的判定保持一致），生效时隐藏主输入槽输入块
+  const autoFilledPrimary = Boolean(
+    !isSalesComparison &&
+    autoPrimaryPath &&
+    primaryFolderSlot &&
+    !primarySlotTouched &&
+    !stringValue(inputs[primaryFolderSlot.id]).trim(),
+  )
+  const visibleGenericSlots = autoFilledPrimary
+    ? app.slots.filter((slot) => slot.id !== primaryFolderSlot?.id)
+    : app.slots
 
   const updateSlot = (slot: SlotSpec, value: unknown) => {
     if (primaryFolderSlot && slot.id === primaryFolderSlot.id) setPrimarySlotTouched(true)
@@ -951,16 +928,33 @@ function AppWorkspace({ app }: { app: AppSpec }) {
           </h1>
           {!isSalesComparison && <p className="mt-1 text-sm text-ink-3">{app.tagline}</p>}
         </div>
-        <div className="grid grid-cols-2 gap-2 text-center sm:flex">
-          <div className="rounded-xl border border-hairline bg-canvas px-3 py-2">
-            <div className="text-2xs text-ink-3">输入项</div>
-            <div className="mt-0.5 text-sm font-semibold">{app.slots.length}</div>
+        {isSalesComparison ? (
+          <div className="grid grid-cols-2 gap-2 text-center sm:flex">
+            <div className="rounded-xl border border-hairline bg-canvas px-3 py-2">
+              <div className="text-2xs text-ink-3">输入项</div>
+              <div className="mt-0.5 text-sm font-semibold">{app.slots.length}</div>
+            </div>
+            <div className="rounded-xl border border-hairline bg-canvas px-3 py-2">
+              <div className="text-2xs text-ink-3">产出项</div>
+              <div className="mt-0.5 text-sm font-semibold">{app.outputs.length}</div>
+            </div>
           </div>
-          <div className="rounded-xl border border-hairline bg-canvas px-3 py-2">
-            <div className="text-2xs text-ink-3">产出项</div>
-            <div className="mt-0.5 text-sm font-semibold">{app.outputs.length}</div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <HintBadge
+              label="预检与处理说明"
+              content="开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。"
+            />
+            <Button variant="outline" disabled={activeBusy} onClick={() => void handlePreflight()}>
+              {busy === 'preflight' ? <LoaderCircle className="animate-spin" /> : <CircleCheck />}
+              仅预检
+            </Button>
+            <Button disabled={activeBusy} onClick={() => void handleStart()}>
+              {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
+              {busy === 'start' ? '正在启动…' : isDownloadTemplate ? '创建导出任务' : '开始处理'}
+            </Button>
           </div>
-        </div>
+        )}
       </section>
 
       <div
@@ -1447,17 +1441,23 @@ function AppWorkspace({ app }: { app: AppSpec }) {
             </section>
           ) : (
             <section className="surface-card overflow-hidden">
-              <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
-                <div>
-                  <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
-                    01 / 输入表
-                  </div>
-                  <h2 className="mt-0.5 text-base font-semibold">准备数据</h2>
-                </div>
-                <span className="rounded-full bg-canvas px-2.5 py-1 text-2xs text-ink-3">
-                  {app.slots.length} 个字段
-                </span>
+              <div className="border-b border-hairline px-4 py-3">
+                <h2 className="text-base font-semibold">数据准备</h2>
               </div>
+              {(actionError || preflightResult) && (
+                <div className="space-y-3 border-b border-hairline px-4 py-3">
+                  {actionError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-xl border border-danger/20 bg-danger-soft/50 px-3 py-2 text-sm text-danger"
+                    >
+                      <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                      <span>{actionError}</span>
+                    </div>
+                  )}
+                  {preflightResult && <PreflightResult result={preflightResult} />}
+                </div>
+              )}
               {showLocalScan && (
                 <div className="border-b border-hairline p-4">
                   <LocalScanPanel
@@ -1469,16 +1469,14 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                     disabled={activeBusy || uploading}
                     openingDir={openingDir}
                     matchedCount={scan?.files.length ?? 0}
-                    canUseDirectory={Boolean(primaryFolderSlot && scan?.exists)}
                     onRescan={handleRescan}
                     onOpen={() => void handleOpenInputDir()}
-                    onUseDirectory={handleUseLocalDir}
                   />
                 </div>
               )}
-              {app.slots.length > 0 ? (
+              {visibleGenericSlots.length > 0 ? (
                 <div className="divide-y divide-hairline">
-                  {app.slots.map((slot) => (
+                  {visibleGenericSlots.map((slot) => (
                     <div key={`${app.id}:${slot.id}`} className="p-4">
                       <SlotField
                         appId={app.id}
@@ -1499,23 +1497,21 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                     </div>
                   ))}
                 </div>
-              ) : (
+              ) : app.slots.length === 0 ? (
                 <p className="p-5 text-sm text-ink-3">该应用没有输入项，可直接处理。</p>
-              )}
+              ) : null}
             </section>
           )}
 
-          {!isSalesComparison && (
+          {isDownloadTemplate && (
             <section className="surface-card p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
-                    {isDownloadTemplate ? '03 / 建任务' : '02 / 操作'}
+                    03 / 建任务
                   </div>
                   <div className="mt-0.5 flex items-center gap-1.5">
-                    <h2 className="text-base font-semibold">
-                      {isDownloadTemplate ? '预检并建导出任务' : '预检并开始处理'}
-                    </h2>
+                    <h2 className="text-base font-semibold">预检并建导出任务</h2>
                     <HintBadge
                       label="预检与处理说明"
                       content="开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。"
@@ -1537,11 +1533,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   </Button>
                   <Button disabled={activeBusy} onClick={() => void handleStart()}>
                     {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
-                    {busy === 'start'
-                      ? '正在启动…'
-                      : isDownloadTemplate
-                        ? '创建导出任务'
-                        : '开始处理'}
+                    {busy === 'start' ? '正在启动…' : '创建导出任务'}
                   </Button>
                 </div>
               </div>
@@ -1561,9 +1553,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
               )}
               {!preflightResult && !actionError && (
                 <p className="mt-3 text-xs leading-5 text-ink-3">
-                  {isDownloadTemplate
-                    ? '默认「只建任务」：建完拿到编号后，在下方任务卡片点「下载」补下载报告。'
-                    : '开始处理会先执行预检；通过后立即创建任务，并在下方实时显示进度与日志。'}
+                  默认「只建任务」：建完拿到编号后，在下方任务卡片点「下载」补下载报告。
                 </p>
               )}
             </section>
@@ -1661,7 +1651,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   </section>
                 )}
 
-                <DocsPanel app={app} docsOnly={app.id === 'relation_table' || isThreeInOne} />
+                <DocsPanel app={app} docsOnly />
               </>
             )}
 
