@@ -7,7 +7,12 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from maxtech_backend.apps import relation_table, sales_comparison, three_in_one
+from maxtech_backend.apps import (
+    relation_table,
+    sales_comparison_jijia,
+    sales_comparison_lingxing,
+    three_in_one,
+)
 from maxtech_backend.execution import RunContext
 from maxtech_backend.utils.excel import ExcelTool
 
@@ -181,13 +186,20 @@ def _sales_inputs(tmp_path: Path, source: str) -> dict:
             sheet = "sheet1"
         (input_dir / name).write_bytes(ExcelTool.write({sheet: pd.DataFrame(rows)}))
 
-    return {"input_dir": str(input_dir), "source": source}
+    return {"input_dir": str(input_dir)}
 
 
-@pytest.mark.parametrize("source", ["jijia", "lingxing"])
-def test_sales_comparison_end_to_end(tmp_path: Path, source: str) -> None:
+@pytest.mark.parametrize(
+    ("app_module", "source"),
+    [
+        (sales_comparison_jijia, "jijia"),
+        (sales_comparison_lingxing, "lingxing"),
+    ],
+    ids=["jijia", "lingxing"],
+)
+def test_sales_comparison_end_to_end(tmp_path: Path, app_module, source: str) -> None:
     output_dir = _run(
-        sales_comparison.APP,
+        app_module.APP,
         tmp_path,
         _sales_inputs(tmp_path, source),
     )
@@ -207,3 +219,33 @@ def test_sales_comparison_end_to_end(tmp_path: Path, source: str) -> None:
     detail = _read_sheets(matched)
     assert list(detail) == ["匹配明细"]
     assert detail["匹配明细"].shape[0] == 8
+
+
+def test_sales_comparison_apps_preflight_use_their_own_profile(tmp_path: Path) -> None:
+    input_dir = tmp_path / "销量对比"
+    input_dir.mkdir()
+    relation = pd.DataFrame(
+        [
+            {
+                "国家": "US",
+                "MSKU": "M1",
+                "SKU": "S1",
+                "SPU": "SPU1",
+                "产品类目": "品类1",
+                "运营": "运营1",
+                "组别": "深圳",
+            }
+        ]
+    )
+    (input_dir / "关系表-测试.xlsx").write_bytes(ExcelTool.write({"关系表": relation}))
+    (input_dir / "产品表现 MSKU 月 2026.11.30-2026.12.06 全站.xlsx").write_bytes(b"")
+
+    jijia = sales_comparison_jijia.APP.preflight({"input_dir": str(input_dir)})
+    lingxing = sales_comparison_lingxing.APP.preflight({"input_dir": str(input_dir)})
+
+    assert jijia["ok"] is False
+    assert next(c for c in jijia["checks"] if c["slot_id"] == "sales_files")["level"] == "error"
+    assert lingxing["ok"] is True
+    assert next(c for c in lingxing["checks"] if c["slot_id"] == "sales_files")["level"] == "warn"
+    assert [source["name"] for source in jijia["sources"]] == ["关系表", "销售表现"]
+    assert [source["name"] for source in lingxing["sources"]] == ["关系表", "产品表现"]

@@ -13,12 +13,12 @@ import pytest
 from maxtech_backend.tools.fba_inventory_health_report import pipeline as inventory_pipeline
 from maxtech_backend.tools.relation_table import pipeline as relation_pipeline
 from maxtech_backend.tools.sales_comparison import pipeline as sales_pipeline
-from maxtech_backend.tools.sales_comparison.adapters import LINGXING
+from maxtech_backend.tools.sales_comparison.adapters import JIJIA, LINGXING
 from maxtech_backend.tools.three_in_one import pipeline as three_pipeline
 
 PIPELINES = [
     ("relation_table", relation_pipeline.preflight),
-    ("sales_comparison", sales_pipeline.preflight),
+    ("sales_comparison_jijia", partial(sales_pipeline.preflight, profile=JIJIA)),
     ("sales_comparison_lingxing", partial(sales_pipeline.preflight, profile=LINGXING)),
     ("three_in_one", three_pipeline.preflight),
     ("fba_inventory_health_report", inventory_pipeline.preflight),
@@ -84,6 +84,26 @@ def test_sales_comparison_matched_files_have_item_shape(tmp_path) -> None:
     for item in items:
         assert set(item) == ITEM_KEYS
         assert item["format"] == "xlsx"
+
+
+def test_sales_comparison_profiles_only_match_their_own_files(tmp_path) -> None:
+    (tmp_path / "关系表-2026.10.xlsx").write_bytes(b"")
+    (tmp_path / "销售表现MSKU-2026.11.30~12.06.xlsx").write_bytes(b"")
+    (tmp_path / "产品表现 MSKU 月 2026.11.30-2026.12.06 全站.xlsx").write_bytes(b"")
+
+    jijia = sales_pipeline.preflight({"input_dir": str(tmp_path)}, profile=JIJIA)
+    lingxing = sales_pipeline.preflight({"input_dir": str(tmp_path)}, profile=LINGXING)
+
+    def names(report: dict) -> list[str]:
+        return [item["name"] for source in report["sources"] for item in source["files"]]
+
+    assert names(jijia) == ["关系表-2026.10.xlsx", "销售表现MSKU-2026.11.30~12.06.xlsx"]
+    assert names(lingxing) == [
+        "关系表-2026.10.xlsx",
+        "产品表现 MSKU 月 2026.11.30-2026.12.06 全站.xlsx",
+    ]
+    assert [source["name"] for source in jijia["sources"]] == ["关系表", "销售表现"]
+    assert [source["name"] for source in lingxing["sources"]] == ["关系表", "产品表现"]
 
 
 def test_relation_table_matched_files_have_item_shape(tmp_path) -> None:

@@ -58,28 +58,38 @@ interface SalesSourceDef {
   patterns: string[]
 }
 
+const SALES_SOURCE_CANDIDATES: SalesSourceDef[] = [
+  {
+    key: 'jijia',
+    title: '积加「销售表现」',
+    needle: '销售表现',
+    patterns: ['*销售表现*MSKU*.xlsx'],
+  },
+  {
+    key: 'lingxing',
+    title: '领星「产品表现」',
+    needle: '产品表现',
+    patterns: ['产品表现*MSKU*.xlsx'],
+  },
+]
+
 function salesSourceDefs(app: AppSpec): SalesSourceDef[] {
-  const patternsFor = (needle: string, fallback: string[]) => {
+  const defs = SALES_SOURCE_CANDIDATES.flatMap((candidate) => {
     const source = app.data_sources.find(
       (item) =>
-        item.name.includes(needle) || item.patterns.some((pattern) => pattern.includes(needle)),
+        item.name.includes(candidate.needle) ||
+        item.patterns.some((pattern) => pattern.includes(candidate.needle)),
     )
-    return source && source.patterns.length > 0 ? source.patterns : fallback
-  }
-  return [
-    {
-      key: 'jijia',
-      title: '积加「销售表现」',
-      needle: '销售表现',
-      patterns: patternsFor('销售表现', ['*销售表现*MSKU*.xlsx']),
-    },
-    {
-      key: 'lingxing',
-      title: '领星「产品表现」',
-      needle: '产品表现',
-      patterns: patternsFor('产品表现', ['产品表现*MSKU*.xlsx']),
-    },
-  ]
+    if (!source) return []
+    return [
+      {
+        ...candidate,
+        patterns: source.patterns.length > 0 ? source.patterns : candidate.patterns,
+      },
+    ]
+  })
+  // 兜底（旧 mock 或缺少 data_sources 时）：保持两套来源都能被检测到
+  return defs.length > 0 ? defs : SALES_SOURCE_CANDIDATES
 }
 
 function relationPatterns(app: AppSpec): string[] {
@@ -583,14 +593,13 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   const queryClient = useQueryClient()
   const mockActive = useMockActive()
   const [searchParams, setSearchParams] = useSearchParams()
-  const isSalesComparison = app.id === 'sales_comparison'
+  const isSalesComparison = app.id.startsWith('sales_comparison')
   const isThreeInOne = app.id === 'three_in_one'
   const isDownloadTemplate = app.template === 'download'
   const [inputs, setInputs] = useState<SlotValues>(() => {
     const initial = buildInitialInputs(app.slots)
-    if (app.id === 'sales_comparison') {
+    if (app.id.startsWith('sales_comparison')) {
       initial.input_dir = ''
-      initial.source = ''
     }
     return initial
   })
@@ -816,10 +825,11 @@ function AppWorkspace({ app }: { app: AppSpec }) {
       }
       if (detectedKeys.length === 0) {
         setPreflightResult(null)
+        const sourceHint = sourceDefs.map((def) => def.title).join(' 或 ')
         setActionError(
           activeMode === 'local'
-            ? '本地目录未检测到可用的数据源文件，请放入积加「销售表现」或领星「产品表现」文件后重新扫描，或上传文件。'
-            : '未检测到可用的数据源文件，请上传积加「销售表现」或领星「产品表现」文件。',
+            ? `本地目录未检测到可用的数据源文件，请放入${sourceHint}文件后重新扫描，或上传文件。`
+            : `未检测到可用的数据源文件，请上传${sourceHint}文件。`,
         )
         setErrorArea('prep')
         return null
@@ -835,7 +845,6 @@ function AppWorkspace({ app }: { app: AppSpec }) {
     if (isSalesComparison) {
       normalized.input_dir =
         activeMode === 'local' && scan ? scan.path : stringValue(inputs.input_dir)
-      normalized.source = selectedSource
     }
     return normalized
   }
@@ -1002,7 +1011,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                 <div className="flex items-center gap-2">
                   <h2 className="text-base font-semibold">数据准备</h2>
                   <span className="rounded-full bg-canvas px-2.5 py-1 text-2xs text-ink-3">
-                    自动识别数据源
+                    {sourceDefs.length > 1 ? '自动识别数据源' : '固定数据来源'}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1122,8 +1131,9 @@ function AppWorkspace({ app }: { app: AppSpec }) {
 
                   {scan && scan.exists && scan.files.length === 0 && (
                     <p className="mt-3 rounded-lg border border-hairline bg-white px-3 py-2 text-xs leading-5 text-ink-3">
-                      目录里暂未检测到匹配的表格文件（需匹配 关系表-*.xlsx、积加
-                      「销售表现」或领星「产品表现」）。放入文件后点「重新扫描」，或直接上传文件。
+                      目录里暂未检测到匹配的表格文件（需匹配 {relationPatternList.join('、')} 与{' '}
+                      {sourceDefs.map((def) => def.title).join(' / ')}
+                      ）。放入文件后点「重新扫描」，或直接上传文件。
                     </p>
                   )}
 

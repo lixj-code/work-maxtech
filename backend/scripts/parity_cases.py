@@ -239,7 +239,7 @@ def _sales_input(root: Path, source: str) -> dict[str, Any]:
             )
             name, sheet = f"产品表现 MSKU 月 {start}-{end} 全站.xlsx", "sheet1"
         _write_df(d / name, pd.DataFrame(rows), sheet)
-    return {"input_dir": str(d), "source": source}
+    return {"input_dir": str(d)}
 
 
 # ------------------------------------------------------------------ F6
@@ -484,15 +484,16 @@ CASES: list[dict[str, Any]] = [
     },
     {
         "case_id": "sales_comparison_jijia",
-        "app_id": "sales_comparison",
-        "label": "销量对比(积加 source=jijia)",
+        "app_id": "sales_comparison_jijia",
+        "old_app_id": "sales_comparison",
+        "label": "销量对比-积加(老站 sales_comparison 应用)",
         "build": lambda root: _sales_input(root, "jijia"),
     },
     {
         "case_id": "sales_comparison_lingxing",
-        "app_id": "sales_comparison",
+        "app_id": "sales_comparison_lingxing",
         "old_app_id": "sales_comparison_lingxing",
-        "label": "销量对比(领星 source=lingxing，对应老站 sales_comparison_lingxing 应用)",
+        "label": "销量对比-领星(老站 sales_comparison_lingxing 应用)",
         "build": lambda root: _sales_input(root, "lingxing"),
     },
     {

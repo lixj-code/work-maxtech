@@ -1,12 +1,13 @@
 # 销量对比・操作文档（积加 / 领星）
 
-> 应用 id：`sales_comparison`
+> 应用 id：`sales_comparison_jijia`（销量对比-积加）、`sales_comparison_lingxing`（销量对比-领星）
+> 两个入口共用同一份操作文档（`GET /api/docs/{id}` 均返回本文），模板与处理逻辑也只有一份。
 
 ## 工具用途
 
 * 手上 4 个周期的销售明细，按「站点 + SPU」看环比、同比，并挑出需要重点关注的下降项
 
-* 同一应用支持两套数据源，用「数据来源」槽位（`source`）区分：`jijia` 读「销售表现 MSKU」，`lingxing` 读「产品表现 MSKU」；结果表结构完全一样
+* 两套数据源各一个应用，结果表结构完全一样：`sales_comparison_jijia` 读积加「销售表现 MSKU」，`sales_comparison_lingxing` 读领星「产品表现 MSKU」
 
 * 销售明细里的 SKU、SPU、品类、运营、组别由人工关系表补全，原始列会被覆盖
 
@@ -14,7 +15,7 @@
 
 * 输入目录里必须有且只有一份 `关系表-*.xlsx`，工作表叫「关系表」；有多份会直接报错（页面不支持另选文件），不按修改时间挑
 
-* 新站应用输入目录默认为工作目录下的 `销量对比`；网页端进入页面会自动调用 `GET /api/apps/sales_comparison/input-scan` 扫描该子目录（排除 `~$` 临时文件），直接读取本地文件；本机没有或需要临时替换时仍可通过「选择并上传文件」补充
+* 新站两个应用共用工作目录下的 `销量对比` 文件夹（同一份关系表、同一批周期文件）；网页端进入页面会自动调用 `GET /api/apps/{app_id}/input-scan` 扫描该子目录（排除 `~$` 临时文件），直接读取本地文件；本机没有或需要临时替换时仍可通过「选择并上传文件」补充
 
 * 关系表只读前 15 列（A~O）：当月运营/组别必须放在这 15 列内，上月列和含「昆明」的列放在 O 之后
 
@@ -53,9 +54,9 @@
 
 取数
 
-* 积加（`source=jijia`）：文件名须同时含「销售表现」和「MSKU」，形如 `*销售表现*MSKU*.xlsx`
+* 积加（`sales_comparison_jijia`）：文件名须同时含「销售表现」和「MSKU」，形如 `*销售表现*MSKU*.xlsx`
 
-* 领星（`source=lingxing`）：文件名须同时含「产品表现」和「MSKU」，形如 `产品表现*MSKU*.xlsx`
+* 领星（`sales_comparison_lingxing`）：文件名须同时含「产品表现」和「MSKU」，形如 `产品表现*MSKU*.xlsx`
 
 * 关系表里的 `X月运营`、`X月组别` 会改名为 `运营`、`组别`；含「昆明」的列不读
 
@@ -121,10 +122,10 @@
 
 ## 运行与结果
 
-* 网页：默认读取设置页工作目录下的 `销量对比` 子目录，页面展示扫描到的文件与数据源状态（关系表 / 积加销售表现 / 领星产品表现，已就绪或缺失）；选择数据来源（`jijia` 或 `lingxing`）后预检/运行直接传本地目录路径，不需要重复上传；预检显示 2/2 来源就绪（关系表 1 个、销售明细 4 个），不是 4 个给黄色警告但仍可继续
+* 网页：两个应用共用设置页工作目录下的 `销量对比` 子目录；`sales_comparison_jijia` 页面只识别关系表 + 积加销售表现，`sales_comparison_lingxing` 页面只识别关系表 + 领星产品表现；预检/运行直接传本地目录路径，不需要重复上传；预检显示 2/2 来源就绪（关系表 1 个、销售明细 4 个），不是 4 个给黄色警告但仍可继续
 * 扫描接口契约：`GET /api/apps/{app_id}/input-scan` → `{app_id, folder, workspace_root, path, exists, files:[{name, path, size_bytes, modified_at, sources}], sources:[{name, channel, patterns, ready, count, files}], warnings}`；未知应用返回 404 `E_APP_NOT_FOUND`，无权限返回 403 `E_FS_DENIED`
 
-* 阶段：查找输入文件 → 读取关系表 → 读取销售文件 → 对比计算 → 写出（weight：3 / 12 / 45 / 25 / 15）
+* 阶段：查找输入文件 → 读取关系表 → 读取销售表现/产品表现 → 对比计算 → 写出（weight：3 / 12 / 45 / 25 / 15）
 
 * 命令行（在 `backend/` 下执行）：
 
@@ -133,7 +134,7 @@ uv run python -m maxtech_backend.tools.sales_comparison --source jijia
 uv run python -m maxtech_backend.tools.sales_comparison --source lingxing
 ```
 
-* `--source` 默认 `jijia`；两种来源产物同名，跑领星时用 `--output` / `--dump` 指到不同路径；另支持 `--input-dir` / `--relation` / `--sales`
+* 网页两个入口已固定各自来源，不再有「数据来源」槽位；命令行仍用 `--source` 切换（默认 `jijia`），两种来源产物同名，跑领星时用 `--output` / `--dump` 指到不同路径；另支持 `--input-dir` / `--relation` / `--sales`
 
 * 产物 `销量对比-结果.xlsx`，6 个 sheet：
 
@@ -161,7 +162,7 @@ uv run python -m maxtech_backend.tools.sales_comparison --source lingxing
 
 * 误选 `relation_table-*.xlsx`：预检提示「这个文件是「合表成关系表」的产物」，换人工关系表
 
-* 未知数据来源：`未知数据来源: <value>（可选: jijia / lingxing）`
+* 放错来源文件：`sales_comparison_jijia` 只认 `*销售表现*MSKU*.xlsx`，`sales_comparison_lingxing` 只认 `产品表现*MSKU*.xlsx`，另一类文件不会匹配
 
 * `.xls` 行数上限：预检给黄色警告，建议转 `.xlsx`
 
@@ -178,5 +179,5 @@ uv run python -m maxtech_backend.tools.sales_comparison --source lingxing
 
 ***
 
-口径真源：`backend/src/maxtech_backend/tools/sales_comparison/adapters.py`（`REQUIRED_COLS`、`PERFORMANCE_REQUIRED`、匹配键常量、关系表读取）、`processor.py`（聚合、比值、重点关注判定、52 列列序）、`constants.py`（`RELATION_PATTERN`、`RESULT_NAME`）。改口径要同轮改本文。
+口径真源：`backend/src/maxtech_backend/tools/sales_comparison/adapters.py`（`REQUIRED_COLS`、`PERFORMANCE_REQUIRED`、匹配键常量、关系表读取）、`processor.py`（聚合、比值、重点关注判定、52 列列序）、`constants.py`（`RELATION_PATTERN`、`RESULT_NAME`）；两个应用入口共用 `apps/_sales_comparison.py` 的 `build_app(profile)` 模板。改口径要同轮改本文。
 

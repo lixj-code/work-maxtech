@@ -80,24 +80,25 @@ curl -s http://127.0.0.1:8000/api/apps | python -c "import sys,json; print(len(j
 
 `backend/tests/legacy/` 是从老仓拷入、依赖老 `web.*` / `lingxing_download.*` 的历史测试，暂时跳过，详见 `backend/tests/legacy/README.md`。
 
-## 3. 10 个应用当前状态矩阵
+## 3. 11 个应用当前状态矩阵
 
-更新时间：2026-12-28（基于最新 `master`，F5/F6/F7/F8 与 UI PR 均已合入；F9 对拍见下）。
+更新时间：2026-12-29（基于最新 `master`，F5/F6/F7/F8 与 UI PR 均已合入；F9 对拍见下）。
 
 | # | 应用 ID | 中文名 | 批次 | 代码 / 网页状态 | F9 新旧对拍结论 | 工具文档 |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `relation_table` | 关系表 | F5 | ✅ 已合入 master | ✅ 通过（0 差异） | [`relation_table.md`](./docs/tools/relation_table.md) |
 | 2 | `three_in_one` | 三合一汇总 | F5 | ✅ 已合入 master | ✅ 通过（0 差异） | [`three_in_one.md`](./docs/tools/three_in_one.md) |
-| 3 | `sales_comparison` | 销量对比（积加+领星） | F5 | ✅ 已合入 master（老站 2 个应用合并为 1 个，`source=jijia/lingxing` 切换） | ✅ 通过（积加、领星 2 个用例均 0 差异） | [`sales_comparison.md`](./docs/tools/sales_comparison.md) |
-| 4 | `fba_inventory_health_report` | 库存状况报告 | F6 | ✅ 已合入 master | ✅ 通过（0 差异） | [`fba_inventory_health_report.md`](./docs/tools/fba_inventory_health_report.md) |
-| 5 | `inventory_summary` | 库存表汇总 | F6 | ✅ 已合入 master | ✅ 通过（含颜色/批注/数字格式，0 差异） | [`inventory_summary.md`](./docs/tools/inventory_summary.md) |
-| 6 | `c_product` | C类产品 | F6 | ✅ 已合入 master | ✅ 通过（0 差异） | [`c_product.md`](./docs/tools/c_product.md) |
-| 7 | `outlet_recommendation` | 奥特莱推荐 | F7 | ✅ 已合入 master（PR #2） | ✅ 通过（0 差异） | [`outlet_recommendation.md`](./docs/tools/outlet_recommendation.md) |
-| 8 | `outlet_split` | 奥特莱推荐-拆表 | F7 | ✅ 已合入 master（PR #2） | ✅ 通过（含颜色、公式数=0，0 差异） | [`outlet_split.md`](./docs/tools/outlet_split.md) |
-| 9 | `operation_table` | 运营表 | F7 | ✅ 已合入 master（PR #2） | ✅ 通过（0 差异） | [`operation_table.md`](./docs/tools/operation_table.md) |
-| 10 | `lingxing_download` | 领星导出 | F8 | ✅ 已合入 master（PR #4；`template=download`、`run_actions` 只建任务→下载两阶段已实现） | —（不在 run_parity 覆盖范围：需真实 ERP 登录与网络，已用合成数据 + preview 不碰网络测试覆盖） | [`lingxing_download.md`](./docs/tools/lingxing_download.md) |
+| 3 | `sales_comparison_jijia` | 销量对比-积加 | F5 | ✅ 已合入 master（与领星入口共用模板与处理逻辑） | ✅ 通过（0 差异） | [`sales_comparison.md`](./docs/tools/sales_comparison.md) |
+| 4 | `sales_comparison_lingxing` | 销量对比-领星 | F5 | ✅ 已合入 master（与积加入口共用模板与处理逻辑） | ✅ 通过（0 差异） | [`sales_comparison.md`](./docs/tools/sales_comparison.md) |
+| 5 | `fba_inventory_health_report` | 库存状况报告 | F6 | ✅ 已合入 master | ✅ 通过（0 差异） | [`fba_inventory_health_report.md`](./docs/tools/fba_inventory_health_report.md) |
+| 6 | `inventory_summary` | 库存表汇总 | F6 | ✅ 已合入 master | ✅ 通过（含颜色/批注/数字格式，0 差异） | [`inventory_summary.md`](./docs/tools/inventory_summary.md) |
+| 7 | `c_product` | C类产品 | F6 | ✅ 已合入 master | ✅ 通过（0 差异） | [`c_product.md`](./docs/tools/c_product.md) |
+| 8 | `outlet_recommendation` | 奥特莱推荐 | F7 | ✅ 已合入 master（PR #2） | ✅ 通过（0 差异） | [`outlet_recommendation.md`](./docs/tools/outlet_recommendation.md) |
+| 9 | `outlet_split` | 奥特莱推荐-拆表 | F7 | ✅ 已合入 master（PR #2） | ✅ 通过（含颜色、公式数=0，0 差异） | [`outlet_split.md`](./docs/tools/outlet_split.md) |
+| 10 | `operation_table` | 运营表 | F7 | ✅ 已合入 master（PR #2） | ✅ 通过（0 差异） | [`operation_table.md`](./docs/tools/operation_table.md) |
+| 11 | `lingxing_download` | 领星导出 | F8 | ✅ 已合入 master（PR #4；`template=download`、`run_actions` 只建任务→下载两阶段已实现） | —（不在 run_parity 覆盖范围：需真实 ERP 登录与网络，已用合成数据 + preview 不碰网络测试覆盖） | [`lingxing_download.md`](./docs/tools/lingxing_download.md) |
 
-对拍总结：F5+F6+F7 九个应用共 **10 个用例全部通过，逐单元格差异 0 条**，覆盖 15 个共同产物 xlsx、36 张 sheet、2,327 个单元格（比对值、公式、填充色、批注、数字格式；sheet 顺序与文件集合）。F8（`lingxing_download`）不在 run_parity 覆盖范围，原因：需真实 ERP 登录与网络，无法离线对拍，已用合成数据 + preview 不碰网络测试覆盖（`backend/tests/test_f8_lingxing.py`）。详见：
+对拍总结：F5+F6+F7 共 10 个入口、**10 个用例全部通过，逐单元格差异 0 条**，覆盖 15 个共同产物 xlsx、36 张 sheet、2,327 个单元格（比对值、公式、填充色、批注、数字格式；sheet 顺序与文件集合）。F8（`lingxing_download`）不在 run_parity 覆盖范围，原因：需真实 ERP 登录与网络，无法离线对拍，已用合成数据 + preview 不碰网络测试覆盖（`backend/tests/test_f8_lingxing.py`）。详见：
 
 - [`docs/对拍报告.md`](./docs/对拍报告.md)
 - [`docs/对拍差异.csv`](./docs/对拍差异.csv)（0 差异时只有表头）
@@ -114,7 +115,7 @@ curl -s http://127.0.0.1:8000/api/apps | python -c "import sys,json; print(len(j
 - 前端子目录 README（前端环境变量、组件与页面说明）：[`frontend/README.md`](./frontend/README.md)
 - 分支 / worktree 规范：[`CONTRIBUTING.md`](./CONTRIBUTING.md)
 - 各应用工具文档（同时是网页「文档」页签的数据源，`GET /api/docs/{id}` 直接读这些文件）：
-  - 数据处理/关系：`docs/tools/relation_table.md`、`docs/tools/three_in_one.md`、`docs/tools/sales_comparison.md`
+  - 数据处理/关系：`docs/tools/relation_table.md`、`docs/tools/three_in_one.md`、`docs/tools/sales_comparison.md`（销量对比-积加 / 销量对比-领星共用）
   - 库存相关：`docs/tools/fba_inventory_health_report.md`、`docs/tools/inventory_summary.md`、`docs/tools/c_product.md`
   - 奥莱与运营表：`docs/tools/outlet_recommendation.md`、`docs/tools/outlet_split.md`、`docs/tools/operation_table.md`
   - 领星导出：[`docs/tools/lingxing_download.md`](./docs/tools/lingxing_download.md)

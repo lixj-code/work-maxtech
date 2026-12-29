@@ -366,12 +366,12 @@ def render_report(
     selected_cases: list[dict[str, Any]],
 ) -> str:
     lines: list[str] = [
-        "# F9 新旧对拍报告（F5+F6+F7 九个应用）",
+        "# F9 新旧对拍报告（F5+F6+F7 十个入口）",
         "",
         f"- 生成时间：{started_at}（脚本实跑耗时 {elapsed_sec:.1f}s）",
         "- 重跑命令：`cd backend && uv run python scripts/run_parity.py`（只跑指定用例加 `--cases <case_id>...`）",
         "- 说明文档：`backend/scripts/README.md`",
-        "- **本轮范围**：F5（3 个）+ F6（3 个）+ F7（3 个）共 **9 个应用**；`lingxing_download`（F8）已合入 master，但**不在 run_parity 覆盖范围**（需真实 ERP 登录与网络；已用合成数据 + preview 不碰网络测试覆盖）。",
+        "- **本轮范围**：F5（4 个入口：关系表 / 三合一 / 销量对比-积加 / 销量对比-领星）+ F6（3 个）+ F7（3 个）共 **10 个入口、10 个用例**；`lingxing_download`（F8）已合入 master，但**不在 run_parity 覆盖范围**（需真实 ERP 登录与网络；已用合成数据 + preview 不碰网络测试覆盖）。",
         "",
         "## 1. 总体结论",
         "",
@@ -393,7 +393,7 @@ def render_report(
     lines += [
         "| 指标 | 结果 |",
         "| --- | --- |",
-        "| 本轮覆盖应用 | 9 个（relation_table / three_in_one / sales_comparison / fba_inventory_health_report / inventory_summary / c_product / outlet_recommendation / outlet_split / operation_table） |",
+        "| 本轮覆盖应用 | 10 个入口 / 9 个逻辑应用（relation_table / three_in_one / sales_comparison_jijia / sales_comparison_lingxing / fba_inventory_health_report / inventory_summary / c_product / outlet_recommendation / outlet_split / operation_table） |",
         f"| 对拍用例通过 / 总用例 | **{ok_cases} / {total_cases}**（无差异 {ok_cases} 项，有差异 {diff_cases} 项，运行失败 {failed_runs} 项） |",
         f"| 共同比对文件数 | {total_files} 个 xlsx（老 {sum(r['stats'].get('files_old', 0) for r in results)} / 新 {sum(r['stats'].get('files_new', 0) for r in results)}） |",
         f"| 共同比对 sheet 数 | {total_sheets} 个 |",
@@ -477,7 +477,7 @@ def render_report(
         "## 6. 附：插件 wiring 观察（非对拍差异，不改业务算法）",
         "",
         "- 新仓 `inventory_summary` 在 `apps/inventory_summary.py` 里对「排除的运营」空串/哨兵值做了契约层包装（`_InputsView` / `_CtxProxy`），老侧 `APP.run` 直接调 `pipeline.run`。**若直接绕过 `resolve_inputs` 传 `exclude_ops=''`，两侧行为不同**（老侧 `parse_operators('')` 回落默认黑名单，新侧 `_resolve_exclude_ops('')` 也返回默认黑名单 → 一致）；传网页哨兵 `（不排除任何运营）` 时新侧转成 `__NONE__` 占位，效果等价于老侧传该不存在的运营名。本轮对拍传同一哨兵字符串，两侧产物一致。",
-        "- 新仓 `sales_comparison` 把老仓的「销量对比-积加」与「销量对比-领星」两个老应用合并为一个 `sales_comparison`（槽位 `source=jijia|lingxing`），本轮对积加/领星两个 `source` 分别跑了用例，均与老仓对应 `APP` 逐格一致。",
+        "- 新仓 `sales_comparison_jijia` / `sales_comparison_lingxing` 共用 `apps/_sales_comparison.py` 的 `build_app(profile)` 模板与同一套 `tools/sales_comparison` 处理逻辑，分别对应老仓的「销量对比-积加」与「销量对比-领星」两个应用，本轮两个用例均与老仓对应 `APP` 逐格一致。",
         "",
     ]
     return "\n".join(lines)
