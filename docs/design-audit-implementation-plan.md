@@ -70,6 +70,6 @@
 ## 全局验证清单（第二阶段结束时）
 
 1. `cd frontend && pnpm build`（`tsc -b + vite build`）必须通过；`pnpm lint` 不允许新增错误（见 `frontend/AGENTS.md`）。
-2. 用 Playwright 重跑 `docs/design-audit/screenshots` 对应的 6 个主页面 + 1440×900 / 1280×800，`scrollWidth === clientWidth`，无横向溢出。
+2. 用 Playwright 重跑 `docs/design-audit/before/` 与 `docs/design-audit/after/` 对应的 6 个主页面 + 1440×900 / 1280×800，`scrollWidth === clientWidth`，无横向溢出。
 3. DOM 抽检：页面 H1 全站 26px；圆角仅 16/12/8/10（侧栏图标砖）/999px；阴影仅 `.surface-card` 一层；无 11 / 11.5 / 12.42 / 12.8 / 15.5 / 28 / 36px 字号。
 4. 用 `frontend/DESIGN.md` §8 落地验收清单逐条打勾。

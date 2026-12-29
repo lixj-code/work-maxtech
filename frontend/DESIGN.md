@@ -24,23 +24,23 @@
 
 ### 2.1 基础语义色（沿用 `frontend/src/index.css:43-57`）
 
-| Token | Hex | 角色（用途） | 禁用场景 |
-| --- | --- | --- | --- |
-| `--color-canvas` | `#f5f5f7` | 页面底色、表头底色、弱分区背景、禁用/只读底 | 不做卡片主表面（卡片用纯白） |
-| `--color-ink` | `#1d1d1f` | 页面标题、主正文、关键数值 | 禁用纯黑 `#000000` |
-| `--color-ink-2` | `#48484d` | 次级标题、表头文字、常规正文、次要按钮文字 | 不用于 12px 以下长文本（改用 ink-3） |
-| `--color-ink-3` | `#6e6e73` | 辅助说明、时间/单位、占位文字、元数据 | 不用于核心操作标签或必读提示 |
-| `--color-hairline` | `#e8e8ed` | 卡片边框、表头/行分隔线、区块分隔线（1px） | 不叠加多层边框制造「框中框」 |
-| `--color-line` | `#d6d6dc` | 流程箭头、分隔竖线、需要比 hairline 更清晰的结构线 | 不做卡片外框 |
-| `--color-brand` | `#0071e3` | **唯一主强调色**：主按钮底色、侧栏/导航选中态、链接、聚焦环、帮助图标 | 不用于大面积背景、装饰渐变、多色徽标 |
-| `--color-brand-soft` | `#eaf2fd` | 选中态底色、主强调徽标底、关键数字角标底 | 不用于整页 Hero 大背景 |
-| `--color-brand-line` | `#c9e0fb` | 选中态细边框、引用块左边框 | 不做强阴影替代 |
-| `--color-ok` | `#1d7d4d` | 成功状态：预检通过、目录正常、文件就绪、已完成 | 不用于普通分类标签 |
-| `--color-ok-soft` | `#e8f7ef` | 成功提示条底、状态标签底 | 同上 |
-| `--color-warn` | `#9a6700` | 警告状态：周期数异常、目录不存在、Mock 数据提示 | 不用于普通分类标签 |
-| `--color-warn-soft` | `#fff4e0` | 警告提示条底、状态标签底 | 同上 |
-| `--color-danger` | `#d70015` | 错误状态：预检失败、任务失败、清空/删除按钮 | 不用于普通分类标签 |
-| `--color-danger-soft` | `#ffecec` | 错误提示条底、状态标签底 | 同上 |
+| Token                 | Hex       | 角色（用途）                                                          | 禁用场景                             |
+| --------------------- | --------- | --------------------------------------------------------------------- | ------------------------------------ |
+| `--color-canvas`      | `#f5f5f7` | 页面底色、表头底色、弱分区背景、禁用/只读底                           | 不做卡片主表面（卡片用纯白）         |
+| `--color-ink`         | `#1d1d1f` | 页面标题、主正文、关键数值                                            | 禁用纯黑 `#000000`                   |
+| `--color-ink-2`       | `#48484d` | 次级标题、表头文字、常规正文、次要按钮文字                            | 不用于 12px 以下长文本（改用 ink-3） |
+| `--color-ink-3`       | `#6e6e73` | 辅助说明、时间/单位、占位文字、元数据                                 | 不用于核心操作标签或必读提示         |
+| `--color-hairline`    | `#e8e8ed` | 卡片边框、表头/行分隔线、区块分隔线（1px）                            | 不叠加多层边框制造「框中框」         |
+| `--color-line`        | `#d6d6dc` | 流程箭头、分隔竖线、需要比 hairline 更清晰的结构线                    | 不做卡片外框                         |
+| `--color-brand`       | `#0071e3` | **唯一主强调色**：主按钮底色、侧栏/导航选中态、链接、聚焦环、帮助图标 | 不用于大面积背景、装饰渐变、多色徽标 |
+| `--color-brand-soft`  | `#eaf2fd` | 选中态底色、主强调徽标底、关键数字角标底                              | 不用于整页 Hero 大背景               |
+| `--color-brand-line`  | `#c9e0fb` | 选中态细边框、引用块左边框                                            | 不做强阴影替代                       |
+| `--color-ok`          | `#1d7d4d` | 成功状态：预检通过、目录正常、文件就绪、已完成                        | 不用于普通分类标签                   |
+| `--color-ok-soft`     | `#e8f7ef` | 成功提示条底、状态标签底                                              | 同上                                 |
+| `--color-warn`        | `#9a6700` | 警告状态：周期数异常、目录不存在、Mock 数据提示                       | 不用于普通分类标签                   |
+| `--color-warn-soft`   | `#fff4e0` | 警告提示条底、状态标签底                                              | 同上                                 |
+| `--color-danger`      | `#d70015` | 错误状态：预检失败、任务失败、清空/删除按钮                           | 不用于普通分类标签                   |
+| `--color-danger-soft` | `#ffecec` | 错误提示条底、状态标签底                                              | 同上                                 |
 
 ### 2.2 色彩纪律
 
@@ -59,14 +59,14 @@
 
 ### 3.1 字号阶梯（只用这 5 档 + 页面 H1）
 
-| 层级 | Token / 值 | 字重 / 行高 | 用途 |
-| --- | --- | --- | --- |
-| 页面 H1 | `text-[26px]`（26px） | 600 / `leading-tight` / `tracking-[-0.02em]` | 每个应用页、运行记录、设置页**唯一**页面主标题（全站统一） |
-| 文档标题 | `text-lg`（17px） | 600 / 1.4 | 仅用于「说明文档」Markdown 的 `#` 标题；不再作为页面 H1 |
-| 区块标题 | `text-base`（14.5px） | 600 / 1.45 | 卡片标题：「数据准备」「使用说明」「说明文档」「工作目录」「并发数」 |
-| 正文 / 控件 | `text-sm`（13.5px） | 400 / 1.55（控件居中） | 按钮、输入框、表格主内容、列表正文、文档正文 |
-| 次级信息 | `text-xs`（12.5px） | 400 / 1.5 | 表头、说明文字、辅助标签、提示条正文 |
-| 元信息 | `text-2xs`（12px） | 400~500 / 1.4 | 徽标、阶段节点、时间戳、文件大小、ID、分组名 |
+| 层级        | Token / 值            | 字重 / 行高                                  | 用途                                                                 |
+| ----------- | --------------------- | -------------------------------------------- | -------------------------------------------------------------------- |
+| 页面 H1     | `text-[26px]`（26px） | 600 / `leading-tight` / `tracking-[-0.02em]` | 每个应用页、运行记录、设置页**唯一**页面主标题（全站统一）           |
+| 文档标题    | `text-lg`（17px）     | 600 / 1.4                                    | 仅用于「说明文档」Markdown 的 `#` 标题；不再作为页面 H1              |
+| 区块标题    | `text-base`（14.5px） | 600 / 1.45                                   | 卡片标题：「数据准备」「使用说明」「说明文档」「工作目录」「并发数」 |
+| 正文 / 控件 | `text-sm`（13.5px）   | 400 / 1.55（控件居中）                       | 按钮、输入框、表格主内容、列表正文、文档正文                         |
+| 次级信息    | `text-xs`（12.5px）   | 400 / 1.5                                    | 表头、说明文字、辅助标签、提示条正文                                 |
+| 元信息      | `text-2xs`（12px）    | 400~500 / 1.4                                | 徽标、阶段节点、时间戳、文件大小、ID、分组名                         |
 
 **[规范]** 禁止出现 11px / 11.04px / 11.5px / 12.42px / 12.8px / 15.5px / 28px / 36px 等阶梯外字号。
 **[现状]** `ui/button.tsx:26` 的 `text-[0.8rem]`（12.8px）、`Settings.tsx:129` 与 `Runs.tsx:120` 的 `text-[28px]`、`lingxing-workbench.css:101` 的 `clamp(26px,3.4vw,36px)` 均需收敛到上表。
@@ -83,27 +83,27 @@
 
 ### 4.1 间距节奏（8px 基准）
 
-| 位置 | 规范值 | 说明 |
-| --- | --- | --- |
-| 页面主区间距 | `space-y-5`（20px） | 卡片与卡片之间统一 20px |
-| main 内边距 | `px-4 py-5 sm:px-6 lg:px-8 lg:py-7` | 保持 `AppLayout.tsx:43`，1440 视口下左右各 32px |
-| 卡片头部 | `px-4 py-3`（16px / 12px） | 1px `border-b border-hairline` |
-| 卡片内容区 | `p-4`（16px）或 `p-5`（20px） | 同一张卡片内只允许一种水平内边距 |
-| 页头卡片 | `p-5 sm:p-6`（20 / 24px） | 与其他卡片保持同一视觉重量，不额外加高 |
-| 表格单元格 | `px-3 py-2.5`（12px / 10px） | 行高约 44px（含 13.5px 文字），表头 `py-2` |
-| 表单项间距 | `space-y-4`（16px） | 标签与输入框间距 6px（`gap-1.5`） |
-| 按钮组间距 | `gap-2`（8px） | 不混用 `gap-1.5` / `gap-3` |
-| 侧栏导航项 | `h-9 rounded-[10px] px-2.5` | 分组间距 `mb-2`、项间距 `space-y-1` |
+| 位置         | 规范值                              | 说明                                            |
+| ------------ | ----------------------------------- | ----------------------------------------------- |
+| 页面主区间距 | `space-y-5`（20px）                 | 卡片与卡片之间统一 20px                         |
+| main 内边距  | `px-4 py-5 sm:px-6 lg:px-8 lg:py-7` | 保持 `AppLayout.tsx:43`，1440 视口下左右各 32px |
+| 卡片头部     | `px-4 py-3`（16px / 12px）          | 1px `border-b border-hairline`                  |
+| 卡片内容区   | `p-4`（16px）或 `p-5`（20px）       | 同一张卡片内只允许一种水平内边距                |
+| 页头卡片     | `p-5 sm:p-6`（20 / 24px）           | 与其他卡片保持同一视觉重量，不额外加高          |
+| 表格单元格   | `px-3 py-2.5`（12px / 10px）        | 行高约 44px（含 13.5px 文字），表头 `py-2`      |
+| 表单项间距   | `space-y-4`（16px）                 | 标签与输入框间距 6px（`gap-1.5`）               |
+| 按钮组间距   | `gap-2`（8px）                      | 不混用 `gap-1.5` / `gap-3`                      |
+| 侧栏导航项   | `h-9 rounded-[10px] px-2.5`         | 分组间距 `mb-2`、项间距 `space-y-1`             |
 
 ### 4.2 圆角（收敛到 5 档）
 
-| 元素 | 规范值 | 对应 Tailwind |
-| --- | --- | --- |
-| 页面卡片 `.surface-card` | **16px** | `rounded-2xl` |
-| 卡片内嵌容器 / 提示条 / 输入框组 | **12px** | `rounded-xl` |
-| 按钮 / 输入框 / 表格内框 | **8px** | `rounded-lg` |
-| 侧栏图标砖 / 导航项 | **10px** | `rounded-[10px]` |
-| 徽标 / 状态胶囊 / 圆点 | **999px** | `rounded-full` |
+| 元素                             | 规范值    | 对应 Tailwind    |
+| -------------------------------- | --------- | ---------------- |
+| 页面卡片 `.surface-card`         | **16px**  | `rounded-2xl`    |
+| 卡片内嵌容器 / 提示条 / 输入框组 | **12px**  | `rounded-xl`     |
+| 按钮 / 输入框 / 表格内框         | **8px**   | `rounded-lg`     |
+| 侧栏图标砖 / 导航项              | **10px**  | `rounded-[10px]` |
+| 徽标 / 状态胶囊 / 圆点           | **999px** | `rounded-full`   |
 
 **[现状]** 单页实测出现 13 种圆角（5/6/7/8/9/10/11/14/16/22/999px，`dom_lingxing_download.json`），必须清理。禁止 `22px` 大圆角、`5px` 碎圆角。
 
@@ -112,7 +112,9 @@
 - 边框统一 1px `border-hairline`（需要更强区分时用 `border-line`）；**禁止** `border-brand` 与 4px 光环叠加、禁止虚线边框作为常规容器（仅文件上传拖拽区允许 `border-dashed`）。
 - 阴影全站只允许 `.surface-card` 这一层：
   ```css
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -16px rgba(0, 0, 0, 0.14);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 8px 24px -16px rgba(0, 0, 0, 0.14);
   ```
   **[现状]** `lingxing-workbench.css:31, 219-222, 323-325, 781` 存在 7 种阴影，包括蓝色外发光，必须移除。
 - 选中态优先用 `bg-brand-soft + border-brand-line`（必要时 1px `border-brand`），**不用**彩色投影。
@@ -130,13 +132,13 @@
 
 ### 5.2 按钮
 
-| 变体 | 样式 | 用途 |
-| --- | --- | --- |
-| 主操作 | `h-9 rounded-lg bg-brand px-4 text-sm font-medium text-white`；hover `bg-brand/90`；active `translate-y-px` | 每屏最多 1 个：「开始处理」「创建导出任务」「前往关系表」 |
-| 次操作 | `h-9 rounded-lg border border-line bg-white px-4 text-sm font-medium text-ink`；hover `bg-canvas` | 「仅预检」「重新扫描」「打开输入目录」「刷新」 |
-| 危险操作 | `h-9 rounded-lg border border-danger/25 bg-danger-soft px-4 text-sm font-medium text-danger`；hover `bg-danger-soft/70` | 「清空」 |
-| 紧凑 | `h-7 rounded-lg px-2.5 text-xs`（仅表格行内/卡片头部小工具） | 「重试」「选择」 |
-| 禁用 | `opacity-50 cursor-not-allowed`，保持底色不变 | 不额外改文字色或加条纹 |
+| 变体     | 样式                                                                                                                    | 用途                                                      |
+| -------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| 主操作   | `h-9 rounded-lg bg-brand px-4 text-sm font-medium text-white`；hover `bg-brand/90`；active `translate-y-px`             | 每屏最多 1 个：「开始处理」「创建导出任务」「前往关系表」 |
+| 次操作   | `h-9 rounded-lg border border-line bg-white px-4 text-sm font-medium text-ink`；hover `bg-canvas`                       | 「仅预检」「重新扫描」「打开输入目录」「刷新」            |
+| 危险操作 | `h-9 rounded-lg border border-danger/25 bg-danger-soft px-4 text-sm font-medium text-danger`；hover `bg-danger-soft/70` | 「清空」                                                  |
+| 紧凑     | `h-7 rounded-lg px-2.5 text-xs`（仅表格行内/卡片头部小工具）                                                            | 「重试」「选择」                                          |
+| 禁用     | `opacity-50 cursor-not-allowed`，保持底色不变                                                                           | 不额外改文字色或加条纹                                    |
 
 - 图标统一 `size-4`（紧凑 `size-3.5`），与文字 `gap-1.5`。
 - 聚焦态：`focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none`。
@@ -184,12 +186,12 @@
 
 统一 `rounded-xl border px-3 py-2.5 text-sm leading-6 flex items-start gap-2` + `size-4 shrink-0` 图标：
 
-| 类型 | 样式 | 图标 |
-| --- | --- | --- |
-| success | `border-ok/25 bg-ok-soft text-ok` | `CircleCheck` |
-| warn | `border-warn/25 bg-warn-soft text-warn` | `CircleAlert` |
-| error | `border-danger/25 bg-danger-soft text-danger` | `CircleAlert` |
-| info | `border-brand-line bg-brand-soft text-brand` | `Info` |
+| 类型    | 样式                                          | 图标          |
+| ------- | --------------------------------------------- | ------------- |
+| success | `border-ok/25 bg-ok-soft text-ok`             | `CircleCheck` |
+| warn    | `border-warn/25 bg-warn-soft text-warn`       | `CircleAlert` |
+| error   | `border-danger/25 bg-danger-soft text-danger` | `CircleAlert` |
+| info    | `border-brand-line bg-brand-soft text-brand`  | `Info`        |
 
 辅助说明图标 `HintBadge`：热区至少 `size-6`（24×24），图标 `size-3.5 text-ink-3`，hover `text-brand`。
 
@@ -238,5 +240,5 @@
 - [ ] `sourceBadgeClass` 的 6 色 palette 移除，来源徽标统一中性/单一强调。
 - [ ] `lingxing-workbench.css`：去掉深蓝渐变 Hero、网格/同心圆伪元素、多色分组变量、蓝色外发光与渐变按钮；圆角收敛到 16/12/8。
 - [ ] 全局无 11 / 11.5 / 12.42 / 12.8 / 15.5px 字号，数字列带 `tabular-nums`。
-- [ ] 1440×900 与 1280×800 截图对照 `docs/design-audit/screenshots/`，无横向溢出、无左右失衡长文档。
+- [ ] 1440×900 与 1280×800 截图对照 `docs/design-audit/before/` 与 `docs/design-audit/after/`，无横向溢出、无左右失衡长文档。
 - [ ] `pnpm build` 与 `pnpm lint` 通过（按 `frontend/AGENTS.md`）。
