@@ -12,7 +12,7 @@
 
 Windows 下直接双击仓库根目录的 `start-dev.bat` 即可；Git Bash 用户也可以执行 `./start-dev.sh`（逻辑相同）。脚本会：
 
-- 分别用新窗口启动后端（`cd backend` → `uv run uvicorn maxtech_backend.main:app --port 8000`）和前端（`cd frontend`，若 `node_modules` 不存在先 `pnpm install`，再 `pnpm dev`）；
+- 分别用新窗口启动后端（`cd backend` → `uv run uvicorn maxtech_backend.main:app --port 8000 --reload`，带 `--reload` 后端代码改动自动重载）和前端（`cd frontend`，若 `node_modules` 不存在先 `pnpm install`，再 `pnpm dev`）；
 - 启动前检测 `8000` / `5173` 端口是否已被占用：已占用时提示「端口已被占用，可能已在运行」并跳过对应窗口，不会重复起进程；
 - 等待约 5 秒后自动打开浏览器 <http://localhost:5173> 。
 

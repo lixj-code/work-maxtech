@@ -25,7 +25,7 @@ echo.
 call :is_port_in_use %BACKEND_PORT%
 if errorlevel 1 (
   echo [后端] 端口 %BACKEND_PORT% 空闲，正在新窗口启动后端...
-  start "maxtech 后端" /D "%BACKEND_DIR%" cmd /k "chcp 65001 >nul && uv run uvicorn maxtech_backend.main:app --port %BACKEND_PORT%"
+  start "maxtech 后端" /D "%BACKEND_DIR%" cmd /k "chcp 65001 >nul && uv run uvicorn maxtech_backend.main:app --port %BACKEND_PORT% --reload"
 ) else (
   echo [后端] 端口 %BACKEND_PORT% 已被占用，可能已在运行，跳过启动。
 )

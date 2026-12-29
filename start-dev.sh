@@ -30,7 +30,7 @@ if port_in_use "$BACKEND_PORT"; then
   echo "[后端] 端口 ${BACKEND_PORT} 已被占用，可能已在运行，跳过启动。"
 else
   echo "[后端] 端口 ${BACKEND_PORT} 空闲，正在后台启动后端..."
-  (cd "$ROOT/backend" && exec uv run uvicorn maxtech_backend.main:app --port "$BACKEND_PORT") &
+  (cd "$ROOT/backend" && exec uv run uvicorn maxtech_backend.main:app --port "$BACKEND_PORT" --reload) &
   PIDS+=("$!")
 fi
 
