@@ -37,6 +37,7 @@ import { MockBadge } from '@/components/MockBadge'
 import { RunPanel } from '@/components/RunPanel'
 import { SlotField } from '@/components/SlotField'
 import { Button } from '@/components/ui/button'
+import relationTableUsage from '@/content/relation_table-usage.md?raw'
 import { useApp, useDoc, useInputScan, useRunStream } from '@/hooks/queries'
 import { fmtBytes, fmtDur, fmtTime, shortPath } from '@/lib/format'
 import {
@@ -437,7 +438,16 @@ function PreflightResult({ result }: { result: Preflight }) {
   )
 }
 
-function DocsPanel({ app, collapsible = false }: { app: AppSpec; collapsible?: boolean }) {
+function DocsPanel({
+  app,
+  collapsible = false,
+  contentHeightClass = 'h-80',
+}: {
+  app: AppSpec
+  collapsible?: boolean
+  /** 折叠布局下文档滚动区的高度上限类，默认 h-80 */
+  contentHeightClass?: string
+}) {
   const docQuery = useDoc(app.id)
   const [open, setOpen] = useState(true)
   const guideUrl =
@@ -488,7 +498,7 @@ function DocsPanel({ app, collapsible = false }: { app: AppSpec; collapsible?: b
         )}
       </div>
       {expanded && (
-        <div className={collapsible ? 'h-80 overflow-y-auto p-4' : 'p-4'}>
+        <div className={collapsible ? `${contentHeightClass} overflow-y-auto p-4` : 'p-4'}>
           {docQuery.isLoading && (
             <div className="flex items-center gap-2 py-6 text-sm text-ink-3">
               <LoaderCircle className="size-4 animate-spin" />
@@ -535,6 +545,8 @@ interface LocalScanPanelProps {
   onOpen: () => void
   /** plain：数据处理统一布局使用，去掉外层卡片边框与头部按钮，文件列表改用表格展示 */
   variant?: 'card' | 'plain'
+  /** plain 变体下文件表格的高度上限类，默认 max-h-64 */
+  tableMaxHeightClass?: string
 }
 
 /** 通用应用页的本地工作目录扫描块：显示目录状态与检测到的文件数，可回填到主输入槽。 */
@@ -550,6 +562,7 @@ function LocalScanPanel({
   onRescan,
   onOpen,
   variant = 'card',
+  tableMaxHeightClass = 'max-h-64',
 }: LocalScanPanelProps) {
   const plain = variant === 'plain'
   // plain 变体放在卡片 p-4 内，自身不再叠加 mt-3，避免上方留白偏大
@@ -647,7 +660,7 @@ function LocalScanPanel({
 
       {scan && scan.exists && matchedCount > 0 && plain && (
         <div className={`${topGap} overflow-hidden rounded-lg border border-hairline bg-white`}>
-          <div className="max-h-64 overflow-auto">
+          <div className={`${tableMaxHeightClass} overflow-auto`}>
             <table className="w-full table-fixed border-collapse text-left text-xs">
               <colgroup>
                 <col className="w-[20%]" />
@@ -774,6 +787,8 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const isSalesComparison = app.id.startsWith('sales_comparison')
   const isDownloadTemplate = app.template === 'download'
+  // 第四轮设计反馈仅针对关系表页：隐藏页头提示与副标题、放大说明区高度
+  const isRelationTable = app.id === 'relation_table'
   // 「数据处理」分类统一采用单栏布局：数据准备 → 处理进度 → 使用说明 → 说明文档
   const isUnifiedLayout = app.category.trim() === '数据处理'
   const [inputs, setInputs] = useState<SlotValues>(() => {
@@ -1094,7 +1109,11 @@ function AppWorkspace({ app }: { app: AppSpec }) {
 
   const detailsContent = (
     <div className="space-y-3 text-xs leading-5 text-ink-3">
-      {app.description && <p className="whitespace-pre-line">{app.description}</p>}
+      {isRelationTable ? (
+        <MarkdownView markdown={relationTableUsage} />
+      ) : (
+        app.description && <p className="whitespace-pre-line">{app.description}</p>
+      )}
       {app.stages.length > 0 && (
         <div>
           <div className="font-medium text-ink-2">处理阶段</div>
@@ -1171,10 +1190,10 @@ function AppWorkspace({ app }: { app: AppSpec }) {
           <h1 className="mt-2 text-[26px] leading-tight font-semibold tracking-[-0.02em]">
             {app.name}
           </h1>
-          <p className="mt-1 text-sm text-ink-3">{app.tagline}</p>
+          {!isRelationTable && <p className="mt-1 text-sm text-ink-3">{app.tagline}</p>}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {preflightHint}
+          {!isRelationTable && preflightHint}
           <Button
             variant="outline"
             disabled={actionsDisabled}
@@ -1693,6 +1712,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                         onRescan={handleRescan}
                         onOpen={() => void handleOpenInputDir()}
                         variant={isUnifiedLayout ? 'plain' : 'card'}
+                        tableMaxHeightClass={isRelationTable ? 'max-h-[32rem]' : undefined}
                       />
                     </div>
                   )}
@@ -1840,7 +1860,13 @@ function AppWorkspace({ app }: { app: AppSpec }) {
           )}
 
           {isUnifiedLayout && detailsPanel}
-          {isUnifiedLayout && <DocsPanel app={app} collapsible />}
+          {isUnifiedLayout && (
+            <DocsPanel
+              app={app}
+              collapsible
+              contentHeightClass={isRelationTable ? 'max-h-[36rem]' : undefined}
+            />
+          )}
         </div>
 
         {!isUnifiedLayout && (
