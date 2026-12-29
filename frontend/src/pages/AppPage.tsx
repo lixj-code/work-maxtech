@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import {
   ArrowLeft,
   BookOpen,
+  ChevronRight,
   CircleAlert,
   CircleCheck,
   FileOutput,
@@ -36,7 +37,7 @@ import { RunPanel } from '@/components/RunPanel'
 import { SlotField } from '@/components/SlotField'
 import { Button } from '@/components/ui/button'
 import { useApp, useDoc, useInputScan, useRunStream } from '@/hooks/queries'
-import { fmtBytes, fmtDur, shortPath } from '@/lib/format'
+import { fmtBytes, fmtDur, fmtTime, shortPath } from '@/lib/format'
 import {
   buildInitialInputs,
   matchesAccept,
@@ -353,18 +354,45 @@ function PreflightResult({ result }: { result: Preflight }) {
   )
 }
 
-function DocsPanel({ app }: { app: AppSpec }) {
+function DocsPanel({ app, collapsible = false }: { app: AppSpec; collapsible?: boolean }) {
   const docQuery = useDoc(app.id)
+  const [open, setOpen] = useState(true)
   const guideUrl =
     app.docs.guide_url && /^https?:\/\//i.test(app.docs.guide_url) ? app.docs.guide_url : ''
+  const expanded = !collapsible || open
+
+  const title = (
+    <div className="flex items-center gap-2">
+      {collapsible && (
+        <ChevronRight
+          className={`size-4 text-ink-3 transition-transform ${open ? 'rotate-90' : ''}`}
+          aria-hidden="true"
+        />
+      )}
+      <BookOpen className="size-4 text-brand" />
+      <h2 className="text-sm font-semibold">说明文档</h2>
+    </div>
+  )
 
   return (
     <section className="surface-card overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
-        <div className="flex items-center gap-2">
-          <BookOpen className="size-4 text-brand" />
-          <h2 className="text-sm font-semibold">说明文档</h2>
-        </div>
+      <div
+        className={`flex items-center justify-between gap-3 px-4 py-3 ${
+          expanded ? 'border-b border-hairline' : ''
+        }`}
+      >
+        {collapsible ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((value) => !value)}
+            className="-mx-1 flex items-center rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-canvas/60 focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none"
+          >
+            {title}
+          </button>
+        ) : (
+          title
+        )}
         {guideUrl && (
           <a
             href={guideUrl}
@@ -376,35 +404,37 @@ function DocsPanel({ app }: { app: AppSpec }) {
           </a>
         )}
       </div>
-      <div className="p-4">
-        {docQuery.isLoading && (
-          <div className="flex items-center gap-2 py-6 text-sm text-ink-3">
-            <LoaderCircle className="size-4 animate-spin" />
-            正在读取文档…
-          </div>
-        )}
-        {docQuery.isError && (
-          <div className="rounded-xl border border-danger/20 bg-danger-soft/50 p-3 text-sm text-danger">
-            <p>{messageOf(docQuery.error, '文档加载失败')}</p>
-            <Button
-              className="mt-3"
-              size="sm"
-              variant="outline"
-              onClick={() => void docQuery.refetch()}
-            >
-              <RefreshCw />
-              重试
-            </Button>
-          </div>
-        )}
-        {!docQuery.isLoading &&
-          !docQuery.isError &&
-          (!docQuery.data || !docQuery.data.markdown.trim() ? (
-            <p className="text-sm text-ink-3">暂无文档</p>
-          ) : (
-            <MarkdownView markdown={docQuery.data.markdown} />
-          ))}
-      </div>
+      {expanded && (
+        <div className={collapsible ? 'h-80 overflow-y-auto p-4' : 'p-4'}>
+          {docQuery.isLoading && (
+            <div className="flex items-center gap-2 py-6 text-sm text-ink-3">
+              <LoaderCircle className="size-4 animate-spin" />
+              正在读取文档…
+            </div>
+          )}
+          {docQuery.isError && (
+            <div className="rounded-xl border border-danger/20 bg-danger-soft/50 p-3 text-sm text-danger">
+              <p>{messageOf(docQuery.error, '文档加载失败')}</p>
+              <Button
+                className="mt-3"
+                size="sm"
+                variant="outline"
+                onClick={() => void docQuery.refetch()}
+              >
+                <RefreshCw />
+                重试
+              </Button>
+            </div>
+          )}
+          {!docQuery.isLoading &&
+            !docQuery.isError &&
+            (!docQuery.data || !docQuery.data.markdown.trim() ? (
+              <p className="text-sm text-ink-3">暂无文档</p>
+            ) : (
+              <MarkdownView markdown={docQuery.data.markdown} />
+            ))}
+        </div>
+      )}
     </section>
   )
 }
@@ -420,6 +450,8 @@ interface LocalScanPanelProps {
   matchedCount: number
   onRescan: () => void
   onOpen: () => void
+  /** plain：数据处理统一布局使用，去掉外层卡片边框与头部按钮，文件列表改用表格展示 */
+  variant?: 'card' | 'plain'
 }
 
 /** 通用应用页的本地工作目录扫描块：显示目录状态与检测到的文件数，可回填到主输入槽。 */
@@ -434,9 +466,11 @@ function LocalScanPanel({
   matchedCount,
   onRescan,
   onOpen,
+  variant = 'card',
 }: LocalScanPanelProps) {
+  const plain = variant === 'plain'
   return (
-    <div className="rounded-xl border border-hairline bg-canvas/40 p-3.5">
+    <div className={plain ? undefined : 'rounded-xl border border-hairline bg-canvas/40 p-3.5'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <FolderOpen className="size-4 shrink-0 text-brand" />
@@ -454,22 +488,30 @@ function LocalScanPanel({
           )}
           {!scan && isPending && <span className="text-xs text-ink-3">正在读取工作目录…</span>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={onRescan}>
-            {isFetching ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
-            {isFetching ? '正在扫描…' : '重新扫描'}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={disabled || openingDir || !scan?.exists}
-            onClick={onOpen}
-          >
-            {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
-            {openingDir ? '正在打开…' : '打开输入目录'}
-          </Button>
-        </div>
+        {!plain && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={disabled}
+              onClick={onRescan}
+            >
+              {isFetching ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
+              {isFetching ? '正在扫描…' : '重新扫描'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={disabled || openingDir || !scan?.exists}
+              onClick={onOpen}
+            >
+              {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
+              {openingDir ? '正在打开…' : '打开输入目录'}
+            </Button>
+          </div>
+        )}
       </div>
 
       {isError && !scan && (
@@ -513,7 +555,75 @@ function LocalScanPanel({
         </p>
       )}
 
-      {scan && scan.exists && matchedCount > 0 && (
+      {scan && scan.exists && matchedCount > 0 && plain && (
+        <div className="mt-3 overflow-hidden rounded-lg border border-hairline bg-white">
+          <div className="max-h-64 overflow-auto">
+            <table className="w-full table-fixed border-collapse text-left text-xs">
+              <colgroup>
+                <col />
+                <col className="w-[20%]" />
+                <col className="w-[12%]" />
+                <col className="w-[20%]" />
+              </colgroup>
+              <thead className="sticky top-0 bg-canvas/90 text-2xs font-medium text-ink-3 backdrop-blur">
+                <tr className="border-b border-hairline">
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    文件名
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    来源
+                  </th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">
+                    大小
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    修改时间
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {scan.files.map((file) => (
+                  <tr key={file.path || file.name} className="hover:bg-canvas/40">
+                    <td className="px-3 py-2">
+                      <div
+                        className="truncate font-medium text-ink-2"
+                        title={file.path || file.name}
+                      >
+                        {file.name}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2">
+                      {file.sources.length > 0 ? (
+                        <div className="flex flex-wrap items-center gap-1">
+                          {file.sources.map((sourceName) => (
+                            <span
+                              key={sourceName}
+                              title={sourceName}
+                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs leading-4 font-medium ring-1 ring-inset ${sourceBadgeClass(sourceName)}`}
+                            >
+                              {sourceTagLabel(sourceName)}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-2xs text-ink-3">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2 text-right whitespace-nowrap text-2xs text-ink-3">
+                      {fmtBytes(file.size_bytes)}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap text-2xs text-ink-3">
+                      {file.modified_at ? fmtTime(file.modified_at) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {scan && scan.exists && matchedCount > 0 && !plain && (
         <div className="mt-3 overflow-hidden rounded-lg border border-hairline bg-white">
           <div className="border-b border-hairline px-3 py-2.5">
             <span className="inline-flex items-baseline gap-1.5 rounded-lg bg-brand-soft px-2.5 py-1 text-brand">
@@ -921,21 +1031,42 @@ function AppWorkspace({ app }: { app: AppSpec }) {
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {!isUnifiedLayout && preflightHint}
-          <div className="inline-flex items-center gap-1">
-            <Button
-              variant="outline"
-              disabled={actionsDisabled}
-              onClick={() => void handlePreflight()}
-            >
-              {busy === 'preflight' ? <LoaderCircle className="animate-spin" /> : <CircleCheck />}
-              仅预检
-            </Button>
-            {isUnifiedLayout && preflightHint}
-          </div>
-          <Button disabled={actionsDisabled} onClick={() => void handleStart()}>
-            {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
-            {busy === 'start' ? '正在启动…' : isDownloadTemplate ? '创建导出任务' : '开始处理'}
-          </Button>
+          {isUnifiedLayout ? (
+            <div className="flex items-center gap-2">
+              <div className="relative inline-flex">
+                <Button disabled={actionsDisabled} onClick={() => void handleStart()}>
+                  {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
+                  {busy === 'start' ? '正在启动…' : '开始处理'}
+                </Button>
+                <button
+                  type="button"
+                  disabled={actionsDisabled}
+                  title="仅预检：只执行预检，不启动处理"
+                  onClick={() => void handlePreflight()}
+                  className="absolute -top-2 -right-2 inline-flex items-center gap-0.5 rounded-full border border-hairline bg-white px-1.5 py-0.5 text-[11px] leading-none font-medium text-ink-3 shadow-sm transition-colors hover:border-brand-line hover:text-brand focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                >
+                  {busy === 'preflight' && <LoaderCircle className="size-2.5 animate-spin" />}
+                  仅预检
+                </button>
+              </div>
+              {preflightHint}
+            </div>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                disabled={actionsDisabled}
+                onClick={() => void handlePreflight()}
+              >
+                {busy === 'preflight' ? <LoaderCircle className="animate-spin" /> : <CircleCheck />}
+                仅预检
+              </Button>
+              <Button disabled={actionsDisabled} onClick={() => void handleStart()}>
+                {busy === 'start' ? <LoaderCircle className="animate-spin" /> : <Play />}
+                {busy === 'start' ? '正在启动…' : isDownloadTemplate ? '创建导出任务' : '开始处理'}
+              </Button>
+            </>
+          )}
         </div>
       </section>
 
@@ -973,6 +1104,18 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                       {sourceDefs.length > 1 ? '自动识别数据源' : '固定数据来源'}
                     </span>
                   )}
+                  {isUnifiedLayout &&
+                    !isSalesComparison &&
+                    showLocalScan &&
+                    scan?.exists &&
+                    scan.files.length > 0 && (
+                      <span className="inline-flex items-baseline gap-1.5 rounded-lg bg-brand-soft px-2.5 py-1 text-brand">
+                        <span className="text-base leading-none font-semibold">
+                          {scan.files.length}
+                        </span>
+                        <span className="text-2xs">个匹配文件</span>
+                      </span>
+                    )}
                 </div>
               </div>
               {(actionError || preflightResult) && (
@@ -1387,7 +1530,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
               ) : (
                 <>
                   {showLocalScan && (
-                    <div className="border-b border-hairline p-4">
+                    <div className={isUnifiedLayout ? 'p-4' : 'border-b border-hairline p-4'}>
                       <LocalScanPanel
                         scan={scan}
                         isPending={scanQuery.isPending}
@@ -1399,11 +1542,18 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                         matchedCount={scan?.files.length ?? 0}
                         onRescan={handleRescan}
                         onOpen={() => void handleOpenInputDir()}
+                        variant={isUnifiedLayout ? 'plain' : 'card'}
                       />
                     </div>
                   )}
                   {visibleGenericSlots.length > 0 ? (
-                    <div className="divide-y divide-hairline">
+                    <div
+                      className={
+                        isUnifiedLayout
+                          ? 'divide-y divide-hairline border-t border-hairline'
+                          : 'divide-y divide-hairline'
+                      }
+                    >
                       {visibleGenericSlots.map((slot) => (
                         <div key={`${app.id}:${slot.id}`} className="p-4">
                           <SlotField
@@ -1428,6 +1578,34 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                   ) : app.slots.length === 0 ? (
                     <p className="p-5 text-sm text-ink-3">该应用没有输入项，可直接处理。</p>
                   ) : null}
+                  {isUnifiedLayout && showLocalScan && (
+                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline px-4 py-3">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={activeBusy || uploading}
+                        onClick={handleRescan}
+                      >
+                        {scanQuery.isFetching ? (
+                          <LoaderCircle className="animate-spin" />
+                        ) : (
+                          <RefreshCw />
+                        )}
+                        {scanQuery.isFetching ? '正在扫描…' : '重新扫描'}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={activeBusy || uploading || openingDir || !scan?.exists}
+                        onClick={() => void handleOpenInputDir()}
+                      >
+                        {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
+                        {openingDir ? '正在打开…' : '打开输入目录'}
+                      </Button>
+                    </div>
+                  )}
                 </>
               )}
             </section>
@@ -1535,7 +1713,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
           )}
 
           {isUnifiedLayout && detailsPanel}
-          {isUnifiedLayout && <DocsPanel app={app} />}
+          {isUnifiedLayout && <DocsPanel app={app} collapsible />}
         </div>
 
         {!isUnifiedLayout && (
