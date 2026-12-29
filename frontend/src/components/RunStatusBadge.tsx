@@ -19,7 +19,7 @@ export function RunStatusBadge({ status, className }: RunStatusBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-2xs font-medium',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-2xs font-medium leading-4',
         TONE_CLASS[tone],
         className,
       )}

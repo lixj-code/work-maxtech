@@ -74,7 +74,7 @@ export function Sidebar({ apps, loading, collapsed, onToggle, health }: SidebarP
         <button
           type="button"
           onClick={onToggle}
-          className="flex size-8 shrink-0 items-center justify-center rounded-[9px] text-ink-3 transition-colors hover:bg-black/[0.05] hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
+          className="flex size-8 shrink-0 items-center justify-center rounded-[10px] text-ink-3 transition-colors hover:bg-black/[0.05] hover:text-ink focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
           title={collapsed ? '展开侧栏' : '收起侧栏'}
           aria-label={collapsed ? '展开侧栏' : '收起侧栏'}
         >
@@ -110,7 +110,7 @@ export function Sidebar({ apps, loading, collapsed, onToggle, health }: SidebarP
                   <button
                     type="button"
                     onClick={() => toggleGroup(group.category)}
-                    className="mb-1 flex w-full items-center gap-1 rounded-md px-2 py-1 text-2xs font-semibold tracking-wide text-ink-3 uppercase transition-colors hover:text-ink-2 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
+                    className="mb-1 flex w-full items-center gap-1 rounded-lg px-2 py-1 text-2xs font-semibold tracking-wide text-ink-3 uppercase transition-colors hover:text-ink-2 focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
                     aria-expanded={!closed}
                   >
                     {closed ? (
@@ -119,7 +119,7 @@ export function Sidebar({ apps, loading, collapsed, onToggle, health }: SidebarP
                       <ChevronDown size={12} aria-hidden="true" />
                     )}
                     <span className="min-w-0 flex-1 truncate text-left">{group.category}</span>
-                    <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand-soft px-1.5 py-0.5 text-[11px] font-medium leading-none text-brand tabular-nums">
+                    <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand-soft px-1.5 py-0.5 text-2xs font-medium leading-none text-brand tabular-nums">
                       {group.apps.length}
                     </span>
                   </button>
@@ -143,15 +143,22 @@ export function Sidebar({ apps, loading, collapsed, onToggle, health }: SidebarP
                         }
                         title={app.name}
                       >
-                        <span
-                          className={cn(
-                            'app-icon-tile flex size-7 shrink-0 items-center justify-center rounded-[8px] text-white',
-                            collapsed && 'size-8',
-                          )}
-                        >
-                          <AppIcon icon={app.icon} size={collapsed ? 16 : 14} />
-                        </span>
-                        {!collapsed && <span className="min-w-0 flex-1 truncate">{app.name}</span>}
+                        {({ isActive }) => (
+                          <>
+                            <span
+                              className={cn(
+                                'flex size-7 shrink-0 items-center justify-center rounded-[10px] border border-hairline bg-canvas text-ink-2 transition-colors duration-150 ease-out',
+                                collapsed && 'size-8',
+                                isActive && 'border-brand-line bg-brand-soft text-brand',
+                              )}
+                            >
+                              <AppIcon icon={app.icon} size={collapsed ? 16 : 14} />
+                            </span>
+                            {!collapsed && (
+                              <span className="min-w-0 flex-1 truncate">{app.name}</span>
+                            )}
+                          </>
+                        )}
                       </NavLink>
                     ))}
                   </div>

@@ -8,7 +8,7 @@ export function MockBadge() {
 
   return (
     <span
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-warn/25 bg-warn-soft px-2.5 py-1 text-2xs font-medium text-warn"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-warn/25 bg-warn-soft px-2 py-0.5 text-2xs font-medium leading-4 text-warn"
       title="当前展示内置示例数据（后端不可用或已开启 VITE_USE_MOCK）"
     >
       <FlaskConical size={12} aria-hidden="true" />

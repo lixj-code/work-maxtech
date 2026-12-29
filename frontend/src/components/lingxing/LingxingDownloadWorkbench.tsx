@@ -227,11 +227,11 @@ function artifactSheets(artifact: Artifact): string[] {
     .filter(Boolean)
 }
 
-function groupVars(group: DownloadGroup): CSSProperties {
+function groupVars(): CSSProperties {
   return {
-    '--lx-group-color': group.color,
-    '--lx-group-soft': `${group.color}55`,
-    '--lx-group-tint': `${group.color}14`,
+    '--lx-group-color': 'var(--color-brand)',
+    '--lx-group-soft': 'var(--color-brand-line)',
+    '--lx-group-tint': 'var(--color-brand-soft)',
   } as CSSProperties
 }
 
@@ -594,7 +594,7 @@ export function LingxingDownloadWorkbench({ app }: LingxingDownloadWorkbenchProp
                     key={group.id}
                     className="lx-group-card"
                     data-selected={on ? 'true' : 'false'}
-                    style={groupVars(group)}
+                    style={groupVars()}
                   >
                     <div className="lx-group-stripe" />
                     <div className="lx-group-trigger">
@@ -752,14 +752,10 @@ export function LingxingDownloadWorkbench({ app }: LingxingDownloadWorkbenchProp
               <div className="lx-manifest-preview">
                 <span className="lx-manifest-label">已选分组</span>
                 {selectedJobs.map((job) => {
-                  const group = GROUPS.find((item) => item.id === job)
                   const count = previewGroups.find((item) => item.id === job)?.count ?? 0
                   return (
                     <div className="lx-manifest-item" key={job}>
-                      <span
-                        className="lx-manifest-dot"
-                        style={{ '--lx-item-color': group?.color } as CSSProperties}
-                      />
+                      <span className="lx-manifest-dot" />
                       <span className="lx-manifest-name">{job}</span>
                       <span className="lx-manifest-count">{count} 个</span>
                     </div>
@@ -1030,8 +1026,8 @@ function PreflightSummary({ result }: { result: Preflight }) {
       className={cn(
         'mb-3 rounded-xl border px-3 py-2.5 text-xs leading-5',
         result.ok
-          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-          : 'border-rose-200 bg-rose-50 text-rose-800',
+          ? 'border-ok/25 bg-ok-soft text-ok'
+          : 'border-danger/25 bg-danger-soft text-danger',
       )}
     >
       <div className="flex items-center gap-1.5 font-semibold">
@@ -1362,7 +1358,7 @@ function LingxingTaskTrack({
       </div>
       <div className="lx-task-body">
         {succeeded && downloadAction && (
-          <div className="mb-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-800">
+          <div className="mb-3 flex items-start gap-2 rounded-xl border border-ok/25 bg-ok-soft px-3 py-2.5 text-xs leading-5 text-ok">
             <Download className="mt-0.5 size-3.5 shrink-0" />
             <span>
               导出中心报告已生成。点右上角「{downloadAction.label}
@@ -1457,8 +1453,8 @@ function LingxingTaskTrack({
                   <span
                     className={cn(
                       log.level === 'error' && 'text-red-300',
-                      (log.level === 'warn' || log.level === 'warning') && 'text-amber-300',
-                      log.level === 'success' && 'text-emerald-300',
+                      (log.level === 'warn' || log.level === 'warning') && 'text-warn-soft',
+                      log.level === 'success' && 'text-ok-soft',
                     )}
                   >
                     {log.text}

@@ -19,10 +19,7 @@ export function InlineText({ text }: InlineTextProps) {
         }
         if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
           return (
-            <code
-              key={index}
-              className="mono rounded-[5px] bg-black/[0.055] px-1 py-0.5 text-[0.92em] text-ink-2"
-            >
+            <code key={index} className="mono rounded-lg bg-canvas px-1 py-0.5 text-xs text-ink-2">
               {part.slice(1, -1)}
             </code>
           )

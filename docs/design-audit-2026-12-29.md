@@ -3,7 +3,7 @@
 ## 0. 审计方法与证据说明
 
 - **不是读代码猜**：用 Playwright（Chrome channel，1440×900 与 1280×800）直接访问本地运行中的 `http://localhost:5173`（后端 `8000` 健康），对 6 个指定页面 + 4 个补充页面截图，并读取真实 DOM 的 computed style、圆角/字号/背景分布、悬停态与预检交互态。
-- **截图目录**：`docs/design-audit/screenshots/`（23 张 WebP，约 1.8MB；另有 9 个 DOM 实测 JSON 供核对数值）。下文所有截图文件名均指该目录下的 `*.webp`。
+- **截图目录**：`docs/design-audit/before/`（整改前，23 张 WebP，约 1.8MB；另有 9 个 DOM 实测 JSON 供核对数值）；整改后截图见 `docs/design-audit/after/`。下文所有截图文件名均指 `before/` 目录下的 `*.webp`。
 - **规范依据**：`frontend/DESIGN.md`（基于 Google Stitch `taste-design` skill 收敛到内部数据工具）。
 - **统计**：**P0 = 7 条，P1 = 9 条，P2 = 5 条，共 21 条**。
 
@@ -188,4 +188,4 @@
 | `app_unavailable_1440.webp` | 应用不存在 | P0-7、P2-4 |
 | `not_found_1440.webp` | 404 页 | P2-4 |
 
-DOM 实测数据保存在 `docs/design-audit/screenshots/dom_*.json`、`computed_styles.json`、`settings_styles.json`、`lx_styles.json`。
+DOM 实测数据保存在 `docs/design-audit/before/dom_*.json`、`computed_styles.json`、`settings_styles.json`、`lx_styles.json`。

@@ -1,4 +1,4 @@
-import { Link, matchPath, useLocation } from 'react-router'
+import { matchPath, useLocation } from 'react-router'
 import { ChevronRight, CircleCheck } from 'lucide-react'
 
 import type { AppConfig, AppSpec, Health } from '@/api/types'
@@ -14,7 +14,6 @@ interface TopbarProps {
 interface Crumb {
   label: string
   to?: string
-  tagline?: string
 }
 
 function resolveCrumbs(pathname: string, apps: AppSpec[]): Crumb[] {
@@ -24,12 +23,7 @@ function resolveCrumbs(pathname: string, apps: AppSpec[]): Crumb[] {
   const appMatch = matchPath('/apps/:id', pathname)
   if (appMatch) {
     const app = findApp(apps, appMatch.params.id)
-    return [
-      {
-        label: app?.name ?? appMatch.params.id ?? '应用',
-        tagline: app?.id.startsWith('sales_comparison') ? undefined : app?.tagline,
-      },
-    ]
+    return [{ label: app?.name ?? appMatch.params.id ?? '应用' }]
   }
 
   return [{ label: '页面未找到' }]
@@ -38,8 +32,9 @@ function resolveCrumbs(pathname: string, apps: AppSpec[]): Crumb[] {
 export function Topbar({ apps, config, health }: TopbarProps) {
   const { pathname } = useLocation()
   const crumbs = resolveCrumbs(pathname, apps)
-  const running = config?.counts?.running
-  const queued = config?.counts?.queued
+  const running = config?.counts?.running ?? 0
+  const queued = config?.counts?.queued ?? 0
+  const hasActive = running > 0 || queued > 0
 
   return (
     <header className="glass-topbar sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 px-4 sm:px-6">
@@ -61,33 +56,10 @@ export function Topbar({ apps, config, health }: TopbarProps) {
               {index > 0 && (
                 <ChevronRight size={13} className="shrink-0 text-ink-3/70" aria-hidden="true" />
               )}
-              {crumb.to && !isLast ? (
-                <Link
-                  to={crumb.to}
-                  className="shrink-0 rounded text-ink-3 transition-colors hover:text-brand focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none"
-                >
-                  {crumb.label}
-                </Link>
-              ) : (
-                <span
-                  className={isLast ? 'truncate font-semibold text-ink' : 'shrink-0 text-ink-3'}
-                  title={crumb.label}
-                >
+              {isLast && (
+                <span className="truncate font-semibold text-ink" title={crumb.label}>
                   {crumb.label}
                 </span>
-              )}
-              {isLast && crumb.tagline && (
-                <>
-                  <span className="shrink-0 text-ink-3/50" aria-hidden="true">
-                    ·
-                  </span>
-                  <span
-                    className="min-w-0 flex-1 truncate text-xs font-normal text-ink-3"
-                    title={crumb.tagline}
-                  >
-                    {crumb.tagline}
-                  </span>
-                </>
               )}
             </div>
           )
@@ -97,18 +69,18 @@ export function Topbar({ apps, config, health }: TopbarProps) {
       <div className="flex shrink-0 items-center gap-2">
         {config && (
           <div className="hidden items-center gap-1.5 rounded-full border border-hairline bg-white/70 px-2.5 py-1 text-2xs text-ink-2 md:flex">
-            <CircleCheck
-              size={12}
-              className={health?.status === 'ok' ? 'text-ok' : 'text-ink-3'}
-              aria-hidden="true"
-            />
+            {hasActive ? (
+              <CircleCheck
+                size={12}
+                className={health?.status === 'ok' ? 'text-ok' : 'text-ink-3'}
+                aria-hidden="true"
+              />
+            ) : null}
             <span className="tabular-nums">
-              运行中 {running ?? 0} · 排队 {queued ?? 0}
+              {hasActive
+                ? `运行中 ${running} · 排队 ${queued} · 上限 ${config.max_concurrent}`
+                : `并发上限 ${config.max_concurrent}`}
             </span>
-            <span className="text-ink-3/50" aria-hidden="true">
-              |
-            </span>
-            <span className="tabular-nums">并发上限 {config.max_concurrent}</span>
           </div>
         )}
         <MockBadge />
