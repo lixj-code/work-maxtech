@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router'
 import {
@@ -8,8 +8,6 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheck,
-  FileOutput,
-  FileUp,
   FolderOpen,
   LoaderCircle,
   Play,
@@ -18,7 +16,7 @@ import {
   X,
 } from 'lucide-react'
 
-import { deleteUpload, openWorkspace, preflight, startRun, uploadFiles } from '@/api'
+import { openWorkspace, preflight, startRun } from '@/api'
 import type {
   AppSpec,
   InputScan,
@@ -41,8 +39,6 @@ import { useApp, useDoc, useInputScan, useRunStream } from '@/hooks/queries'
 import { fmtBytes, fmtDur, fmtTime, shortPath } from '@/lib/format'
 import {
   buildInitialInputs,
-  matchesAccept,
-  matchesPatterns,
   normalizeInputs,
   stringValue,
   validateSlots,
@@ -52,167 +48,11 @@ import {
 
 type BusyAction = 'preflight' | 'start' | null
 
-interface SalesSourceDef {
-  key: string
-  title: string
-  needle: string
-  patterns: string[]
-}
-
-const SALES_SOURCE_CANDIDATES: SalesSourceDef[] = [
-  {
-    key: 'jijia',
-    title: '积加「销售表现」',
-    needle: '销售表现',
-    patterns: ['*销售表现*MSKU*.xlsx'],
-  },
-  {
-    key: 'lingxing',
-    title: '领星「产品表现」',
-    needle: '产品表现',
-    patterns: ['产品表现*MSKU*.xlsx'],
-  },
-]
-
-function salesSourceDefs(app: AppSpec): SalesSourceDef[] {
-  const defs = SALES_SOURCE_CANDIDATES.flatMap((candidate) => {
-    const source = app.data_sources.find(
-      (item) =>
-        item.name.includes(candidate.needle) ||
-        item.patterns.some((pattern) => pattern.includes(candidate.needle)),
-    )
-    if (!source) return []
-    return [
-      {
-        ...candidate,
-        patterns: source.patterns.length > 0 ? source.patterns : candidate.patterns,
-      },
-    ]
-  })
-  // 兜底（旧 mock 或缺少 data_sources 时）：保持两套来源都能被检测到
-  return defs.length > 0 ? defs : SALES_SOURCE_CANDIDATES
-}
-
-function relationPatterns(app: AppSpec): string[] {
-  const source = app.data_sources.find((item) => item.name.includes('关系表'))
-  return source && source.patterns.length > 0 ? source.patterns : ['关系表-*.xlsx']
-}
-
-function detectSourceKeys(names: string[], defs: SalesSourceDef[]): string[] {
-  return defs
-    .filter((def) => names.some((name) => matchesPatterns(name, def.patterns)))
-    .map((def) => def.key)
-}
-
-function localSourceFiles(scan: InputScan | undefined, def: SalesSourceDef): string[] {
-  if (!scan || !scan.exists) return []
-  const source = scan.sources.find(
-    (item) =>
-      item.name.includes(def.needle) ||
-      item.patterns.some((pattern) => def.patterns.includes(pattern)),
-  )
-  if (source) return source.files
-  return scan.files.map((file) => file.name).filter((name) => matchesPatterns(name, def.patterns))
-}
-
-function localRelationFiles(scan: InputScan | undefined, patterns: string[]): string[] {
-  if (!scan || !scan.exists) return []
-  const source = scan.sources.find((item) => item.name.includes('关系表'))
-  if (source) return source.files
-  return scan.files.map((file) => file.name).filter((name) => matchesPatterns(name, patterns))
-}
-
-function localDetectedKeys(scan: InputScan | undefined, defs: SalesSourceDef[]): string[] {
-  return defs.filter((def) => localSourceFiles(scan, def).length > 0).map((def) => def.key)
-}
-
-function sourceTagLabel(name: string): string {
-  if (name.includes('销售表现')) return '积加销售表现'
-  if (name.includes('产品表现')) return '领星产品表现'
-  return name
-}
-
 /** 数据源分类徽标统一中性样式，语义色只表达状态（DESIGN.md §2.2 / §5.3）。 */
 const SOURCE_BADGE_CLASS = 'border border-hairline bg-canvas text-ink-2'
 
 function sourceBadgeClass(): string {
   return SOURCE_BADGE_CLASS
-}
-
-type FileCheckTone = 'ok' | 'warn' | 'danger'
-
-interface SalesFileCheckRow {
-  file: InputScanFile
-  checkItem: string
-  sources: string[]
-  statusLabel: string
-  statusTone: FileCheckTone
-  statusHint: string
-}
-
-/**
- * 按 input-scan 匹配结果与后端预检规则（relation_file / sales_files）归类检查项与检查状态：
- * - 关系表：要求恰好 1 份，多份预检报错，单份正常。
- * - 积加销售表现 / 领星产品表现：通常 4 个周期文件，4 个为正常，非 4 个为预检警告（周期数不符）。
- */
-function buildSalesFileCheckRows(scan: InputScan | undefined): SalesFileCheckRow[] {
-  if (!scan) return []
-  const sourceRows = scan.sources
-  const relationSource = sourceRows.find((item) => item.name.includes('关系表'))
-  const relationFiles = relationSource ? relationSource.files : []
-
-  return scan.files.map((file) => {
-    const sources = file.sources.length > 0 ? file.sources : ['其他匹配文件']
-    const primary = sources[0] ?? ''
-    const primarySource = sourceRows.find((item) => item.name === primary)
-    if (primary.includes('关系表')) {
-      const total = primarySource ? primarySource.count : relationFiles.length || 1
-      if (total > 1) {
-        return {
-          file,
-          checkItem: '关系表检查（需 1 份）',
-          sources,
-          statusLabel: '异常',
-          statusTone: 'danger',
-          statusHint: `预检规则要求目录里恰好 1 份关系表，当前匹配 ${total} 份，多份会报错。`,
-        }
-      }
-      return {
-        file,
-        checkItem: '关系表检查（需 1 份）',
-        sources,
-        statusLabel: '正常',
-        statusTone: 'ok',
-        statusHint: '已匹配唯一关系表。',
-      }
-    }
-    const label = sourceTagLabel(primary)
-    const count = primarySource?.count ?? 1
-    if (count !== 4) {
-      return {
-        file,
-        checkItem: `${label}周期检查`,
-        sources,
-        statusLabel: '周期数异常',
-        statusTone: 'warn',
-        statusHint: `预检提示：${label}通常需 4 个周期文件，当前匹配 ${count} 个；运行时要求恰好 4 个周期。`,
-      }
-    }
-    return {
-      file,
-      checkItem: `${label}周期检查`,
-      sources,
-      statusLabel: '正常',
-      statusTone: 'ok',
-      statusHint: `已匹配 ${count} 个周期文件。`,
-    }
-  })
-}
-
-const FILE_STATUS_CLASS: Record<FileCheckTone, string> = {
-  ok: 'bg-ok-soft text-ok',
-  warn: 'bg-warn-soft text-warn',
-  danger: 'bg-danger-soft text-danger',
 }
 
 function messageOf(error: unknown, fallback: string): string {
@@ -261,13 +101,8 @@ function StageFlow({ stages }: { stages: AppSpec['stages'] }) {
   )
 }
 
-interface ScanTableGroup {
-  category: string
-  rows: { file: InputScanFile | null }[]
-}
-
 /** 本地扫描文件按数据源分类分组：已声明的来源即使没匹配到文件也保留一组，用于展示未找到状态。 */
-function buildScanTableGroups(scan: InputScan): ScanTableGroup[] {
+function buildScanTableGroups(scan: InputScan) {
   const fileByName = new Map<string, InputScanFile>()
   for (const file of scan.files) fileByName.set(file.name, file)
 
@@ -314,6 +149,11 @@ function buildScanTableGroups(scan: InputScan): ScanTableGroup[] {
   }
 
   return [...groups.values()]
+}
+
+interface ScanTableGroup {
+  category: string
+  rows: { file: InputScanFile | null }[]
 }
 
 function AppPageSkeleton() {
@@ -710,7 +550,7 @@ function LocalScanPanel({
                             title={group.category}
                             className={`inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-2xs leading-4 font-medium ${sourceBadgeClass()}`}
                           >
-                            {sourceTagLabel(group.category)}
+                            {group.category}
                           </span>
                         </td>
                       )}
@@ -790,28 +630,15 @@ function LocalScanPanel({
 function AppWorkspace({ app }: { app: AppSpec }) {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
-  const isSalesComparison = app.id.startsWith('sales_comparison')
   const isDownloadTemplate = app.template === 'download'
   // 第四轮设计反馈仅针对关系表页：隐藏页头提示与副标题、放大说明区高度
   const isRelationTable = app.id === 'relation_table'
-  // 「数据处理」分类统一采用单栏布局：数据准备 → 处理进度 → 使用说明 → 说明文档
-  const isUnifiedLayout = true // DESIGN.md §1 / §7.8：所有应用页统一单栏纵向流
-  const [inputs, setInputs] = useState<SlotValues>(() => {
-    const initial = buildInitialInputs(app.slots)
-    if (app.id.startsWith('sales_comparison')) {
-      initial.input_dir = ''
-    }
-    return initial
-  })
+  const [inputs, setInputs] = useState<SlotValues>(() => buildInitialInputs(app.slots))
   const [errors, setErrors] = useState<SlotErrors>({})
   const [preflightResult, setPreflightResult] = useState<Preflight | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(true)
   const [busy, setBusy] = useState<BusyAction>(null)
-  const [uploading, setUploading] = useState(false)
-  const [uploadedFiles, setUploadedFiles] = useState<string[]>([])
-  const [preferUpload, setPreferUpload] = useState(false)
   const [actionError, setActionError] = useState('')
-  const salesFileInputRef = useRef<HTMLInputElement>(null)
   const [openingDir, setOpeningDir] = useState(false)
   const [primarySlotTouched, setPrimarySlotTouched] = useState(false)
 
@@ -827,38 +654,11 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   }, [app])
   const showLocalScan = Boolean(app.input_folder || app.data_sources.length > 0)
 
-  const visibleSlots = isSalesComparison
-    ? app.slots.filter((slot) => slot.id !== 'input_dir' && slot.id !== 'source')
-    : app.slots
-  const sourceDefs = useMemo(
-    () => (isSalesComparison ? salesSourceDefs(app) : []),
-    [app, isSalesComparison],
-  )
-  const relationPatternList = useMemo(() => relationPatterns(app), [app])
-  const activeMode: 'local' | 'upload' = preferUpload ? 'upload' : 'local'
-  const localKeys = localDetectedKeys(scan, sourceDefs)
-  const hasLocalSalesFiles = localKeys.length > 0
-  const matchedSourceFiles = (def: SalesSourceDef): string[] =>
-    activeMode === 'local'
-      ? localSourceFiles(scan, def)
-      : uploadedFiles.filter((name) => matchesPatterns(name, def.patterns))
-  const detectedKeys = sourceDefs
-    .filter((def) => matchedSourceFiles(def).length > 0)
-    .map((def) => def.key)
-  const selectedSource = detectedKeys.includes(stringValue(inputs.source))
-    ? stringValue(inputs.source)
-    : (detectedKeys[0] ?? '')
-  const activeRelationFiles =
-    activeMode === 'local'
-      ? localRelationFiles(scan, relationPatternList)
-      : uploadedFiles.filter((name) => matchesPatterns(name, relationPatternList))
-  const scanning = isSalesComparison && scanQuery.isFetching
   const showDetails = Boolean(
     app.description || app.stages.length > 0 || app.run_actions.length > 0,
   )
   const activeBusy = busy !== null
-  const actionsDisabled = activeBusy || uploading || scanning
-  const salesFileCheckRows = useMemo(() => buildSalesFileCheckRows(scan), [scan])
+  const actionsDisabled = activeBusy
 
   const handleRescan = () => {
     setActionError('')
@@ -881,10 +681,10 @@ function AppWorkspace({ app }: { app: AppSpec }) {
 
   // 通用应用页：扫描到匹配文件时，主输入槽为空就自动回填本地工作目录（派生值，不依赖副作用）
   const autoPrimaryPath = useMemo(() => {
-    if (isSalesComparison || !showLocalScan || !primaryFolderSlot) return ''
-    if (!scan?.exists || scan.files.length === 0 || preferUpload) return ''
+    if (!showLocalScan || !primaryFolderSlot) return ''
+    if (!scan?.exists || scan.files.length === 0) return ''
     return scan.path
-  }, [isSalesComparison, showLocalScan, primaryFolderSlot, scan, preferUpload])
+  }, [showLocalScan, primaryFolderSlot, scan])
 
   const effectiveInputs = useMemo<SlotValues>(() => {
     if (!autoPrimaryPath || !primaryFolderSlot || primarySlotTouched) return inputs
@@ -895,7 +695,6 @@ function AppWorkspace({ app }: { app: AppSpec }) {
 
   // 自动回填是否实际生效（与 effectiveInputs 的判定保持一致），生效时隐藏主输入槽输入块
   const autoFilledPrimary = Boolean(
-    !isSalesComparison &&
     autoPrimaryPath &&
     primaryFolderSlot &&
     !primarySlotTouched &&
@@ -917,125 +716,15 @@ function AppWorkspace({ app }: { app: AppSpec }) {
     setPreflightResult(null)
   }
 
-  const handleSalesFiles = async (fileList: FileList | null) => {
-    const files = fileList ? Array.from(fileList) : []
-    if (files.length === 0) return
-    const folderSlot = app.slots.find((slot) => slot.id === 'input_dir')
-    const accept =
-      folderSlot && folderSlot.accept.length > 0 ? folderSlot.accept : ['.xlsx', '.xls', '.csv']
-    const invalid = files.find((file) => !matchesAccept(file.name, accept))
-    if (invalid) {
-      setActionError(`「${invalid.name}」格式不支持，请上传 ${accept.join(' / ')} 文件。`)
-      if (salesFileInputRef.current) salesFileInputRef.current.value = ''
-      return
-    }
-
-    setUploading(true)
-    setActionError('')
-    try {
-      const response = await uploadFiles(files, app.id, 'input_dir')
-      const uploadId =
-        response.upload_id ??
-        response.id ??
-        response.uploads?.[0]?.upload_id ??
-        response.uploads?.[0]?.id
-      if (!uploadId) throw new Error('上传成功但未返回上传 ID')
-      const names = response.files?.map((file) => file.name) ?? files.map((file) => file.name)
-      const nextDetected = detectSourceKeys(names, sourceDefs)
-      const currentSource = stringValue(inputs.source)
-      const nextSource = nextDetected.includes(currentSource)
-        ? currentSource
-        : (nextDetected[0] ?? '')
-
-      const previousToken = stringValue(inputs.input_dir)
-      if (previousToken.startsWith('upload:')) {
-        void deleteUpload(previousToken.slice(7)).catch(() => undefined)
-      }
-      setInputs((current) => ({
-        ...current,
-        input_dir: `upload:${uploadId}`,
-        source: nextSource,
-      }))
-      setUploadedFiles(names)
-      setPreferUpload(true)
-      setErrors({})
-      setPreflightResult(null)
-      setActionError('')
-    } catch (uploadError) {
-      setActionError(messageOf(uploadError, '文件上传失败，请重试'))
-    } finally {
-      setUploading(false)
-      if (salesFileInputRef.current) salesFileInputRef.current.value = ''
-    }
-  }
-
-  const clearSalesFiles = () => {
-    const token = stringValue(inputs.input_dir)
-    if (token.startsWith('upload:')) {
-      void deleteUpload(token.slice(7)).catch(() => undefined)
-    }
-    setPreferUpload(false)
-    setUploadedFiles([])
-    setInputs((current) => {
-      const currentSource = stringValue(current.source)
-      return {
-        ...current,
-        input_dir: scan?.path ?? '',
-        source: localKeys.includes(currentSource) ? currentSource : (localKeys[0] ?? ''),
-      }
-    })
-    setErrors({})
-    setPreflightResult(null)
-    setActionError('')
-  }
-
   const validate = (): SlotValues | null => {
-    const values = isSalesComparison ? inputs : effectiveInputs
-    const nextErrors = validateSlots(isSalesComparison ? visibleSlots : app.slots, values)
+    const nextErrors = validateSlots(app.slots, effectiveInputs)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
       setPreflightResult(null)
       setActionError('请先补全或修正标出的输入项。')
       return null
     }
-    if (isSalesComparison) {
-      if (activeMode === 'local') {
-        if (!scan?.exists) {
-          setPreflightResult(null)
-          setActionError(
-            scanQuery.isError
-              ? messageOf(scanQuery.error, '本地目录扫描失败，请重试或上传文件。')
-              : '本地工作目录下没有可读取的销量对比目录，请上传文件或在设置页配置工作目录。',
-          )
-          return null
-        }
-      } else if (!stringValue(inputs.input_dir).startsWith('upload:')) {
-        setPreflightResult(null)
-        setActionError('请先上传数据文件。')
-        return null
-      }
-      if (detectedKeys.length === 0) {
-        setPreflightResult(null)
-        const sourceHint = sourceDefs.map((def) => def.title).join(' 或 ')
-        setActionError(
-          activeMode === 'local'
-            ? `本地目录未检测到可用的数据源文件，请放入${sourceHint}文件后重新扫描，或上传文件。`
-            : `未检测到可用的数据源文件，请上传${sourceHint}文件。`,
-        )
-        return null
-      }
-      if (!selectedSource) {
-        setPreflightResult(null)
-        setActionError('请选择一个已识别的数据源。')
-        return null
-      }
-    }
-    const normalized = normalizeInputs(app.slots, values)
-    if (isSalesComparison) {
-      normalized.input_dir =
-        activeMode === 'local' && scan ? scan.path : stringValue(inputs.input_dir)
-    }
-    return normalized
+    return normalizeInputs(app.slots, effectiveInputs)
   }
 
   const runPreflight = async (normalized: SlotValues): Promise<Preflight | null> => {
@@ -1145,37 +834,30 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   )
 
   const detailsPanel = showDetails ? (
-    isUnifiedLayout ? (
-      <section className="surface-card overflow-hidden">
-        <div
-          className={`flex items-center justify-between gap-3 px-4 py-3 ${
-            detailsOpen ? 'border-b border-hairline' : ''
-          }`}
+    <section className="surface-card overflow-hidden">
+      <div
+        className={`flex items-center justify-between gap-3 px-4 py-3 ${
+          detailsOpen ? 'border-b border-hairline' : ''
+        }`}
+      >
+        <button
+          type="button"
+          aria-expanded={detailsOpen}
+          onClick={() => setDetailsOpen((value) => !value)}
+          className="-mx-1 flex items-center rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-canvas/60 focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none"
         >
-          <button
-            type="button"
-            aria-expanded={detailsOpen}
-            onClick={() => setDetailsOpen((value) => !value)}
-            className="-mx-1 flex items-center rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-canvas/60 focus-visible:ring-2 focus-visible:ring-brand/30 focus-visible:outline-none"
-          >
-            <div className="flex items-center gap-2">
-              <ChevronRight
-                className={`size-4 text-ink-3 transition-transform ${detailsOpen ? 'rotate-90' : ''}`}
-                aria-hidden="true"
-              />
-              <BookOpen className="size-4 text-brand" />
-              <h2 className="text-base font-semibold">使用说明</h2>
-            </div>
-          </button>
-        </div>
-        {detailsOpen && <div className="p-4">{detailsContent}</div>}
-      </section>
-    ) : (
-      <details className="surface-card p-4">
-        <summary className="cursor-pointer text-base font-semibold">说明与处理细节</summary>
-        <div className="mt-3">{detailsContent}</div>
-      </details>
-    )
+          <div className="flex items-center gap-2">
+            <ChevronRight
+              className={`size-4 text-ink-3 transition-transform ${detailsOpen ? 'rotate-90' : ''}`}
+              aria-hidden="true"
+            />
+            <BookOpen className="size-4 text-brand" />
+            <h2 className="text-base font-semibold">使用说明</h2>
+          </div>
+        </button>
+      </div>
+      {detailsOpen && <div className="p-4">{detailsContent}</div>}
+    </section>
   ) : null
 
   return (
@@ -1224,28 +906,19 @@ function AppWorkspace({ app }: { app: AppSpec }) {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3">
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-semibold">数据准备</h2>
-                {isSalesComparison && (
-                  <span className="rounded-full bg-canvas px-2.5 py-1 text-2xs text-ink-3">
-                    {sourceDefs.length > 1 ? '自动识别数据源' : '固定数据来源'}
+                {showLocalScan && scan?.exists && scan.files.length > 0 && (
+                  <span className="inline-flex size-6 items-center justify-center rounded-full bg-brand-soft text-2xs font-semibold text-brand tabular-nums">
+                    {scan.files.length}
                   </span>
                 )}
-                {isUnifiedLayout &&
-                  !isSalesComparison &&
-                  showLocalScan &&
-                  scan?.exists &&
-                  scan.files.length > 0 && (
-                    <span className="inline-flex size-6 items-center justify-center rounded-full bg-brand-soft text-2xs font-semibold text-brand tabular-nums">
-                      {scan.files.length}
-                    </span>
-                  )}
               </div>
-              {isUnifiedLayout && !isSalesComparison && showLocalScan && (
+              {showLocalScan && (
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={activeBusy || uploading}
+                    disabled={activeBusy}
                     onClick={handleRescan}
                   >
                     {scanQuery.isFetching ? (
@@ -1259,7 +932,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={activeBusy || uploading || openingDir || !scan?.exists}
+                    disabled={activeBusy || openingDir || !scan?.exists}
                     onClick={() => void handleOpenInputDir()}
                   >
                     {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
@@ -1268,7 +941,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                 </div>
               )}
             </div>
-            {(actionError || (preflightResult && (!isUnifiedLayout || isSalesComparison))) && (
+            {actionError && (
               <div className="space-y-3 border-b border-hairline px-4 py-3">
                 {actionError && (
                   <div
@@ -1279,462 +952,59 @@ function AppWorkspace({ app }: { app: AppSpec }) {
                     <span>{actionError}</span>
                   </div>
                 )}
-                {preflightResult && (!isUnifiedLayout || isSalesComparison) && (
-                  <PreflightResult result={preflightResult} />
-                )}
               </div>
             )}
-            {isSalesComparison ? (
-              <div className="space-y-5 p-4 sm:p-5">
-                <div className="rounded-xl border border-hairline bg-canvas/40 p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <FolderOpen className="size-4 shrink-0 text-brand" />
-                      <h3 className="text-sm font-medium">本地工作目录</h3>
-                      {scan && (
-                        <span
-                          className={
-                            scan.exists
-                              ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs font-medium text-ok'
-                              : 'rounded-full bg-warn-soft px-2 py-0.5 text-2xs font-medium text-warn'
-                          }
-                        >
-                          {scan.exists
-                            ? activeMode === 'local'
-                              ? '目录正常 · 当前读取'
-                              : '目录正常'
-                            : '目录不存在'}
-                        </span>
-                      )}
-                      {!scan && scanQuery.isPending && (
-                        <span className="text-xs text-ink-3">正在读取工作目录…</span>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={actionsDisabled}
-                        onClick={handleRescan}
-                      >
-                        {scanQuery.isFetching ? (
-                          <LoaderCircle className="animate-spin" />
-                        ) : (
-                          <RefreshCw />
-                        )}
-                        {scanQuery.isFetching ? '正在扫描…' : '重新扫描'}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={actionsDisabled || openingDir || !scan?.exists}
-                        onClick={() => void handleOpenInputDir()}
-                      >
-                        {openingDir ? <LoaderCircle className="animate-spin" /> : <FolderOpen />}
-                        {openingDir ? '正在打开…' : '打开输入目录'}
-                      </Button>
-                    </div>
-                  </div>
-
-                  {scanQuery.isError && !scan && (
-                    <div
-                      role="alert"
-                      className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/20 bg-danger-soft/50 px-3 py-2 text-xs text-danger"
-                    >
-                      <span>{messageOf(scanQuery.error, '本地目录扫描失败')}</span>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        disabled={actionsDisabled}
-                        onClick={handleRescan}
-                      >
-                        <RefreshCw />
-                        重试
-                      </Button>
-                    </div>
-                  )}
-
-                  {!scan && scanQuery.isPending && (
-                    <div className="mt-3 flex items-center gap-2 text-xs text-ink-3">
-                      <LoaderCircle className="size-3.5 animate-spin" />
-                      正在扫描本地目录…
-                    </div>
-                  )}
-
-                  {scan && !scan.exists && (
-                    <div className="mt-3 rounded-lg border border-warn/25 bg-warn-soft/60 px-3 py-2 text-xs leading-5 text-ink-2">
-                      <p>
-                        目录不存在：<span className="mono">{shortPath(scan.path, 2)}</span>
-                        。请确认设置页的工作目录，或直接上传文件。
-                      </p>
-                      <Link
-                        to="/settings"
-                        className="mt-1 inline-flex text-xs font-medium text-brand hover:underline"
-                      >
-                        去设置页配置工作目录
-                      </Link>
-                    </div>
-                  )}
-
-                  {scan && scan.exists && scan.files.length === 0 && (
-                    <p className="mt-3 rounded-lg border border-hairline bg-white px-3 py-2 text-xs leading-5 text-ink-3">
-                      目录里暂未检测到匹配的表格文件（需匹配 {relationPatternList.join('、')} 与{' '}
-                      {sourceDefs.map((def) => def.title).join(' / ')}
-                      ）。放入文件后点「重新扫描」，或直接上传文件。
-                    </p>
-                  )}
-
-                  {scan && scan.exists && scan.files.length > 0 && (
-                    <div className="mt-3 overflow-hidden rounded-lg border border-hairline bg-white">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-3 py-2 text-2xs text-ink-3">
-                        <span className="inline-flex size-6 items-center justify-center rounded-full bg-brand-soft text-2xs font-semibold text-brand tabular-nums">
-                          {scan.files.length}
-                        </span>
-                        <HintBadge
-                          label="检查状态说明"
-                          content="检查项与检查状态按本地扫描结果和后端预检规则判定：关系表需恰好 1 份；积加「销售表现」/领星「产品表现」通常需 4 个周期文件，数量不符标为周期数异常（预检警告）。"
-                        />
-                      </div>
-                      <div className="max-h-64 overflow-auto">
-                        <table className="w-full table-fixed border-collapse text-left text-xs">
-                          <colgroup>
-                            <col className="w-[27%]" />
-                            <col />
-                            <col className="w-[20%]" />
-                            <col className="w-[16%]" />
-                          </colgroup>
-                          <thead className="sticky top-0 bg-canvas/90 text-2xs font-medium text-ink-3 backdrop-blur">
-                            <tr className="border-b border-hairline">
-                              <th scope="col" className="px-3 py-2 font-medium">
-                                检查项
-                              </th>
-                              <th scope="col" className="px-3 py-2 font-medium">
-                                检查到的文件名
-                              </th>
-                              <th scope="col" className="px-3 py-2 font-medium">
-                                来源 / 类型
-                              </th>
-                              <th scope="col" className="px-3 py-2 font-medium">
-                                检查状态
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-hairline">
-                            {salesFileCheckRows.map((row) => (
-                              <tr
-                                key={row.file.path || row.file.name}
-                                className="hover:bg-canvas/40"
-                              >
-                                <td
-                                  className="truncate px-3 py-2.5 text-ink-2"
-                                  title={row.checkItem}
-                                >
-                                  {row.checkItem}
-                                </td>
-                                <td className="px-3 py-2.5">
-                                  <div
-                                    className="truncate font-medium text-ink-2"
-                                    title={row.file.path || row.file.name}
-                                  >
-                                    {row.file.name}
-                                  </div>
-                                  <div className="mono text-2xs text-ink-3 tabular-nums">
-                                    {fmtBytes(row.file.size_bytes)}
-                                  </div>
-                                </td>
-                                <td className="px-3 py-2.5">
-                                  <div className="flex flex-wrap items-center gap-1">
-                                    {row.sources.map((sourceName) => (
-                                      <span
-                                        key={sourceName}
-                                        title={sourceName}
-                                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs leading-4 font-medium ${sourceBadgeClass()}`}
-                                      >
-                                        {sourceTagLabel(sourceName)}
-                                      </span>
-                                    ))}
-                                  </div>
-                                </td>
-                                <td className="px-3 py-2">
-                                  <span
-                                    title={row.statusHint}
-                                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium whitespace-nowrap ${FILE_STATUS_CLASS[row.statusTone]}`}
-                                  >
-                                    {row.statusLabel}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <input
-                    ref={salesFileInputRef}
-                    type="file"
-                    multiple
-                    accept=".xlsx,.xls,.csv"
-                    className="hidden"
-                    onChange={(event) => void handleSalesFiles(event.target.files)}
+            <>
+              {showLocalScan && (
+                <div className="p-4">
+                  <LocalScanPanel
+                    scan={scan}
+                    isPending={scanQuery.isPending}
+                    isError={scanQuery.isError}
+                    errorMessage={messageOf(scanQuery.error, '本地目录扫描失败')}
+                    isFetching={scanQuery.isFetching}
+                    disabled={activeBusy}
+                    openingDir={openingDir}
+                    matchedCount={scan?.files.length ?? 0}
+                    onRescan={handleRescan}
+                    onOpen={() => void handleOpenInputDir()}
+                    variant="plain"
+                    tableMaxHeightClass={isRelationTable ? 'max-h-[32rem]' : undefined}
                   />
-                  {activeMode === 'upload' && uploadedFiles.length > 0 ? (
-                    <div className="rounded-xl border border-brand-line bg-brand-soft/40 p-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                          当前读取：上传文件（临时）
-                          <span className="rounded-full bg-brand-soft px-2 py-0.5 text-2xs text-brand">
-                            共 {uploadedFiles.length} 个
-                          </span>
-                        </span>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {hasLocalSalesFiles && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={actionsDisabled}
-                              onClick={clearSalesFiles}
-                            >
-                              <FolderOpen />
-                              改用本地目录文件
-                            </Button>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={actionsDisabled}
-                            onClick={() => salesFileInputRef.current?.click()}
-                          >
-                            {uploading ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
-                            {uploading ? '正在上传…' : '重新选择文件'}
-                          </Button>
-                          <button
-                            type="button"
-                            aria-label="移除已上传文件"
-                            disabled={actionsDisabled}
-                            onClick={clearSalesFiles}
-                            className="rounded-lg p-1.5 text-ink-3 hover:bg-danger-soft hover:text-danger disabled:opacity-50"
-                          >
-                            <X className="size-4" />
-                          </button>
-                        </div>
-                      </div>
-                      <p className="mt-2 break-all text-xs leading-5 text-ink-3">
-                        {uploadedFiles.length <= 3
-                          ? uploadedFiles.join('、')
-                          : `${uploadedFiles.slice(0, 3).join('、')} 等 ${uploadedFiles.length} 个文件`}
-                      </p>
-                    </div>
-                  ) : !hasLocalSalesFiles ? (
-                    <div className="rounded-xl border border-dashed border-hairline bg-canvas/60 p-5 text-center">
-                      <p className="text-sm text-ink-2">
-                        选择数据文件，系统会根据文件名自动识别数据源。
-                      </p>
-                      {scan && scan.exists && (
-                        <p className="mt-1 text-xs text-ink-3">
-                          本地目录「{shortPath(scan.path, 2)}
-                          」暂未检测到可用数据源文件，可直接上传文件。
-                        </p>
-                      )}
-                      <Button
-                        className="mt-3"
-                        variant="outline"
-                        disabled={actionsDisabled}
-                        onClick={() => salesFileInputRef.current?.click()}
-                      >
-                        {uploading ? <LoaderCircle className="animate-spin" /> : <FileUp />}
-                        {uploading ? '正在上传…' : '选择并上传文件（可多选）'}
-                      </Button>
-                    </div>
-                  ) : null}
                 </div>
-
-                <div>
-                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-medium">数据源检测</h3>
-                    <span className="text-xs text-ink-3">
-                      {activeMode === 'local' ? '来源：本地工作目录' : '来源：已上传文件'}
-                    </span>
-                  </div>
-                  {detectedKeys.length > 1 && (
-                    <p className="mb-2 text-xs text-ink-3">
-                      检测到多个数据源，请选择本次要处理的数据源。
-                    </p>
-                  )}
-                  <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-canvas/40 px-3.5 py-2.5 text-xs">
-                    <span className="font-medium text-ink-2">关系表</span>
-                    <span
-                      className={
-                        activeRelationFiles.length > 0
-                          ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok'
-                          : 'rounded-full bg-danger-soft px-2 py-0.5 text-2xs text-danger'
-                      }
-                    >
-                      {activeRelationFiles.length > 0 ? '已就绪' : '缺失'}
-                    </span>
-                    <span
-                      className="min-w-0 flex-1 truncate text-ink-3"
-                      title={
-                        activeRelationFiles.length > 0
-                          ? activeRelationFiles.join('、')
-                          : relationPatternList.join('、')
-                      }
-                    >
-                      {activeRelationFiles.length > 0
-                        ? activeRelationFiles.length <= 2
-                          ? activeRelationFiles.join('、')
-                          : `${activeRelationFiles.slice(0, 2).join('、')} 等 ${activeRelationFiles.length} 个`
-                        : `需匹配：${relationPatternList.join('、')}`}
-                    </span>
-                  </div>
-                  <div
-                    role="radiogroup"
-                    aria-label="数据源检测"
-                    className="grid gap-3 sm:grid-cols-2"
-                  >
-                    {sourceDefs.map((def) => {
-                      const matchedFiles = matchedSourceFiles(def)
-                      const recognized = matchedFiles.length > 0
-                      const statusLabel = recognized ? '已就绪' : '缺失'
-                      const selected = selectedSource === def.key
-                      return (
-                        <button
-                          key={def.key}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          disabled={!recognized || actionsDisabled}
-                          onClick={() => {
-                            setInputs((current) => ({ ...current, source: def.key }))
-                            setPreflightResult(null)
-                            setActionError('')
-                          }}
-                          className={
-                            selected
-                              ? 'rounded-xl border border-brand bg-brand-soft/50 p-3.5 text-left transition-colors disabled:opacity-80'
-                              : 'rounded-xl border border-hairline bg-white p-3.5 text-left transition-colors enabled:hover:border-brand/40 disabled:cursor-not-allowed disabled:opacity-80'
-                          }
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-medium">{def.title}</span>
-                            <span
-                              className={
-                                recognized
-                                  ? 'rounded-full bg-ok-soft px-2 py-0.5 text-2xs text-ok'
-                                  : 'rounded-full bg-danger-soft px-2 py-0.5 text-2xs text-danger'
-                              }
-                            >
-                              {statusLabel}
-                            </span>
-                          </div>
-                          {recognized ? (
-                            <p className="mt-2 text-xs leading-5 text-ink-3">
-                              匹配 {matchedFiles.length} 个文件：
-                              {matchedFiles.length <= 2
-                                ? matchedFiles.join('、')
-                                : `${matchedFiles.slice(0, 2).join('、')} 等`}
-                            </p>
-                          ) : (
-                            <p className="mt-2 text-xs leading-5 text-ink-3">
-                              需匹配：{def.patterns.join('、')}
-                            </p>
-                          )}
-                        </button>
-                      )
-                    })}
-                  </div>
+              )}
+              {preflightResult && (
+                <div className="border-t border-hairline px-4 py-3">
+                  <PreflightResult result={preflightResult} />
                 </div>
-
-                {visibleSlots.length > 0 && (
-                  <div className="divide-y divide-hairline rounded-xl border border-hairline">
-                    {visibleSlots.map((slot) => (
-                      <div key={`${app.id}:${slot.id}`} className="p-4">
-                        <SlotField
-                          appId={app.id}
-                          slot={slot}
-                          value={inputs[slot.id]}
-                          error={errors[slot.id]}
-                          onChange={(value) => updateSlot(slot, value)}
-                          onError={(message) => {
-                            setErrors((current) => {
-                              const next = { ...current }
-                              if (message) next[slot.id] = message
-                              else delete next[slot.id]
-                              return next
-                            })
-                            setPreflightResult(null)
-                          }}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <>
-                {showLocalScan && (
-                  <div className={isUnifiedLayout ? 'p-4' : 'border-b border-hairline p-4'}>
-                    <LocalScanPanel
-                      scan={scan}
-                      isPending={scanQuery.isPending}
-                      isError={scanQuery.isError}
-                      errorMessage={messageOf(scanQuery.error, '本地目录扫描失败')}
-                      isFetching={scanQuery.isFetching}
-                      disabled={activeBusy || uploading}
-                      openingDir={openingDir}
-                      matchedCount={scan?.files.length ?? 0}
-                      onRescan={handleRescan}
-                      onOpen={() => void handleOpenInputDir()}
-                      variant={isUnifiedLayout ? 'plain' : 'card'}
-                      tableMaxHeightClass={isRelationTable ? 'max-h-[32rem]' : undefined}
-                    />
-                  </div>
-                )}
-                {isUnifiedLayout && preflightResult && (
-                  <div className="border-t border-hairline px-4 py-3">
-                    <PreflightResult result={preflightResult} />
-                  </div>
-                )}
-                {visibleGenericSlots.length > 0 ? (
-                  <div
-                    className={
-                      isUnifiedLayout
-                        ? 'divide-y divide-hairline border-t border-hairline'
-                        : 'divide-y divide-hairline'
-                    }
-                  >
-                    {visibleGenericSlots.map((slot) => (
-                      <div key={`${app.id}:${slot.id}`} className="p-4">
-                        <SlotField
-                          appId={app.id}
-                          slot={slot}
-                          value={effectiveInputs[slot.id]}
-                          error={errors[slot.id]}
-                          onChange={(value) => updateSlot(slot, value)}
-                          onError={(message) => {
-                            setErrors((current) => {
-                              const next = { ...current }
-                              if (message) next[slot.id] = message
-                              else delete next[slot.id]
-                              return next
-                            })
-                            setPreflightResult(null)
-                          }}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                ) : app.slots.length === 0 ? (
-                  <p className="p-5 text-sm text-ink-3">该应用没有输入项，可直接处理。</p>
-                ) : null}
-              </>
-            )}
+              )}
+              {visibleGenericSlots.length > 0 ? (
+                <div className="divide-y divide-hairline border-t border-hairline">
+                  {visibleGenericSlots.map((slot) => (
+                    <div key={`${app.id}:${slot.id}`} className="p-4">
+                      <SlotField
+                        appId={app.id}
+                        slot={slot}
+                        value={effectiveInputs[slot.id]}
+                        error={errors[slot.id]}
+                        onChange={(value) => updateSlot(slot, value)}
+                        onError={(message) => {
+                          setErrors((current) => {
+                            const next = { ...current }
+                            if (message) next[slot.id] = message
+                            else delete next[slot.id]
+                            return next
+                          })
+                          setPreflightResult(null)
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : app.slots.length === 0 ? (
+                <p className="p-5 text-sm text-ink-3">该应用没有输入项，可直接处理。</p>
+              ) : null}
+            </>
           </section>
         )}
 
@@ -1836,46 +1106,6 @@ function AppWorkspace({ app }: { app: AppSpec }) {
               </div>
             )}
             {runQuery.data && <RunPanel run={runQuery.data} onActionRun={handleActionRun} />}
-          </section>
-        )}
-
-        {!isUnifiedLayout && !isDownloadTemplate && (
-          <section className="surface-card overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
-              <div>
-                <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
-                  03 / 产出表
-                </div>
-                <h2 className="mt-0.5 text-base font-semibold">会生成什么</h2>
-              </div>
-              <FileOutput className="size-4 text-brand" />
-            </div>
-            {app.outputs.length > 0 ? (
-              <div className="divide-y divide-hairline">
-                {app.outputs.map((output) => (
-                  <div key={output.id} className="px-4 py-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-medium">{output.label}</h3>
-                        {output.description && (
-                          <p className="mt-1 text-xs leading-5 text-ink-3">{output.description}</p>
-                        )}
-                      </div>
-                      <span className="rounded-full bg-canvas px-2 py-0.5 text-2xs text-ink-3">
-                        {output.kind || 'result'}
-                      </span>
-                    </div>
-                    {output.filename_pattern && (
-                      <code className="mono mt-2 block truncate rounded-lg bg-canvas px-2 py-1.5 text-2xs text-ink-2">
-                        {output.filename_pattern}
-                      </code>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="p-4 text-sm text-ink-3">该应用未声明产出。</p>
-            )}
           </section>
         )}
 
