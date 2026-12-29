@@ -362,10 +362,11 @@ function AppUnavailable({
         无法打开应用
       </h1>
       <p className="mt-2 text-sm text-ink-3">
-        {id ? `应用「${id}」不存在，或后端暂不可用且不在内置 Mock 中。` : '缺少应用 ID。'}
+        请确认应用 ID 是否正确或后端服务是否可用，也可从左侧选择一个应用。
       </p>
       <details className="mt-2 text-2xs text-ink-3">
-        <summary>技术详情</summary>
+        <summary className="cursor-pointer">技术详情</summary>
+        {id && <p className="mono mt-1 break-all">应用 ID：{id}</p>}
         <p className="mono mt-1 break-all">{message}</p>
       </details>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
