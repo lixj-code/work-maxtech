@@ -22,6 +22,7 @@ from maxtech_backend.specs import MAX_LOGS, AppSpec
 
 KEEP_RUNS = 50
 RUN_RETENTION_DAYS = 30
+CLEANUP_INTERVAL_SEC = 60.0
 SAVE_THROTTLE_SEC = 1.0
 
 __all__ = ["EventBus", "RunStore", "now_iso"]
@@ -77,21 +78,29 @@ def _dir_key(value: Any) -> str:
         return os.path.normcase(os.path.normpath(text))
 
 
-def _remove_output_dir(value: Any) -> bool:
-    """只删 outputs 根目录下由本应用生成的输出目录, 其它路径(工作目录/源数据/暂存)一律不动。"""
+def _try_remove_output_dir(value: Any) -> str:
+    """尝试删除 outputs 根下的生成输出目录。
+
+    返回 ``removed``(已删) / ``missing``(本就不存在) / ``skipped``(不在可删范围, 不删)
+    / ``failed``(删除失败, 如文件被占用; 调用方应保留记录下次重试)。
+    """
     text = str(value or "").strip()
     if not text:
-        return False
+        return "missing"
     try:
         path = Path(text).resolve()
         outputs_root = config_mod.workspace_outputs_dir(None).resolve()
     except (OSError, RuntimeError):
-        return False
-    if not path.is_dir() or path == outputs_root:
-        return False
-    # 输出目录必须是 outputs 根的直接子目录(或位于名为 outputs 的目录下)
-    if path.parent != outputs_root and path.parent.name != config_mod.OUTPUTS_DIR_NAME:
-        return False
+        return "skipped"
+    if path == outputs_root:
+        return "skipped"
+    if not path.exists():
+        return "missing"
+    if not path.is_dir():
+        return "skipped"
+    # 输出目录必须是 outputs 根的直接子目录
+    if path.parent != outputs_root:
+        return "skipped"
     shared = [Path(item) for item in config_mod.load_config().shared_dirs if str(item).strip()]
     # 不能删这些目录本身或其祖先
     protected = (
@@ -106,7 +115,7 @@ def _remove_output_dir(value: Any) -> bool:
         except (OSError, RuntimeError):
             continue
         if path == resolved or path in resolved.parents:
-            return False
+            return "skipped"
     # 不能删暂存/状态/共享目录里的东西(工作目录是 outputs 的祖先, 不在这一组)
     for root in (config_mod.UPLOADS_DIR, config_mod.STATE_DIR, *shared):
         try:
@@ -114,9 +123,9 @@ def _remove_output_dir(value: Any) -> bool:
         except (OSError, RuntimeError):
             continue
         if resolved in path.parents:
-            return False
+            return "skipped"
     shutil.rmtree(path, ignore_errors=True)
-    return not path.exists()
+    return "removed" if not path.exists() else "failed"
 
 
 class RunStore:
@@ -125,6 +134,7 @@ class RunStore:
         self._runs: dict[str, dict[str, Any]] = {}
         self._lock = threading.RLock()
         self._last_save: dict[str, float] = {}
+        self._last_cleanup: float | None = None
 
     # ---------------------------------------------------------- 创建
     def create(
@@ -524,11 +534,13 @@ class RunStore:
     def cleanup_expired(
         self, *, days: int = RUN_RETENTION_DAYS, now: datetime | None = None
     ) -> dict[str, int]:
-        """删除超过保留期的已结束任务: 记录 JSON 与独占的输出目录。
+        """删除超过保留期的已结束任务: 先删独占输出目录, 再删记录 JSON。
 
         共享的输出目录(如领星「下载」子任务沿用父任务目录)只要还有未过期任务引用就保留;
-        输出目录必须位于 outputs 根下且不在工作目录输入区/上传暂存/状态目录里才会被删除。
+        输出目录必须位于 outputs 根下且不在工作目录输入区/上传暂存/状态目录里才会被删除;
+        目录删除失败(如被 Excel 占用)时保留记录, 下次清理重试。
         """
+        self._last_cleanup = time.monotonic()
         if days <= 0:
             return {"removed": 0, "outputs_removed": 0}
         reference = now or datetime.now().astimezone()
@@ -541,8 +553,6 @@ class RunStore:
             for run_id, run in list(self._runs.items()):
                 if _is_expired(run, cutoff):
                     expired[run_id] = run
-                    self._runs.pop(run_id, None)
-                    self._last_save.pop(run_id, None)
         # 磁盘上存在但未加载进内存的过期记录也一并清理
         if runs_dir.exists():
             for path in runs_dir.glob("*.json"):
@@ -555,21 +565,19 @@ class RunStore:
                     continue
                 if isinstance(run, dict) and _is_expired(run, cutoff):
                     expired[run_id] = run
-        for run_id in expired:
-            try:
-                (runs_dir / f"{run_id}.json").unlink(missing_ok=True)
-            except OSError:
-                pass
-        # 仍被保留记录引用的输出目录不能删
+        # 仍被保留(未过期)记录引用的输出目录不能删
         kept_dirs: set[str] = set()
         with self._lock:
-            kept_runs = list(self._runs.values())
+            kept_runs = [run for run_id, run in self._runs.items() if run_id not in expired]
         for run in kept_runs:
             key = _dir_key(run.get("output_dir"))
             if key:
                 kept_dirs.add(key)
         if runs_dir.exists():
             for path in runs_dir.glob("*.json"):
+                run_id = path.stem
+                if run_id in expired:
+                    continue
                 try:
                     run = json.loads(path.read_text(encoding="utf-8"))
                 except (OSError, ValueError):
@@ -578,13 +586,44 @@ class RunStore:
                     key = _dir_key(run.get("output_dir"))
                     if key:
                         kept_dirs.add(key)
-        outputs_removed = 0
-        seen: set[str] = set()
+        # 按输出目录分组: 同一目录被多条过期记录引用时一起删, 删失败则都保留记录
+        by_dir: dict[str, list[dict[str, Any]]] = {}
+        removable: list[dict[str, Any]] = []
         for run in expired.values():
             key = _dir_key(run.get("output_dir"))
-            if not key or key in seen or key in kept_dirs:
+            if not key or key in kept_dirs:
+                removable.append(run)
+            else:
+                by_dir.setdefault(key, []).append(run)
+        outputs_removed = 0
+        for runs in by_dir.values():
+            outcome = _try_remove_output_dir(runs[0].get("output_dir"))
+            if outcome == "failed":
                 continue
-            seen.add(key)
-            if _remove_output_dir(run.get("output_dir")):
+            if outcome == "removed":
                 outputs_removed += 1
-        return {"removed": len(expired), "outputs_removed": outputs_removed}
+            removable.extend(runs)
+        removable_ids = [run["run_id"] for run in removable]
+        with self._lock:
+            for run_id in removable_ids:
+                self._runs.pop(run_id, None)
+                self._last_save.pop(run_id, None)
+        for run_id in removable_ids:
+            try:
+                (runs_dir / f"{run_id}.json").unlink(missing_ok=True)
+            except OSError:
+                pass
+        return {"removed": len(removable_ids), "outputs_removed": outputs_removed}
+
+    def cleanup_expired_throttled(
+        self,
+        *,
+        days: int = RUN_RETENTION_DAYS,
+        interval_sec: float = CLEANUP_INTERVAL_SEC,
+        now: datetime | None = None,
+    ) -> dict[str, int]:
+        """按时间间隔节流的清理, 供高频查询接口使用。"""
+        last = self._last_cleanup
+        if last is not None and time.monotonic() - last < interval_sec:
+            return {"removed": 0, "outputs_removed": 0}
+        return self.cleanup_expired(days=days, now=now)

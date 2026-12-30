@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -121,26 +121,29 @@ def test_api_runs_date_filter(env: dict[str, Any]) -> None:
     runtime = Runtime(Config(workspace=str(env["workspace"]), max_concurrent=2))
     deps_mod.set_runtime(runtime)
     try:
+        # 用相对当前时间造数据, 避免被 GET /api/runs 触发的 30 天清理当成过期记录
+        day = (datetime.now().astimezone() - timedelta(days=2)).date()
+        next_day = day + timedelta(days=1)
         _add_run(
             runtime.store,
             "old-day",
             _make_output_dir(env, "old-day"),
-            created_at=datetime(2026, 12, 1, 10, 0).astimezone(),
+            created_at=datetime.combine(day, time(10, 0)).astimezone(),
         )
         _add_run(
             runtime.store,
             "next-day",
             _make_output_dir(env, "next-day"),
-            created_at=datetime(2026, 12, 2, 10, 0).astimezone(),
+            created_at=datetime.combine(next_day, time(10, 0)).astimezone(),
         )
         client = TestClient(fastapi_app)
-        response = client.get("/api/runs?date_from=2026-12-01&date_to=2026-12-01")
+        response = client.get(f"/api/runs?date_from={day}&date_to={day}")
         assert response.status_code == 200
         body = response.json()
         assert body["total"] == 1
         assert [item["run_id"] for item in body["runs"]] == ["old-day"]
 
-        invalid = client.get("/api/runs?date_from=2026-12-02&date_to=2026-12-01")
+        invalid = client.get(f"/api/runs?date_from={next_day}&date_to={day}")
         assert invalid.status_code == 400
         assert invalid.json()["error"]["code"] == "E_INVALID_BODY"
     finally:
@@ -230,6 +233,10 @@ def test_cleanup_expired_never_deletes_protected_dirs(env: dict[str, Any]) -> No
     arbitrary_dir = env["tmp_path"] / "user-folder"
     arbitrary_dir.mkdir(parents=True, exist_ok=True)
     (arbitrary_dir / "data.txt").write_text("keep", encoding="utf-8")
+    # 名字叫 outputs 但不是当前 outputs 根的子目录, 也不应删除
+    other_outputs = env["tmp_path"] / "other" / "outputs" / "run"
+    other_outputs.mkdir(parents=True, exist_ok=True)
+    (other_outputs / "data.txt").write_text("keep", encoding="utf-8")
 
     for run_id, output_dir in (
         ("root", workspace),
@@ -237,17 +244,75 @@ def test_cleanup_expired_never_deletes_protected_dirs(env: dict[str, Any]) -> No
         ("uploads", env["uploads_dir"]),
         ("state", env["state"]),
         ("arbitrary", arbitrary_dir),
+        ("other-outputs", other_outputs),
     ):
         _add_run(store, run_id, output_dir, created_at=old_time, status="succeeded")
 
     result = store.cleanup_expired(now=now)
-    assert result["removed"] == 5
+    assert result["removed"] == 6
     assert result["outputs_removed"] == 0
     assert source_file.exists()
     assert upload_file.exists()
     assert (arbitrary_dir / "data.txt").exists()
+    assert (other_outputs / "data.txt").exists()
     assert env["uploads_dir"].is_dir()
     assert env["state"].is_dir()
+
+
+def test_cleanup_expired_retries_when_output_dir_removal_fails(
+    env: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from maxtech_backend import store as store_mod
+
+    store = _new_store()
+    now = datetime(2026, 12, 30, 12, 0).astimezone()
+    old_dir = _make_output_dir(env, "locked-run")
+    _add_run(
+        store,
+        "locked",
+        old_dir,
+        created_at=now - timedelta(days=RUN_RETENTION_DAYS + 1),
+        status="succeeded",
+    )
+    real_rmtree = store_mod.shutil.rmtree
+    monkeypatch.setattr(store_mod.shutil, "rmtree", lambda *_args, **_kwargs: None)
+
+    result = store.cleanup_expired(now=now)
+    assert result == {"removed": 0, "outputs_removed": 0}
+    assert store.get("locked") is not None
+    assert (env["runs_dir"] / "locked.json").exists()
+    assert old_dir.is_dir()
+
+    # 目录不再被占用后, 下一次清理重试成功并删掉记录
+    monkeypatch.setattr(store_mod.shutil, "rmtree", real_rmtree)
+    result = store.cleanup_expired(now=now)
+    assert result == {"removed": 1, "outputs_removed": 1}
+    assert store.get("locked") is None
+    assert not (env["runs_dir"] / "locked.json").exists()
+    assert not old_dir.exists()
+
+
+def test_cleanup_expired_throttled_skips_within_interval(env: dict[str, Any]) -> None:
+    store = _new_store()
+    now = datetime(2026, 12, 30, 12, 0).astimezone()
+    old_time = now - timedelta(days=RUN_RETENTION_DAYS + 1)
+    _add_run(
+        store, "old1", _make_output_dir(env, "old1"), created_at=old_time, status="succeeded"
+    )
+    assert store.cleanup_expired_throttled(now=now) == {"removed": 1, "outputs_removed": 1}
+
+    _add_run(
+        store, "old2", _make_output_dir(env, "old2"), created_at=old_time, status="succeeded"
+    )
+    # 同一间隔内再次查询不重复扫盘
+    assert store.cleanup_expired_throttled(now=now) == {"removed": 0, "outputs_removed": 0}
+    assert store.get("old2") is not None
+    # 间隔过后恢复清理
+    assert store.cleanup_expired_throttled(now=now, interval_sec=0) == {
+        "removed": 1,
+        "outputs_removed": 1,
+    }
+    assert store.get("old2") is None
 
 
 def test_startup_cleans_expired_records_from_disk(env: dict[str, Any]) -> None:

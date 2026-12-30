@@ -281,7 +281,7 @@ def list_runs(
         raise ApiError("E_INVALID_BODY", "date_from 不能晚于 date_to")
     statuses = [item.strip() for item in status.split(",") if item.strip()] if status else None
     store = get_runtime().store
-    store.cleanup_expired()
+    store.cleanup_expired_throttled()
     total, runs = store.list(
         status=statuses,
         app_id=app_id,

@@ -34,9 +34,9 @@ class Runtime:
 
     def startup(self) -> dict[str, Any]:
         config_mod.ensure_state_dirs()
-        expired = self.store.cleanup_expired()
         loaded = self.store.load()
         interrupted = self.store.mark_interrupted()
+        expired = self.store.cleanup_expired()
         cleaned = inputs_mod.cleanup_expired(self.config.upload_expire_hours)
         return {
             "loaded": loaded,
