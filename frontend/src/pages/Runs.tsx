@@ -113,6 +113,36 @@ export default function Runs() {
     }
   }
 
+  const refreshClearActions = (
+    <div className="flex items-center gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={runsQuery.isFetching}
+        onClick={() => void runsQuery.refetch()}
+      >
+        {runsQuery.isFetching ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
+        刷新
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={clearing || runs.length === 0}
+        onClick={() => {
+          setConfirmingClear(true)
+          setClearError(null)
+          setClearMessage(null)
+        }}
+        className="text-danger hover:bg-danger-soft hover:border-danger/25"
+      >
+        <Trash2 />
+        清空
+      </Button>
+    </div>
+  )
+
   return (
     <div>
       <section className="mb-5 flex flex-wrap items-start justify-between gap-3">
@@ -123,33 +153,6 @@ export default function Runs() {
             </h1>
             <MockBadge />
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={runsQuery.isFetching}
-            onClick={() => void runsQuery.refetch()}
-          >
-            {runsQuery.isFetching ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
-            刷新
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={clearing || runs.length === 0}
-            onClick={() => {
-              setConfirmingClear(true)
-              setClearError(null)
-              setClearMessage(null)
-            }}
-            className="text-danger hover:bg-danger-soft hover:border-danger/25"
-          >
-            <Trash2 />
-            清空
-          </Button>
         </div>
       </section>
 
@@ -277,75 +280,80 @@ export default function Runs() {
         </section>
       )}
 
+      {(runsQuery.isPending || runsQuery.isError || runs.length === 0) && refreshClearActions}
+
       {!runsQuery.isPending && !runsQuery.isError && runs.length > 0 && (
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
-          <section className="surface-card overflow-hidden" aria-label="运行列表">
-            {actionError && (
-              <div className="border-b border-danger/20 bg-danger-soft/50 px-4 py-2 text-xs text-danger">
-                {actionError}
-              </div>
-            )}
-            {filteredRuns.length === 0 ? (
-              <div className="px-5 py-12 text-center text-sm text-ink-3">当前筛选下没有任务</div>
-            ) : (
-              <ul className="divide-y divide-hairline">
-                {filteredRuns.map((run) => {
-                  const selected = run.run_id === selectedId
-                  return (
-                    <li key={run.run_id} className={selected ? 'bg-brand-soft/40' : 'bg-white'}>
-                      <div className="flex items-center gap-2 p-2.5">
-                        <button
-                          type="button"
-                          onClick={() => selectRun(run.run_id)}
-                          aria-pressed={selected}
-                          className="min-w-0 flex-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate text-sm font-medium text-ink">
-                              {runTitle(run)}
-                            </span>
-                            <RunStatusBadge status={run.status} />
-                          </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-ink-3">
-                            <span>{fmtTime(run.created_at ?? '')}</span>
-                            <span>耗时 {fmtDur(run.elapsed_sec)}</span>
-                            {(run.artifact_count ?? run.artifacts?.length ?? 0) > 0 && (
-                              <span>{run.artifact_count ?? run.artifacts?.length} 个产物</span>
-                            )}
-                          </div>
-                        </button>
-                        {(run.actions ?? []).map((action) => (
-                          <Button
-                            key={action.id}
+          <div className="flex min-w-0 flex-col gap-3">
+            <section className="surface-card overflow-hidden" aria-label="运行列表">
+              {actionError && (
+                <div className="border-b border-danger/20 bg-danger-soft/50 px-4 py-2 text-xs text-danger">
+                  {actionError}
+                </div>
+              )}
+              {filteredRuns.length === 0 ? (
+                <div className="px-5 py-12 text-center text-sm text-ink-3">当前筛选下没有任务</div>
+              ) : (
+                <ul className="divide-y divide-hairline">
+                  {filteredRuns.map((run) => {
+                    const selected = run.run_id === selectedId
+                    return (
+                      <li key={run.run_id} className={selected ? 'bg-brand-soft/40' : 'bg-white'}>
+                        <div className="flex items-center gap-2 p-2.5">
+                          <button
                             type="button"
-                            size="xs"
-                            disabled={actionBusy !== null}
-                            title={action.hint || action.label}
-                            onClick={() => void handleRunAction(run.run_id, action)}
+                            onClick={() => selectRun(run.run_id)}
+                            aria-pressed={selected}
+                            className="min-w-0 flex-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
                           >
-                            {actionBusy === `${run.run_id}:${action.id}` ? (
-                              <LoaderCircle className="animate-spin" />
-                            ) : null}
-                            {action.label}
-                          </Button>
-                        ))}
-                        {run.app_id && (
-                          <Link
-                            to={`/apps/${encodeURIComponent(run.app_id)}`}
-                            aria-label={`打开应用 ${runTitle(run)}`}
-                            title="打开应用"
-                            className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-3 hover:bg-canvas hover:text-brand"
-                          >
-                            <ExternalLink className="size-3.5" />
-                          </Link>
-                        )}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </section>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-medium text-ink">
+                                {runTitle(run)}
+                              </span>
+                              <RunStatusBadge status={run.status} />
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-ink-3">
+                              <span>{fmtTime(run.created_at ?? '')}</span>
+                              <span>耗时 {fmtDur(run.elapsed_sec)}</span>
+                              {(run.artifact_count ?? run.artifacts?.length ?? 0) > 0 && (
+                                <span>{run.artifact_count ?? run.artifacts?.length} 个产物</span>
+                              )}
+                            </div>
+                          </button>
+                          {(run.actions ?? []).map((action) => (
+                            <Button
+                              key={action.id}
+                              type="button"
+                              size="xs"
+                              disabled={actionBusy !== null}
+                              title={action.hint || action.label}
+                              onClick={() => void handleRunAction(run.run_id, action)}
+                            >
+                              {actionBusy === `${run.run_id}:${action.id}` ? (
+                                <LoaderCircle className="animate-spin" />
+                              ) : null}
+                              {action.label}
+                            </Button>
+                          ))}
+                          {run.app_id && (
+                            <Link
+                              to={`/apps/${encodeURIComponent(run.app_id)}`}
+                              aria-label={`打开应用 ${runTitle(run)}`}
+                              title="打开应用"
+                              className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-3 hover:bg-canvas hover:text-brand"
+                            >
+                              <ExternalLink className="size-3.5" />
+                            </Link>
+                          )}
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+            {refreshClearActions}
+          </div>
 
           <section className="surface-card min-w-0 p-4 sm:p-5" aria-label="运行详情">
             {selectedId ? (
