@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import threading
 import time
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,7 @@ from maxtech_backend.run_view import now_iso, public_run, summary_run
 from maxtech_backend.specs import MAX_LOGS, AppSpec
 
 KEEP_RUNS = 50
+RUN_RETENTION_DAYS = 30
 SAVE_THROTTLE_SEC = 1.0
 
 __all__ = ["EventBus", "RunStore", "now_iso"]
@@ -27,6 +29,94 @@ __all__ = ["EventBus", "RunStore", "now_iso"]
 
 def _runs_dir() -> Path:
     return config_mod.RUNS_DIR
+
+
+def _parse_iso(value: Any) -> datetime | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.astimezone()
+    return parsed
+
+
+def _in_date_range(
+    created_at: Any, date_from: date | None, date_to: date | None
+) -> bool:
+    parsed = _parse_iso(created_at)
+    if parsed is None:
+        return False
+    day = parsed.date()
+    if date_from is not None and day < date_from:
+        return False
+    if date_to is not None and day > date_to:
+        return False
+    return True
+
+
+def _is_expired(run: dict[str, Any], cutoff: datetime) -> bool:
+    if run.get("status") in ("pending", "running"):
+        return False
+    created = _parse_iso(run.get("created_at"))
+    if created is None:
+        return False
+    return created < cutoff
+
+
+def _dir_key(value: Any) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    try:
+        return os.path.normcase(str(Path(text).resolve()))
+    except (OSError, RuntimeError):
+        return os.path.normcase(os.path.normpath(text))
+
+
+def _remove_output_dir(value: Any) -> bool:
+    """只删 outputs 根目录下由本应用生成的输出目录, 其它路径(工作目录/源数据/暂存)一律不动。"""
+    text = str(value or "").strip()
+    if not text:
+        return False
+    try:
+        path = Path(text).resolve()
+        outputs_root = config_mod.workspace_outputs_dir(None).resolve()
+    except (OSError, RuntimeError):
+        return False
+    if not path.is_dir() or path == outputs_root:
+        return False
+    # 输出目录必须是 outputs 根的直接子目录(或位于名为 outputs 的目录下)
+    if path.parent != outputs_root and path.parent.name != config_mod.OUTPUTS_DIR_NAME:
+        return False
+    shared = [Path(item) for item in config_mod.load_config().shared_dirs if str(item).strip()]
+    # 不能删这些目录本身或其祖先
+    protected = (
+        config_mod.workspace_root(None),
+        config_mod.UPLOADS_DIR,
+        config_mod.STATE_DIR,
+        *shared,
+    )
+    for root in protected:
+        try:
+            resolved = root.resolve()
+        except (OSError, RuntimeError):
+            continue
+        if path == resolved or path in resolved.parents:
+            return False
+    # 不能删暂存/状态/共享目录里的东西(工作目录是 outputs 的祖先, 不在这一组)
+    for root in (config_mod.UPLOADS_DIR, config_mod.STATE_DIR, *shared):
+        try:
+            resolved = root.resolve()
+        except (OSError, RuntimeError):
+            continue
+        if resolved in path.parents:
+            return False
+    shutil.rmtree(path, ignore_errors=True)
+    return not path.exists()
 
 
 class RunStore:
@@ -118,6 +208,8 @@ class RunStore:
         *,
         status: list[str] | None = None,
         app_id: str | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
         limit: int = 20,
         offset: int = 0,
     ) -> tuple[int, list[dict[str, Any]]]:
@@ -127,6 +219,12 @@ class RunStore:
             items = [item for item in items if item["status"] in status]
         if app_id:
             items = [item for item in items if item["app_id"] == app_id]
+        if date_from is not None or date_to is not None:
+            items = [
+                item
+                for item in items
+                if _in_date_range(item.get("created_at"), date_from, date_to)
+            ]
         items.sort(key=lambda item: item["created_at"], reverse=True)
         total = len(items)
         page = items[offset : offset + limit]
@@ -422,3 +520,71 @@ class RunStore:
                     (_runs_dir() / f"{run_id}.json").unlink(missing_ok=True)
                 except OSError:
                     pass
+
+    def cleanup_expired(
+        self, *, days: int = RUN_RETENTION_DAYS, now: datetime | None = None
+    ) -> dict[str, int]:
+        """删除超过保留期的已结束任务: 记录 JSON 与独占的输出目录。
+
+        共享的输出目录(如领星「下载」子任务沿用父任务目录)只要还有未过期任务引用就保留;
+        输出目录必须位于 outputs 根下且不在工作目录输入区/上传暂存/状态目录里才会被删除。
+        """
+        if days <= 0:
+            return {"removed": 0, "outputs_removed": 0}
+        reference = now or datetime.now().astimezone()
+        if reference.tzinfo is None:
+            reference = reference.astimezone()
+        cutoff = reference - timedelta(days=days)
+        runs_dir = _runs_dir()
+        expired: dict[str, dict[str, Any]] = {}
+        with self._lock:
+            for run_id, run in list(self._runs.items()):
+                if _is_expired(run, cutoff):
+                    expired[run_id] = run
+                    self._runs.pop(run_id, None)
+                    self._last_save.pop(run_id, None)
+        # 磁盘上存在但未加载进内存的过期记录也一并清理
+        if runs_dir.exists():
+            for path in runs_dir.glob("*.json"):
+                run_id = path.stem
+                if run_id in expired:
+                    continue
+                try:
+                    run = json.loads(path.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                if isinstance(run, dict) and _is_expired(run, cutoff):
+                    expired[run_id] = run
+        for run_id in expired:
+            try:
+                (runs_dir / f"{run_id}.json").unlink(missing_ok=True)
+            except OSError:
+                pass
+        # 仍被保留记录引用的输出目录不能删
+        kept_dirs: set[str] = set()
+        with self._lock:
+            kept_runs = list(self._runs.values())
+        for run in kept_runs:
+            key = _dir_key(run.get("output_dir"))
+            if key:
+                kept_dirs.add(key)
+        if runs_dir.exists():
+            for path in runs_dir.glob("*.json"):
+                try:
+                    run = json.loads(path.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                if isinstance(run, dict):
+                    key = _dir_key(run.get("output_dir"))
+                    if key:
+                        kept_dirs.add(key)
+        outputs_removed = 0
+        seen: set[str] = set()
+        for run in expired.values():
+            key = _dir_key(run.get("output_dir"))
+            if not key or key in seen or key in kept_dirs:
+                continue
+            seen.add(key)
+            if _remove_output_dir(run.get("output_dir")):
+                outputs_removed += 1
+        return {"removed": len(expired), "outputs_removed": outputs_removed}
