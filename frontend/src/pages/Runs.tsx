@@ -1,17 +1,9 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
-import {
-  CircleAlert,
-  ExternalLink,
-  History,
-  LoaderCircle,
-  RefreshCw,
-  Trash2,
-  X,
-} from 'lucide-react'
+import { CircleAlert, ExternalLink, History, LoaderCircle, RefreshCw } from 'lucide-react'
 
-import { clearRuns, listRuns, runAction } from '@/api'
+import { listRuns, runAction } from '@/api'
 import type { Run, RunActionSpec } from '@/api/types'
 import { RunPanel } from '@/components/RunPanel'
 import { RunStatusBadge } from '@/components/RunStatusBadge'
@@ -52,10 +44,6 @@ export default function Runs() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [filter, setFilter] = useState<StatusFilter>('all')
   const [dateFilter, setDateFilter] = useState('')
-  const [confirmingClear, setConfirmingClear] = useState(false)
-  const [clearing, setClearing] = useState(false)
-  const [clearError, setClearError] = useState<string | null>(null)
-  const [clearMessage, setClearMessage] = useState<string | null>(null)
   const [actionBusy, setActionBusy] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -105,104 +93,10 @@ export default function Runs() {
     const next = new URLSearchParams(searchParams)
     next.set('run_id', id)
     setSearchParams(next, { replace: true })
-    setClearMessage(null)
   }
-
-  const handleClear = async () => {
-    setClearing(true)
-    setClearError(null)
-    setClearMessage(null)
-    try {
-      const result = await clearRuns()
-      await queryClient.invalidateQueries({ queryKey: ['runs'] })
-      const next = new URLSearchParams(searchParams)
-      next.delete('run_id')
-      setSearchParams(next, { replace: true })
-      setConfirmingClear(false)
-      setClearMessage(`已清空 ${result.cleared} 条历史记录`)
-    } catch (cause) {
-      setClearError(errorText(cause, '清空运行记录失败'))
-    } finally {
-      setClearing(false)
-    }
-  }
-
-  const refreshClearActions = (
-    <div className="flex items-center gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={runsQuery.isFetching}
-        onClick={() => void runsQuery.refetch()}
-      >
-        {runsQuery.isFetching ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
-        刷新
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={clearing || runs.length === 0}
-        onClick={() => {
-          setConfirmingClear(true)
-          setClearError(null)
-          setClearMessage(null)
-        }}
-        className="text-danger hover:bg-danger-soft hover:border-danger/25"
-      >
-        <Trash2 />
-        清空
-      </Button>
-    </div>
-  )
 
   return (
     <div>
-      {(confirmingClear || clearError || clearMessage) && (
-        <div
-          className={
-            clearError
-              ? 'mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/25 bg-danger-soft/50 px-3 py-2 text-sm text-danger'
-              : 'mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-white px-3 py-2 text-sm text-ink-2'
-          }
-        >
-          {clearError ? (
-            <span className="flex items-center gap-2">
-              <CircleAlert className="size-4 shrink-0" />
-              {clearError}
-            </span>
-          ) : confirmingClear ? (
-            <span>清空会删除已结束的历史记录，正在运行的任务不受影响。确认清空？</span>
-          ) : (
-            <span>{clearMessage}</span>
-          )}
-          {confirmingClear && (
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                disabled={clearing}
-                onClick={() => setConfirmingClear(false)}
-              >
-                取消
-              </Button>
-              <Button
-                type="button"
-                size="xs"
-                disabled={clearing}
-                onClick={() => void handleClear()}
-                className="bg-danger text-white hover:bg-danger/90"
-              >
-                {clearing ? <LoaderCircle className="animate-spin" /> : <Trash2 />}
-                确认清空
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <SelectDropdown
           label="按状态筛选"
@@ -221,18 +115,6 @@ export default function Runs() {
             dateFilter ? `仅显示 ${dateFilter} 创建的任务` : '按创建日期筛选（仅保留最近 30 天）'
           }
         />
-        {dateFilter && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setDateFilter('')}
-            aria-label="清除日期筛选"
-          >
-            <X />
-            清除日期
-          </Button>
-        )}
       </div>
 
       {runsQuery.isPending && (
@@ -282,8 +164,6 @@ export default function Runs() {
             </Button>
           </section>
         ))}
-
-      {(runsQuery.isPending || runsQuery.isError || runs.length === 0) && refreshClearActions}
 
       {!runsQuery.isPending && !runsQuery.isError && runs.length > 0 && (
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
@@ -355,21 +235,20 @@ export default function Runs() {
                 </ul>
               )}
             </section>
-            {refreshClearActions}
           </div>
 
           <section className="surface-card min-w-0 p-4 sm:p-5" aria-label="运行详情">
             {selectedId ? (
               <>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-hairline pb-3">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
-                      任务详情
-                    </span>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-hairline pb-3.5">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <span className="text-sm font-semibold text-ink">任务详情</span>
                     {selectedRun && (
                       <>
-                        <span className="mono text-2xs text-ink-3">{selectedRun.run_id}</span>
-                        <span className="text-2xs text-ink-3">
+                        <span className="mono rounded-md bg-canvas px-1.5 py-0.5 text-2xs text-ink-3">
+                          {selectedRun.run_id}
+                        </span>
+                        <span className="text-2xs text-ink-3 tabular-nums">
                           耗时 {fmtDur(selectedRun.elapsed_sec)}
                         </span>
                       </>
