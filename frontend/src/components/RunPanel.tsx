@@ -170,11 +170,11 @@ export function RunPanel({ run, className, showHeaderMeta = true, onActionRun }:
       )}
 
       <div className="mt-4">
-        <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
-          <span className="font-medium text-ink-2">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <span className="text-xs font-medium text-ink-2">
             {label || (active ? '正在处理' : '处理进度')}
           </span>
-          <span className="mono text-2xs text-ink-3">
+          <span className="mono text-2xs text-ink-3 tabular-nums">
             {percent === null ? (indeterminate ? '处理中' : '—') : `${Math.round(percent)}%`}
           </span>
         </div>
@@ -187,7 +187,7 @@ export function RunPanel({ run, className, showHeaderMeta = true, onActionRun }:
           aria-valuetext={
             percent === null ? (indeterminate ? '处理中' : '暂无进度') : `${Math.round(percent)}%`
           }
-          className="h-2 overflow-hidden rounded-full bg-black/[0.06]"
+          className="h-1.5 overflow-hidden rounded-full bg-black/[0.06]"
         >
           <div
             className={`h-full rounded-full bg-brand transition-[width] duration-300 ${
@@ -227,7 +227,10 @@ export function RunPanel({ run, className, showHeaderMeta = true, onActionRun }:
       )}
 
       {stages.length > 0 && (
-        <ol className="mt-4 space-y-1" aria-label="处理步骤">
+        <ol
+          className="mt-4 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-canvas/40"
+          aria-label="处理步骤"
+        >
           {stages.map((stage) => {
             const done = stage.status === 'succeeded' || stage.status === 'done'
             const failed = stage.status === 'failed'
@@ -242,9 +245,9 @@ export function RunPanel({ run, className, showHeaderMeta = true, onActionRun }:
             return (
               <li
                 key={stage.id}
-                className="flex items-center justify-between gap-3 text-2xs leading-4"
+                className="flex items-center justify-between gap-3 px-3 py-2 text-xs leading-4"
               >
-                <span className="flex min-w-0 items-center gap-1.5">
+                <span className="flex min-w-0 items-center gap-2">
                   <span
                     className={`size-1.5 shrink-0 rounded-full ${
                       done || failed || running ? 'bg-current' : 'bg-line'
@@ -253,7 +256,9 @@ export function RunPanel({ run, className, showHeaderMeta = true, onActionRun }:
                   />
                   <span className="truncate text-ink-2">{stage.label || stage.id}</span>
                 </span>
-                <span className={`shrink-0 ${tone}`}>{stageStatusLabel(stage.status)}</span>
+                <span className={`shrink-0 text-2xs ${tone}`}>
+                  {stageStatusLabel(stage.status)}
+                </span>
               </li>
             )
           })}
@@ -261,8 +266,8 @@ export function RunPanel({ run, className, showHeaderMeta = true, onActionRun }:
       )}
 
       {(artifacts.length > 0 || run.output_dir) && (
-        <section className="mt-4" aria-label="产物">
-          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+        <section className="mt-5" aria-label="产物">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
             <h3 className="text-xs font-medium text-ink-2">产物</h3>
             <Button
               type="button"
@@ -283,7 +288,7 @@ export function RunPanel({ run, className, showHeaderMeta = true, onActionRun }:
                   <col className="w-28" />
                   <col className="w-24" />
                 </colgroup>
-                <thead className="text-2xs text-ink-3">
+                <thead className="bg-canvas/60 text-2xs text-ink-3">
                   <tr className="border-b border-hairline">
                     <th scope="col" className="px-3 py-2 font-medium">
                       表名
@@ -303,7 +308,7 @@ export function RunPanel({ run, className, showHeaderMeta = true, onActionRun }:
                     return (
                       <tr
                         key={id || `${artifact.filename}-${index}`}
-                        className="hover:bg-canvas/40"
+                        className="hover:bg-canvas/50"
                       >
                         <td className="px-3 py-2.5">
                           <span
@@ -347,18 +352,18 @@ export function RunPanel({ run, className, showHeaderMeta = true, onActionRun }:
         </section>
       )}
 
-      <section className="mt-4" aria-label="运行日志">
-        <div className="mb-1.5 flex items-center justify-between">
+      <section className="mt-5" aria-label="运行日志">
+        <div className="mb-2 flex items-center justify-between">
           <h3 className="text-xs font-medium text-ink-2">日志</h3>
-          <span className="text-2xs text-ink-3">{logs.length} 条</span>
+          <span className="text-2xs text-ink-3 tabular-nums">{logs.length} 条</span>
         </div>
-        <div className="max-h-72 overflow-auto rounded-xl border border-hairline bg-[#1d1d1f] p-3 text-xs leading-relaxed text-white/90">
+        <div className="max-h-72 overflow-auto rounded-xl border border-hairline bg-[#1d1d1f] p-3 font-mono text-xs leading-5 text-white/90">
           {logs.length === 0 ? (
             <p className="text-slate-400">暂无日志</p>
           ) : (
             logs.map((log, index) => (
-              <div key={`${log.seq ?? 'log'}-${index}`} className="flex gap-2 font-mono">
-                <span className="shrink-0 text-slate-500">
+              <div key={`${log.seq ?? 'log'}-${index}`} className="flex gap-2">
+                <span className="shrink-0 text-slate-500 tabular-nums select-none">
                   {log.ts?.slice(11, 19) || String(index + 1).padStart(2, '0')}
                 </span>
                 <span
