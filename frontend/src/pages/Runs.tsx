@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
-import { CircleAlert, ExternalLink, History, LoaderCircle, RefreshCw } from 'lucide-react'
+import { AppWindow, CircleAlert, History, LoaderCircle, RefreshCw } from 'lucide-react'
 
 import { listRuns, runAction } from '@/api'
 import type { Run, RunActionSpec } from '@/api/types'
@@ -12,7 +12,7 @@ import { DatePicker } from '@/components/ui/date-picker'
 import { SelectDropdown } from '@/components/ui/select-dropdown'
 import { useRunStream } from '@/hooks/queries'
 import { fmtDur, fmtTime } from '@/lib/format'
-import { isRunActive } from '@/lib/run'
+import { isRunActive, runStatusLabel } from '@/lib/run'
 
 type StatusFilter = 'all' | 'queued' | 'running' | 'succeeded' | 'failed' | 'canceled'
 
@@ -180,54 +180,70 @@ export default function Runs() {
                 <ul className="divide-y divide-hairline">
                   {filteredRuns.map((run) => {
                     const selected = run.run_id === selectedId
+                    const artifactCount = run.artifact_count ?? run.artifacts?.length ?? 0
+                    const actions = run.actions ?? []
+                    const meta = [
+                      fmtTime(run.created_at ?? ''),
+                      `耗时 ${fmtDur(run.elapsed_sec)}`,
+                      ...(artifactCount > 0 ? [`${artifactCount} 个产物`] : []),
+                    ]
                     return (
                       <li key={run.run_id} className={selected ? 'bg-brand-soft/40' : 'bg-white'}>
-                        <div className="flex items-center gap-2 p-2.5">
+                        <div className="flex items-center gap-3 px-3 py-2.5">
                           <button
                             type="button"
                             onClick={() => selectRun(run.run_id)}
                             aria-pressed={selected}
+                            aria-label={`查看任务 ${runTitle(run)} ${runStatusLabel(run.status)}`}
                             className="min-w-0 flex-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
                           >
-                            <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
                               <span className="truncate text-sm font-medium text-ink">
                                 {runTitle(run)}
                               </span>
                               <RunStatusBadge status={run.status} />
                             </div>
-                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-ink-3">
-                              <span>{fmtTime(run.created_at ?? '')}</span>
-                              <span>耗时 {fmtDur(run.elapsed_sec)}</span>
-                              {(run.artifact_count ?? run.artifacts?.length ?? 0) > 0 && (
-                                <span>{run.artifact_count ?? run.artifacts?.length} 个产物</span>
-                              )}
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-2xs text-ink-3 tabular-nums">
+                              {meta.map((item, index) => (
+                                <span key={item} className="inline-flex items-center gap-2.5">
+                                  {index > 0 && (
+                                    <span
+                                      className="size-0.5 rounded-full bg-line"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  {item}
+                                </span>
+                              ))}
                             </div>
                           </button>
-                          {(run.actions ?? []).map((action) => (
-                            <Button
-                              key={action.id}
-                              type="button"
-                              size="xs"
-                              disabled={actionBusy !== null}
-                              title={action.hint || action.label}
-                              onClick={() => void handleRunAction(run.run_id, action)}
-                            >
-                              {actionBusy === `${run.run_id}:${action.id}` ? (
-                                <LoaderCircle className="animate-spin" />
-                              ) : null}
-                              {action.label}
-                            </Button>
-                          ))}
-                          {run.app_id && (
-                            <Link
-                              to={`/apps/${encodeURIComponent(run.app_id)}`}
-                              aria-label={`打开应用 ${runTitle(run)}`}
-                              title="打开应用"
-                              className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-3 hover:bg-canvas hover:text-brand"
-                            >
-                              <ExternalLink className="size-3.5" />
-                            </Link>
-                          )}
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {actions.map((action) => (
+                              <Button
+                                key={action.id}
+                                type="button"
+                                size="xs"
+                                disabled={actionBusy !== null}
+                                title={action.hint || action.label}
+                                onClick={() => void handleRunAction(run.run_id, action)}
+                              >
+                                {actionBusy === `${run.run_id}:${action.id}` ? (
+                                  <LoaderCircle className="animate-spin" />
+                                ) : null}
+                                {action.label}
+                              </Button>
+                            ))}
+                            {run.app_id && (
+                              <Link
+                                to={`/apps/${encodeURIComponent(run.app_id)}`}
+                                aria-label={`打开应用 ${runTitle(run)}`}
+                                title="打开应用"
+                                className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink-3 hover:bg-canvas hover:text-brand outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                              >
+                                <AppWindow className="size-3.5" />
+                              </Link>
+                            )}
+                          </div>
                         </div>
                       </li>
                     )
