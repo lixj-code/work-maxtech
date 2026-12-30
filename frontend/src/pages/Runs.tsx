@@ -5,7 +5,6 @@ import { CircleAlert, ExternalLink, History, LoaderCircle, RefreshCw, Trash2 } f
 
 import { clearRuns, listRuns, runAction } from '@/api'
 import type { Run, RunActionSpec } from '@/api/types'
-import { MockBadge } from '@/components/MockBadge'
 import { RunPanel } from '@/components/RunPanel'
 import { RunStatusBadge } from '@/components/RunStatusBadge'
 import { Button } from '@/components/ui/button'
@@ -145,17 +144,6 @@ export default function Runs() {
 
   return (
     <div>
-      <section className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-ink">
-              运行记录
-            </h1>
-            <MockBadge />
-          </div>
-        </div>
-      </section>
-
       {(confirmingClear || clearError || clearMessage) && (
         <div
           className={

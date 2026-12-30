@@ -71,7 +71,6 @@ export function RunPanel({ run, className, onActionRun }: RunPanelProps) {
   const label = progressLabel(run)
   const error = runErrorText(run.error)
   const errorDetail = runErrorDetail(run.error)
-  const warnings = run.warnings ?? []
 
   useEffect(() => {
     logEndRef.current?.scrollIntoView({ block: 'nearest' })
@@ -395,35 +394,6 @@ export function RunPanel({ run, className, onActionRun }: RunPanelProps) {
             })}
           </ul>
         </section>
-      )}
-
-      {(run.output_dir || warnings.length > 0 || run.summary !== undefined) && (
-        <details className="mt-4 rounded-xl border border-hairline bg-canvas/60 px-3 py-2 text-xs text-ink-2">
-          <summary className="cursor-pointer select-none font-medium">运行详情</summary>
-          {run.output_dir && (
-            <div className="mt-2 flex min-w-0 gap-2 text-2xs">
-              <span className="shrink-0 text-ink-3">输出目录</span>
-              <span className="mono min-w-0 break-all text-ink-2">{run.output_dir}</span>
-            </div>
-          )}
-          {warnings.length > 0 && (
-            <div className="mt-2">
-              <div className="text-2xs font-medium text-warn">警告（{warnings.length}）</div>
-              <ul className="mt-1 list-disc space-y-1 pl-4 text-2xs text-ink-2">
-                {warnings.map((warning, index) => (
-                  <li key={index} className="break-words">
-                    {formatUnknown(warning)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {run.summary !== undefined && run.summary !== null && (
-            <pre className="mono mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-white p-2 text-2xs text-ink-2">
-              {formatUnknown(run.summary)}
-            </pre>
-          )}
-        </details>
       )}
     </div>
   )
