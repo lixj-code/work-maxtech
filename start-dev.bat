@@ -33,7 +33,7 @@ if errorlevel 1 (
 call :is_port_in_use %FRONTEND_PORT%
 if errorlevel 1 (
   echo [前端] 端口 %FRONTEND_PORT% 空闲，正在新窗口启动前端...
-  start "maxtech 前端" /D "%FRONTEND_DIR%" cmd /k "chcp 65001 >nul && if exist node_modules (call pnpm dev) else (call pnpm install && call pnpm dev)"
+  start "maxtech 前端" /D "%FRONTEND_DIR%" cmd /k "chcp 65001 >nul && call pnpm install && call pnpm dev || (echo. & echo [前端] pnpm install 或 pnpm dev 失败，请检查上面的错误信息。 & pause)"
 ) else (
   echo [前端] 端口 %FRONTEND_PORT% 已被占用，可能已在运行，跳过启动。
 )
