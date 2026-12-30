@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { CircleAlert, CircleCheck, Eye, FolderOpen, LoaderCircle, Square } from 'lucide-react'
+import { CircleAlert, CircleCheck, FolderOpen, LoaderCircle, Square } from 'lucide-react'
 
-import { artifactId, cancelRun, openArtifact, openRunOutput, runAction } from '@/api'
-import type { Artifact, Run, RunActionSpec } from '@/api/types'
+import { cancelRun, openRunOutput, runAction } from '@/api'
+import type { Run, RunActionSpec } from '@/api/types'
 import { RunStatusBadge } from '@/components/RunStatusBadge'
 import { Button } from '@/components/ui/button'
-import { fmtBytes, fmtDur } from '@/lib/format'
+import { fmtDur } from '@/lib/format'
 import {
-  artifactKindLabel,
-  formatUnknown,
   isProgressIndeterminate,
   isRunActive,
   logLevelClass,
@@ -20,8 +18,7 @@ import {
   stageStatusLabel,
 } from '@/lib/run'
 
-type BusyAction =
-  'cancel' | 'output' | `artifact-${string}-open` | `artifact-${string}-reveal` | `action-${string}`
+type BusyAction = 'cancel' | 'output' | `action-${string}`
 
 interface Feedback {
   tone: 'ok' | 'danger'
@@ -37,22 +34,6 @@ export interface RunPanelProps {
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
-}
-
-function artifactTitle(artifact: Artifact): string {
-  return artifact.filename || artifact.path || artifactId(artifact) || '未命名产物'
-}
-
-function artifactSheets(artifact: Artifact): string[] {
-  return (artifact.sheets ?? []).map((sheet) => {
-    if (typeof sheet === 'string') return sheet
-    if (typeof sheet === 'object' && sheet !== null) {
-      const record = sheet as Record<string, unknown>
-      const name = record.name ?? record.title ?? record.sheet
-      if (typeof name === 'string') return name
-    }
-    return formatUnknown(sheet)
-  })
 }
 
 export function RunPanel({ run, className, onActionRun }: RunPanelProps) {
@@ -121,27 +102,6 @@ export function RunPanel({ run, className, onActionRun }: RunPanelProps) {
       onActionRun?.(nextRun)
     } catch (cause) {
       setFeedback({ tone: 'danger', text: errorText(cause, `${action.label}启动失败`) })
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const handleArtifact = async (artifact: Artifact, action: 'open' | 'reveal') => {
-    const id = artifactId(artifact)
-    const actionKey: BusyAction = `artifact-${id}-${action}`
-    setBusy(actionKey)
-    setFeedback(null)
-    try {
-      await openArtifact(action, id)
-      setFeedback({
-        tone: 'ok',
-        text: `${action === 'open' ? '已打开' : '已在文件夹中定位'} ${artifactTitle(artifact)}`,
-      })
-    } catch (cause) {
-      setFeedback({
-        tone: 'danger',
-        text: errorText(cause, action === 'open' ? '打开产物失败' : '定位产物失败'),
-      })
     } finally {
       setBusy(null)
     }
@@ -323,78 +283,6 @@ export function RunPanel({ run, className, onActionRun }: RunPanelProps) {
           <div ref={logEndRef} />
         </div>
       </section>
-
-      {artifacts.length > 0 && (
-        <section className="mt-4" aria-label="产物列表">
-          <div className="mb-1.5 flex items-center justify-between">
-            <h3 className="text-xs font-medium text-ink-2">产物</h3>
-            <span className="text-2xs text-ink-3">{artifacts.length} 个</span>
-          </div>
-          <ul className="space-y-2">
-            {artifacts.map((artifact, index) => {
-              const id = artifactId(artifact)
-              const sheets = artifactSheets(artifact)
-              return (
-                <li
-                  key={id || `${artifact.filename}-${index}`}
-                  className="rounded-xl border border-hairline bg-white px-3 py-2.5"
-                >
-                  <div className="flex flex-wrap items-start gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div
-                        className="truncate text-sm font-medium text-ink"
-                        title={artifactTitle(artifact)}
-                      >
-                        {artifactTitle(artifact)}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap gap-x-2 text-2xs text-ink-3">
-                        <span>{artifactKindLabel(artifact.kind)}</span>
-                        <span>{fmtBytes(artifact.size_bytes)}</span>
-                        {artifact.complete === false && <span className="text-warn">正在生成</span>}
-                      </div>
-                      {artifact.description && (
-                        <p className="mt-1 text-xs text-ink-2">{artifact.description}</p>
-                      )}
-                      {sheets.length > 0 && (
-                        <p className="mt-1 text-2xs text-ink-3">工作表：{sheets.join(' / ')}</p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        type="button"
-                        size="xs"
-                        disabled={!id || busy !== null}
-                        onClick={() => void handleArtifact(artifact, 'open')}
-                      >
-                        {busy === `artifact-${id}-open` ? (
-                          <LoaderCircle className="animate-spin" />
-                        ) : (
-                          <Eye />
-                        )}
-                        打开
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="xs"
-                        disabled={!id || busy !== null}
-                        onClick={() => void handleArtifact(artifact, 'reveal')}
-                      >
-                        {busy === `artifact-${id}-reveal` ? (
-                          <LoaderCircle className="animate-spin" />
-                        ) : (
-                          <FolderOpen />
-                        )}
-                        定位
-                      </Button>
-                    </div>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )}
     </div>
   )
 }
