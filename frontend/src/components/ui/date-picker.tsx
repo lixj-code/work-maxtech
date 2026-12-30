@@ -44,8 +44,13 @@ const DAY_PICKER_CLASS_NAMES = {
 
 function CalendarDayButton({ day, modifiers, className, ...props }: DayButtonProps) {
   void day
+  const ref = React.useRef<HTMLButtonElement>(null)
+  React.useEffect(() => {
+    if (modifiers.focused) ref.current?.focus()
+  }, [modifiers.focused])
   return (
     <button
+      ref={ref}
       type="button"
       className={cn(
         'inline-flex size-8 items-center justify-center rounded-lg text-xs tabular-nums transition-colors duration-150 ease-out outline-none',
