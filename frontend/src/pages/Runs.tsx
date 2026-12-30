@@ -1,15 +1,24 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
-import { CircleAlert, ExternalLink, History, LoaderCircle, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  CircleAlert,
+  ExternalLink,
+  History,
+  LoaderCircle,
+  RefreshCw,
+  Trash2,
+  X,
+} from 'lucide-react'
 
 import { clearRuns, listRuns, runAction } from '@/api'
 import type { Run, RunActionSpec } from '@/api/types'
 import { RunPanel } from '@/components/RunPanel'
 import { RunStatusBadge } from '@/components/RunStatusBadge'
 import { Button } from '@/components/ui/button'
+import { DatePicker } from '@/components/ui/date-picker'
+import { SelectDropdown } from '@/components/ui/select-dropdown'
 import { useRunStream } from '@/hooks/queries'
-import { cn } from '@/lib/utils'
 import { fmtDur, fmtTime } from '@/lib/format'
 import { isRunActive } from '@/lib/run'
 
@@ -30,6 +39,19 @@ function matchesFilter(run: Run, filter: StatusFilter): boolean {
   return run.status === filter
 }
 
+function matchesDate(run: Run, date: string): boolean {
+  if (!date) return true
+  const createdAt = run.created_at
+  if (!createdAt) return false
+  const parsed = new Date(createdAt)
+  if (Number.isNaN(parsed.getTime())) return false
+  // 用本地日期与 YYYY-MM-DD 比较，避免 toISOString() 的 UTC 偏移导致跨日误判
+  const localDay = `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(
+    parsed.getDate(),
+  ).padStart(2, '0')}`
+  return localDay === date
+}
+
 function errorText(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
@@ -42,6 +64,7 @@ export default function Runs() {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const [filter, setFilter] = useState<StatusFilter>('all')
+  const [dateFilter, setDateFilter] = useState('')
   const [confirmingClear, setConfirmingClear] = useState(false)
   const [clearing, setClearing] = useState(false)
   const [clearError, setClearError] = useState<string | null>(null)
@@ -71,14 +94,15 @@ export default function Runs() {
   })
 
   const runs = runsQuery.data ?? []
+  const dateMatchedRuns = runs.filter((run) => matchesDate(run, dateFilter))
   const counts = new Map<StatusFilter, number>()
-  counts.set('all', runs.length)
+  counts.set('all', dateMatchedRuns.length)
   for (const item of STATUS_FILTERS) {
     if (item.id !== 'all') {
-      counts.set(item.id, runs.filter((run) => matchesFilter(run, item.id)).length)
+      counts.set(item.id, dateMatchedRuns.filter((run) => matchesFilter(run, item.id)).length)
     }
   }
-  const filteredRuns = runs.filter((run) => matchesFilter(run, filter))
+  const filteredRuns = dateMatchedRuns.filter((run) => matchesFilter(run, filter))
 
   const selectedParam = searchParams.get('run_id')
   const selectedId = selectedParam ?? filteredRuns[0]?.run_id ?? null
@@ -188,43 +212,34 @@ export default function Runs() {
         </div>
       )}
 
-      <div className="mb-4 flex flex-wrap gap-1.5" role="tablist" aria-label="按状态筛选">
-        {STATUS_FILTERS.map((item) => {
-          const active = filter === item.id
-          const count = counts.get(item.id) ?? 0
-          const empty = count === 0 && !active
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setFilter(item.id)}
-              className={
-                active
-                  ? 'inline-flex items-center justify-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs leading-4 font-medium text-white'
-                  : cn(
-                      'inline-flex items-center justify-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-xs leading-4 text-ink-2 hover:border-brand-line hover:text-brand',
-                      empty && 'border-hairline/60 text-ink-3/60 hover:text-ink-2',
-                    )
-              }
-            >
-              {item.label}
-              <span
-                className={
-                  active
-                    ? 'inline-flex h-4 items-center justify-center rounded-full bg-white/20 px-1.5 text-2xs leading-none'
-                    : cn(
-                        'inline-flex h-4 items-center justify-center rounded-full bg-canvas px-1.5 text-2xs leading-none text-ink-3',
-                        empty && 'text-ink-3/60',
-                      )
-                }
-              >
-                {count}
-              </span>
-            </button>
-          )
-        })}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SelectDropdown
+          label="按状态筛选"
+          value={filter}
+          onChange={(value) => setFilter(value as StatusFilter)}
+          options={STATUS_FILTERS.map((item) => ({
+            value: item.id,
+            label: `${item.label} (${counts.get(item.id) ?? 0})`,
+          }))}
+          triggerClassName="min-w-[116px]"
+        />
+        <DatePicker
+          value={dateFilter}
+          onChange={setDateFilter}
+          title={dateFilter ? `仅显示 ${dateFilter} 创建的任务` : '按创建日期筛选'}
+        />
+        {dateFilter && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setDateFilter('')}
+            aria-label="清除日期筛选"
+          >
+            <X />
+            清除日期
+          </Button>
+        )}
       </div>
 
       {runsQuery.isPending && (
