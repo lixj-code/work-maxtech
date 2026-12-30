@@ -361,14 +361,19 @@ export default function Runs() {
           <section className="surface-card min-w-0 p-4 sm:p-5" aria-label="运行详情">
             {selectedId ? (
               <>
-                <div className="mb-3 flex items-center justify-between gap-3 border-b border-hairline pb-3">
-                  <div className="min-w-0">
-                    <div className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-hairline pb-3">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="text-2xs font-semibold tracking-[0.12em] text-ink-3 uppercase">
                       任务详情
-                    </div>
-                    <h2 className="mt-0.5 truncate text-base font-semibold">
-                      {selectedRun ? runTitle(selectedRun) : '加载中…'}
-                    </h2>
+                    </span>
+                    {selectedRun && (
+                      <>
+                        <span className="mono text-2xs text-ink-3">{selectedRun.run_id}</span>
+                        <span className="text-2xs text-ink-3">
+                          耗时 {fmtDur(selectedRun.elapsed_sec)}
+                        </span>
+                      </>
+                    )}
                   </div>
                   {selectedRun && <RunStatusBadge status={selectedRun.status} />}
                 </div>
@@ -394,7 +399,11 @@ export default function Runs() {
                   </div>
                 )}
                 {selectedRun && (
-                  <RunPanel run={selectedRun} onActionRun={(r) => selectRun(r.run_id)} />
+                  <RunPanel
+                    run={selectedRun}
+                    showHeaderMeta={false}
+                    onActionRun={(r) => selectRun(r.run_id)}
+                  />
                 )}
               </>
             ) : (
