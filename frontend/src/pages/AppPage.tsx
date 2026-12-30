@@ -550,7 +550,7 @@ function LocalScanPanel({
           <div className={`${tableMaxHeightClass} overflow-auto`}>
             <table className="w-full table-fixed border-collapse text-left text-xs">
               <colgroup>
-                <col className="w-[24%]" />
+                <col className="w-[140px]" />
                 <col />
                 <col className="w-[12%]" />
                 <col className="w-[88px]" />
@@ -581,7 +581,9 @@ function LocalScanPanel({
                       {rowIndex === 0 && (
                         <td
                           rowSpan={group.rows.length}
-                          className="border-r border-hairline px-3 py-2.5 align-top"
+                          className={`border-r border-hairline px-3 py-2.5 ${
+                            group.rows.length > 1 ? 'align-top' : 'align-middle'
+                          }`}
                         >
                           <span
                             title={sourceCategoryLabel(appId, group.category)}
@@ -591,27 +593,29 @@ function LocalScanPanel({
                           </span>
                         </td>
                       )}
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2.5 align-middle">
                         {row.file ? (
                           <div
-                            className="truncate font-medium text-ink-2"
+                            className="truncate leading-5 font-medium text-ink-2"
                             title={row.file.path || row.file.name}
                           >
                             {row.file.name}
                           </div>
                         ) : (
-                          <span className="text-2xs text-ink-3">未找到匹配文件</span>
+                          <div className="flex h-5 items-center text-2xs text-ink-3">
+                            未找到匹配文件
+                          </div>
                         )}
                       </td>
-                      <td className="mono px-3 py-2.5 text-right whitespace-nowrap text-2xs text-ink-3 tabular-nums">
+                      <td className="mono px-3 py-2.5 text-right align-middle text-2xs leading-5 whitespace-nowrap text-ink-3 tabular-nums">
                         {row.file ? fmtBytes(row.file.size_bytes) : '—'}
                       </td>
-                      <td className="px-3 py-2.5 text-center">
+                      <td className="px-3 py-2.5 text-center align-middle">
                         {row.file ? (
                           <span
                             title="已找到匹配文件"
                             aria-label="已找到匹配文件"
-                            className="text-ok/70"
+                            className="inline-flex h-5 w-5 items-center justify-center text-ok/70"
                           >
                             <Check className="size-3.5" aria-hidden="true" />
                           </span>
@@ -619,10 +623,9 @@ function LocalScanPanel({
                           <span
                             title="未找到匹配文件"
                             aria-label="未找到匹配文件"
-                            className="inline-flex items-center rounded-full border border-danger/25 bg-danger-soft px-2 py-0.5 text-2xs font-medium text-danger"
+                            className="inline-flex h-5 w-5 items-center justify-center text-danger"
                           >
-                            <X className="size-3" aria-hidden="true" />
-                            缺失
+                            <X className="size-3.5" aria-hidden="true" />
                           </span>
                         )}
                       </td>
