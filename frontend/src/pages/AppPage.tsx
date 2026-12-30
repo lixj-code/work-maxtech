@@ -667,6 +667,8 @@ function AppWorkspace({ app }: { app: AppSpec }) {
   const isDownloadTemplate = app.template === 'download'
   // 第四轮设计反馈仅针对关系表页：隐藏页头提示与副标题、放大说明区高度
   const isRelationTable = app.id === 'relation_table'
+  // 设计反馈：奥特莱推荐页不显示页头「预检与处理说明」问号提示
+  const hidePreflightHint = isRelationTable || app.id === 'outlet_recommendation'
   const [inputs, setInputs] = useState<SlotValues>(() => buildInitialInputs(app.slots))
   const [errors, setErrors] = useState<SlotErrors>({})
   const [preflightResult, setPreflightResult] = useState<Preflight | null>(null)
@@ -902,7 +904,7 @@ function AppWorkspace({ app }: { app: AppSpec }) {
           <MockBadge />
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {!isRelationTable && preflightHint}
+          {!hidePreflightHint && preflightHint}
           <Button
             variant="outline"
             disabled={actionsDisabled}
