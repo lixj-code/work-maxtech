@@ -36,8 +36,14 @@ class Runtime:
         config_mod.ensure_state_dirs()
         loaded = self.store.load()
         interrupted = self.store.mark_interrupted()
+        expired = self.store.cleanup_expired()
         cleaned = inputs_mod.cleanup_expired(self.config.upload_expire_hours)
-        return {"loaded": loaded, "interrupted": interrupted, "cleaned": cleaned}
+        return {
+            "loaded": loaded,
+            "interrupted": interrupted,
+            "cleaned": cleaned,
+            "expired": expired,
+        }
 
     def shutdown(self) -> None:
         self.runner.shutdown()

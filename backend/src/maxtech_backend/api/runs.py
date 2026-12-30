@@ -7,8 +7,9 @@ import os
 import threading
 import uuid
 from contextlib import nullcontext
+from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
 from fastapi.encoders import jsonable_encoder
@@ -185,6 +186,7 @@ def _submit_run(app, raw_inputs: dict[str, Any], output_dir: Path | None = None)
         options=options,
         output_dir=output_dir,
     )
+    runtime.store.cleanup_expired()
     runtime.store.prune()
     runtime.runner.submit(run_id)
     return runtime.store.get(run_id) or run
@@ -260,6 +262,7 @@ def create_run(payload: dict[str, Any]) -> JSONResponse:
             options=options,
             output_dir=output_dir,
         )
+        runtime.store.cleanup_expired()
         runtime.store.prune()
         runtime.runner.submit(run_id)
     return JSONResponse(jsonable_encoder(runtime.store.get(run_id) or run), status_code=201)
@@ -269,14 +272,24 @@ def create_run(payload: dict[str, Any]) -> JSONResponse:
 def list_runs(
     status: str | None = Query(None),
     app_id: str | None = Query(None),
+    date_from: Annotated[date | None, Query()] = None,
+    date_to: Annotated[date | None, Query()] = None,
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ) -> dict[str, Any]:
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise ApiError("E_INVALID_BODY", "date_from 不能晚于 date_to")
     statuses = [item.strip() for item in status.split(",") if item.strip()] if status else None
-    total, runs = get_runtime().store.list(
-        status=statuses, app_id=app_id, limit=limit, offset=offset
-    )
     store = get_runtime().store
+    store.cleanup_expired_throttled()
+    total, runs = store.list(
+        status=statuses,
+        app_id=app_id,
+        date_from=date_from,
+        date_to=date_to,
+        limit=limit,
+        offset=offset,
+    )
     active_keys = _active_download_keys(store)
     for item in runs:
         detail = store.get(item["run_id"]) or item

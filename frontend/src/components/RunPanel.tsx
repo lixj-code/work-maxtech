@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { CircleAlert, CircleCheck, FolderOpen, LoaderCircle, Square } from 'lucide-react'
+import { CircleAlert, FolderOpen, LoaderCircle, Square } from 'lucide-react'
 
 import { cancelRun, openRunOutput, runAction } from '@/api'
 import type { Run, RunActionSpec } from '@/api/types'
@@ -213,45 +213,33 @@ export function RunPanel({ run, className, onActionRun }: RunPanelProps) {
       )}
 
       {stages.length > 0 && (
-        <ol className="mt-4 grid gap-1.5 sm:grid-cols-2">
+        <ol className="mt-4 space-y-1" aria-label="处理步骤">
           {stages.map((stage) => {
             const done = stage.status === 'succeeded' || stage.status === 'done'
             const failed = stage.status === 'failed'
             const running = stage.status === 'running'
+            const tone = done
+              ? 'text-ok'
+              : failed
+                ? 'text-danger'
+                : running
+                  ? 'text-brand'
+                  : 'text-ink-3'
             return (
               <li
                 key={stage.id}
-                className="flex items-start gap-2 rounded-lg border border-hairline bg-canvas/60 px-2.5 py-2 text-xs"
+                className="flex items-center justify-between gap-3 text-2xs leading-4"
               >
-                {done ? (
-                  <CircleCheck className="mt-0.5 size-3.5 shrink-0 text-ok" aria-hidden="true" />
-                ) : failed ? (
-                  <CircleAlert
-                    className="mt-0.5 size-3.5 shrink-0 text-danger"
-                    aria-hidden="true"
-                  />
-                ) : (
+                <span className="flex min-w-0 items-center gap-1.5">
                   <span
-                    className={`mt-1 size-2 shrink-0 rounded-full ${
-                      running ? 'animate-pulse bg-brand' : 'bg-line'
-                    }`}
+                    className={`size-1.5 shrink-0 rounded-full ${
+                      done || failed || running ? 'bg-current' : 'bg-line'
+                    } ${tone} ${running ? 'animate-pulse' : ''}`}
                     aria-hidden="true"
                   />
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium text-ink-2">
-                      {stage.label || stage.id}
-                    </span>
-                    <span className="shrink-0 text-2xs text-ink-3">
-                      {stageStatusLabel(stage.status)}
-                      {typeof stage.percent_in_stage === 'number'
-                        ? ` ${Math.round(stage.percent_in_stage)}%`
-                        : ''}
-                    </span>
-                  </div>
-                  {stage.detail && <p className="mt-0.5 text-2xs text-ink-3">{stage.detail}</p>}
-                </div>
+                  <span className="truncate text-ink-2">{stage.label || stage.id}</span>
+                </span>
+                <span className={`shrink-0 ${tone}`}>{stageStatusLabel(stage.status)}</span>
               </li>
             )
           })}

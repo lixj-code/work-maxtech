@@ -24,6 +24,8 @@ import type { Artifact, Preflight, PreviewResult, Run, RunStatus } from './types
 export interface RunFilters {
   app_id?: string
   status?: RunStatus
+  date_from?: string
+  date_to?: string
   limit?: number
 }
 
@@ -147,7 +149,13 @@ export async function listRuns(filters: RunFilters = {}): Promise<Run[]> {
 
   try {
     const data = await api.get<unknown>('/runs', {
-      query: { app_id: filters.app_id, status: filters.status, limit: filters.limit },
+      query: {
+        app_id: filters.app_id,
+        status: filters.status,
+        date_from: filters.date_from,
+        date_to: filters.date_to,
+        limit: filters.limit,
+      },
     })
     const runs = Array.isArray(data)
       ? z.array(RunSchema).parse(data)
