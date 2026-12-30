@@ -38,11 +38,13 @@ if port_in_use "$FRONTEND_PORT"; then
   echo "[前端] 端口 ${FRONTEND_PORT} 已被占用，可能已在运行，跳过启动。"
 else
   echo "[前端] 端口 ${FRONTEND_PORT} 空闲，正在后台启动前端..."
+  echo "[前端] 检查依赖 (pnpm install)..."
+  if ! (cd "$ROOT/frontend" && pnpm install); then
+    echo "[前端] pnpm install 失败，已中止启动，请检查上面的错误信息。" >&2
+    exit 1
+  fi
   (
     cd "$ROOT/frontend" || exit 1
-    if [ ! -d node_modules ]; then
-      pnpm install || exit 1
-    fi
     exec pnpm dev
   ) &
   PIDS+=("$!")
