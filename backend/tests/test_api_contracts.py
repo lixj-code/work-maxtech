@@ -160,6 +160,14 @@ def test_sales_comparison_split_app_contract(app_id: str, source_name: str, patt
     assert doc.json()["id"] == app_id
 
 
+def test_three_in_one_scan_source_is_single_workbook() -> None:
+    spec = client.get("/api/apps/three_in_one").json()
+    assert [source["name"] for source in spec["data_sources"]] == ["三合一"]
+    source = spec["data_sources"][0]
+    assert source["patterns"] == ["三合一-*.xlsx"]
+    assert source["sheet"] == ""
+
+
 def test_sales_comparison_split_apps_share_template() -> None:
     jijia = client.get("/api/apps/sales_comparison_jijia").json()
     lingxing = client.get("/api/apps/sales_comparison_lingxing").json()

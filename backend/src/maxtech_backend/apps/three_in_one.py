@@ -89,18 +89,16 @@ APP = AppSpec(
     primary_slot="input_dir",
     output_dir_name="三合一合并",
     tidy_patterns=(INPUT_PATTERN,),
-    data_sources=tuple(
+    data_sources=(
         SourceSpec(
-            name=name,
+            name="三合一",
             channel="三合一工作簿",
-            patterns=("三合一-*.xlsx",),
+            patterns=(INPUT_PATTERN,),
             mapping=dict(_THREE_MAPPING),
-            sheet=name,
             latest=False,
             required=True,
             export_hint="后台「站点+SPU 汇总」导出,一个工作簿里放 利润 / 销量 / 销额 三张工作表",
-            note="利润按绝对值参与汇总" if name == "利润" else "按 站点+SPU 直接加总",
-        )
-        for name in ("利润", "销量", "销额")
+            note="一个工作簿含 利润 / 销量 / 销额 三张工作表,利润按绝对值参与汇总",
+        ),
     ),
 )
