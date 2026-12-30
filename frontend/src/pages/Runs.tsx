@@ -39,19 +39,6 @@ function matchesFilter(run: Run, filter: StatusFilter): boolean {
   return run.status === filter
 }
 
-function matchesDate(run: Run, date: string): boolean {
-  if (!date) return true
-  const createdAt = run.created_at
-  if (!createdAt) return false
-  const parsed = new Date(createdAt)
-  if (Number.isNaN(parsed.getTime())) return false
-  // 用本地日期与 YYYY-MM-DD 比较，避免 toISOString() 的 UTC 偏移导致跨日误判
-  const localDay = `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(
-    parsed.getDate(),
-  ).padStart(2, '0')}`
-  return localDay === date
-}
-
 function errorText(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback
 }
@@ -87,22 +74,26 @@ export default function Runs() {
   }
 
   const runsQuery = useQuery({
-    queryKey: ['runs'],
-    queryFn: () => listRuns({ limit: 50 }),
+    queryKey: ['runs', { date: dateFilter }],
+    queryFn: () =>
+      listRuns({
+        limit: 50,
+        date_from: dateFilter || undefined,
+        date_to: dateFilter || undefined,
+      }),
     refetchInterval: (query) =>
       query.state.data?.some((run) => isRunActive(run.status)) ? 4000 : false,
   })
 
   const runs = runsQuery.data ?? []
-  const dateMatchedRuns = runs.filter((run) => matchesDate(run, dateFilter))
   const counts = new Map<StatusFilter, number>()
-  counts.set('all', dateMatchedRuns.length)
+  counts.set('all', runs.length)
   for (const item of STATUS_FILTERS) {
     if (item.id !== 'all') {
-      counts.set(item.id, dateMatchedRuns.filter((run) => matchesFilter(run, item.id)).length)
+      counts.set(item.id, runs.filter((run) => matchesFilter(run, item.id)).length)
     }
   }
-  const filteredRuns = dateMatchedRuns.filter((run) => matchesFilter(run, filter))
+  const filteredRuns = runs.filter((run) => matchesFilter(run, filter))
 
   const selectedParam = searchParams.get('run_id')
   const selectedId = selectedParam ?? filteredRuns[0]?.run_id ?? null
@@ -226,7 +217,9 @@ export default function Runs() {
         <DatePicker
           value={dateFilter}
           onChange={setDateFilter}
-          title={dateFilter ? `仅显示 ${dateFilter} 创建的任务` : '按创建日期筛选'}
+          title={
+            dateFilter ? `仅显示 ${dateFilter} 创建的任务` : '按创建日期筛选（仅保留最近 30 天）'
+          }
         />
         {dateFilter && (
           <Button
@@ -268,20 +261,27 @@ export default function Runs() {
         </div>
       )}
 
-      {!runsQuery.isPending && !runsQuery.isError && runs.length === 0 && (
-        <section className="surface-card flex flex-col items-center px-6 py-14 text-center">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">
-            <History size={22} aria-hidden="true" />
-          </span>
-          <h2 className="mt-4 text-base font-semibold">暂无运行记录</h2>
-          <p className="mt-2 max-w-md text-sm leading-6 text-ink-3">
-            从应用页开始一次处理后，任务状态、日志和产物会出现在这里。
-          </p>
-          <Button asChild variant="outline" size="sm" className="mt-4">
-            <Link to="/apps/relation_table">前往关系表</Link>
-          </Button>
-        </section>
-      )}
+      {!runsQuery.isPending &&
+        !runsQuery.isError &&
+        runs.length === 0 &&
+        (dateFilter ? (
+          <section className="surface-card px-6 py-12 text-center text-sm text-ink-3">
+            当前筛选下没有任务
+          </section>
+        ) : (
+          <section className="surface-card flex flex-col items-center px-6 py-14 text-center">
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">
+              <History size={22} aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 text-base font-semibold">暂无运行记录</h2>
+            <p className="mt-2 max-w-md text-sm leading-6 text-ink-3">
+              从应用页开始一次处理后，任务状态、日志和产物会出现在这里。
+            </p>
+            <Button asChild variant="outline" size="sm" className="mt-4">
+              <Link to="/apps/relation_table">前往关系表</Link>
+            </Button>
+          </section>
+        ))}
 
       {(runsQuery.isPending || runsQuery.isError || runs.length === 0) && refreshClearActions}
 

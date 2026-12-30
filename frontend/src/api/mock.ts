@@ -982,13 +982,38 @@ export async function mockGetRun(id: string): Promise<Run | undefined> {
   return delay(advanceMockRun(entry))
 }
 
+function mockLocalDay(value?: string): string {
+  if (!value) return ''
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return ''
+  return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(
+    parsed.getDate(),
+  ).padStart(2, '0')}`
+}
+
+function matchesMockDateRange(run: Run, dateFrom?: string, dateTo?: string): boolean {
+  if (!dateFrom && !dateTo) return true
+  const day = mockLocalDay(run.created_at)
+  if (!day) return false
+  if (dateFrom && day < dateFrom) return false
+  if (dateTo && day > dateTo) return false
+  return true
+}
+
 export async function mockListRuns(
-  filters: { app_id?: string; status?: string; limit?: number } = {},
+  filters: {
+    app_id?: string
+    status?: string
+    date_from?: string
+    date_to?: string
+    limit?: number
+  } = {},
 ): Promise<Run[]> {
   const runs = [...mockRuns.values()]
     .map((entry) => advanceMockRun(entry))
     .filter((run) => !filters.app_id || run.app_id === filters.app_id)
     .filter((run) => !filters.status || run.status === filters.status)
+    .filter((run) => matchesMockDateRange(run, filters.date_from, filters.date_to))
     .sort((left, right) => (right.created_at ?? '').localeCompare(left.created_at ?? ''))
     .slice(0, filters.limit ?? 50)
   return delay(runs)
